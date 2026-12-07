@@ -1,4 +1,4 @@
-// Speech → English text with Whisper (open source), running on the phone.
+// Speech → English text with Moonshine (open source, made for phones), running on the phone.
 import { pipeline, env } from './asr/transformers.min.js';
 env.allowLocalModels = false;
 env.backends.onnx.wasm.wasmPaths = new URL('./asr/', import.meta.url).href;
@@ -7,7 +7,7 @@ env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.
 let asr = null;
 const JUNK = /^(thank you\.?|thanks for watching!?|you|bye\.?|\.+|okay\.?|so\.?|um+\.?|uh+\.?)$/i;
 
-// Whisper sometimes gets stuck repeating a phrase: cut repeats, drop loops
+// The recognizer sometimes gets stuck repeating a phrase: cut repeats, drop loops
 function clean(text) {
   let t = (text || '').replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|♪/g, ' ').replace(/\s+/g, ' ').trim();
   for (let k = 0; k < 3; k++) t = t.replace(/(\b[\w' ,.!?-]{2,60}?)(?:[\s,.!?]+\1\b){2,}/gi, '$1');

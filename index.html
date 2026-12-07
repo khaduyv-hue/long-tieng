@@ -69,8 +69,8 @@ details li{border:0;padding:4px 0}
 <div class="opts">
   <div class="opt col"><span>Giọng đọc<small id="voiceL">Giọng Piper chạy ngay trên máy, tải một lần là dùng mãi</small></span>
     <div class="row"><select id="voice"></select><button type="button" id="test">Nghe thử</button></div></div>
-  <div class="opt col"><span>Bộ nghe tiếng Anh<small id="asrL">Whisper chạy ngay trên máy</small></span>
-    <select id="asr"><option value="tiny">Nhanh (tải 40 MB)</option><option value="base">Nghe chuẩn hơn, chậm hơn (tải 80 MB)</option></select></div>
+  <div class="opt col"><span>Bộ nghe tiếng Anh<small id="asrL">Moonshine (mã nguồn mở) chạy ngay trên máy</small></span>
+    <select id="asr"><option value="tiny">Nhanh (nhẹ)</option><option value="base">Nghe chuẩn hơn, chậm hơn một chút</option></select></div>
   <label class="opt"><span>Đọc to tiếng Việt<small>Tắt nếu chỉ muốn xem chữ</small></span><input type="checkbox" id="speak" checked></label>
   <div class="opt col"><label style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span>Chống vọng (không cần tai nghe)<small>Máy tự lọc giọng đọc của nó ra khỏi micro, nên vừa đọc vừa nghe tiếp, không sót câu</small></span><input type="checkbox" id="aec" checked></label>
     <button type="button" id="aecTest">Kiểm tra máy lọc có tốt không</button><small id="aecL"></small></div>
@@ -89,7 +89,7 @@ details li{border:0;padding:4px 0}
 <li>2. Phát video trên máy khác, mở loa vừa phải, để 2 máy gần nhau.</li>
 <li>3. Giữ màn hình Android luôn sáng, đừng chuyển app.</li>
 <li>4. Không đeo tai nghe: để bật "Chống vọng" và bấm "Kiểm tra" một lần. Nếu máy lọc chưa tốt thì tắt Chống vọng: khi đó lúc máy đang đọc tiếng Việt, nó tạm bỏ qua tiếng nghe được, nên có thể sót vài câu.</li>
-<li>5. Nghe tiếng Anh bằng Whisper (mã nguồn mở) chạy ngay trên điện thoại: lần đầu tải 40–80 MB, sau đó không cần tải lại. Video có nhạc nền to thì máy nghe kém hơn.</li>
+<li>5. Nghe tiếng Anh bằng Moonshine (mã nguồn mở) chạy ngay trên điện thoại: lần đầu tải vài chục MB, sau đó không cần tải lại. Video có nhạc nền to thì máy nghe kém hơn.</li>
 <li>6. Giọng Piper là mã nguồn mở, chạy ngay trên điện thoại: lần đầu tải 28–63 MB (nên dùng Wi-Fi), sau đó không cần tải lại.</li>
 <li>7. Tiếng Việt luôn chậm hơn tiếng gốc 2–3 giây. Video nói nhanh thì tăng tốc độ đọc.</li>
 </ol>
@@ -275,7 +275,7 @@ function heard(text) {
 }
 
 // ---------- listening: mic → cut into sentences → Whisper (open source) on the phone ----------
-const ASR_MODELS = { tiny: 'onnx-community/whisper-tiny.en', base: 'onnx-community/whisper-base.en' };
+const ASR_MODELS = { tiny: 'onnx-community/moonshine-tiny-ONNX', base: 'onnx-community/moonshine-base-ONNX' };
 let worker = null, asrReady = false, asrModel = '', jobs = [], working = false, jobId = 0;
 let stream = null, mctx = null, proc = null;
 $('asr').value = store.get('asr', 'tiny');
