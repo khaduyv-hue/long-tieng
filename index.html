@@ -97,6 +97,7 @@ const store = { get(k,d){try{const v=localStorage.getItem('ld-'+k);return v==nul
                 set(k,v){try{localStorage.setItem('ld-'+k,JSON.stringify(v))}catch(e){}} };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const VN = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+let started = false, fails = 0, lastErr = '';
 let rec = null, want = false, busy = false, queue = [], hist = [], wake = null;
 let talking = 0, lastTalkEnd = 0;          // our own voice playing → ignore the mic
 const say = t => { $('vi').textContent = t; $('en').textContent = ''; };
@@ -258,7 +259,6 @@ function heard(text) {
 function makeRec() {
   const r = new SR();
   r.lang = 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-  r.onstart = () => setStatus('Đang nghe…', true);
   r.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -267,24 +267,42 @@ function makeRec() {
     }
     if (interim && want) { $('en').textContent = ''; const it = document.createElement('i'); it.textContent = interim; $('en').append(it); }
   };
+  r.onstart = () => { setStatus('Đang nghe…', true); started = true; fails = 0; };
   r.onerror = e => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; updateBtn(); say('Chưa cho dùng micro. Bấm vào biểu tượng ổ khóa cạnh địa chỉ trang → Quyền → Micro → Cho phép, rồi bấm lại nút vàng.'); }
-    else if (e.error === 'network') setStatus('Mất mạng, đang thử lại…', false);
+    lastErr = e.error;
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    if (e.error === 'network') { setStatus('Mất mạng, đang thử lại…', false); return; }
+    if (e.error === 'audio-capture') { setStatus('Micro đang bận, đang thử lại…', false); return; }
+    if ((e.error === 'not-allowed' || e.error === 'service-not-allowed') && started && fails < 5) { fails++; setStatus('Đang nối lại micro…', false); return; }
+    want = false; updateBtn();
+    if (e.error === 'service-not-allowed') say('Điện thoại chặn dịch vụ nhận giọng nói (mã: service-not-allowed). Vào Cài đặt → Ứng dụng → Google → bật lại / cập nhật app Google, rồi Cài đặt → Quản lý chung → Bàn phím / Nhận dạng giọng nói → chọn Google. Xong bấm lại nút vàng.');
+    else if (e.error === 'not-allowed') say('Android chưa cho Chrome dùng micro (mã: not-allowed). Vào Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Micrô → Cho phép, rồi bấm lại nút vàng.');
+    else say('Lỗi nghe (mã: ' + e.error + '). Bấm lại nút vàng thử.');
   };
   r.onend = () => {                       // Android stops after each pause: start again
     if (!want) { setStatus('Đang tắt', false); return; }
-    setTimeout(() => { if (want) try { r.start(); } catch (err) {} }, 250);
+    setTimeout(() => { if (want) try { r.start(); } catch (err) {} }, fails ? 800 : 250);
   };
   return r;
 }
 async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
 
-function start() {
+async function start() {
   if (!SR) { say('Trình duyệt này không nhận giọng nói được. Hãy mở trang bằng Chrome.'); return; }
-  want = true; updateBtn();
-  try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
-  audio.play().catch(() => {});           // unlock sound on this tap
+  want = true; started = false; fails = 0; updateBtn();
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
+  // ask Android for the mic first, so the real reason shows if it is blocked
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+    st.getTracks().forEach(t => t.stop());
+  } catch (e) {
+    want = false; updateBtn();
+    if (e.name === 'NotAllowedError') say('Micro đang bị chặn (mã: ' + e.name + '). Kiểm tra 2 chỗ: 1) Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Micrô → Cho phép. 2) Trong Chrome: bấm biểu tượng cạnh địa chỉ trang → Quyền → Micrô → Cho phép. Xong tải lại trang.');
+    else if (e.name === 'NotFoundError' || e.name === 'NotReadableError') say('Không mở được micro (mã: ' + e.name + '). Có app khác đang dùng micro không? Tắt app đó (ghi âm, gọi điện, Zalo…) rồi bấm lại.');
+    else say('Không mở được micro (mã: ' + e.name + ').');
+    return;
+  }
+  if (!want) return;
   rec = rec || makeRec();
   try { rec.start(); } catch (e) {}
   say('Đang nghe… phát video đi.');
