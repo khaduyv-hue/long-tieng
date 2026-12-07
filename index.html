@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0c0b10">
 <title>Lồng tiếng trực tiếp</title>
+<script>window.coi = { coepCredentialless: () => true, quiet: true };</script>
+<script src="coi-serviceworker.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet" crossorigin>
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#f4f2ee,#0c0b10);--ink:light-dark(#17151c,#f1efe9);--mute:light-dark(#6b6772,#9a96a3);
@@ -141,7 +143,17 @@ $('voice').addEventListener('change', () => { store.set('voice', $('voice').valu
 
 // ---------- Piper: open-source voices running on the phone ----------
 let V = null, ac = null, gen = 0, synthChain = Promise.resolve(), playChain = Promise.resolve(), pending = 0, curSrc = null;
-const voiceMod = import('./voice.js').then(m => (V = m)).catch(() => { $('voiceL').textContent = 'Không tải được giọng Piper, dùng giọng khác.'; });
+let ttsW = null, ttsId = 0; const ttsCalls = {};
+try {
+  ttsW = new Worker('./tts-worker.js', { type: 'module' });
+  ttsW.onmessage = ({ data }) => { const c = ttsCalls[data.id]; if (!c) return;
+    if (data.progress != null) { c.onProgress && c.onProgress(data.progress); return; }
+    delete ttsCalls[data.id]; data.error ? c.reject(new Error(data.error)) : c.resolve(data); };
+  ttsW.onerror = () => { $('voiceL').textContent = 'Không chạy được giọng Piper, dùng giọng khác.'; };
+} catch (e) { ttsW = null; }
+const ttsCall = (msg, onProgress) => new Promise((resolve, reject) => { const id = ++ttsId; ttsCalls[id] = { resolve, reject, onProgress }; ttsW.postMessage({ ...msg, id }); });
+V = ttsW ? { load: (voice, p) => ttsCall({ type: 'load', voice }, p), synth: (voice, text, speed) => ttsCall({ type: 'synth', voice, text, speed }) } : null;
+const voiceMod = Promise.resolve(V);
 async function prepPiper() {
   const v = $('voice').value; if (!v.startsWith('piper:')) { $('voiceL').textContent = 'Giọng này không cần tải.'; return; }
   await voiceMod; if (!V) return;
@@ -161,7 +173,7 @@ function piperSay(id, text) {
   ac = ac || new (window.AudioContext || window.webkitAudioContext)();
   const my = gen; pending++; talking = 1;
   const speed = Math.min(2, +$('rate').value + (pending > 2 ? 0.3 : 0));
-  const job = synthChain.then(() => V.synth(id, text, speed));   // make the next sentence while this one plays
+  const job = synthChain.then(() => my === gen ? V.synth(id, text, speed) : Promise.reject(new Error('skip')));   // make the next sentence while this one plays
   synthChain = job.catch(() => {});
   playChain = playChain.then(async () => {
     try { const { samples, rate } = await job; if (my === gen) await playBuf(samples, rate); }
@@ -202,6 +214,7 @@ function phoneSay(text) {
 function speakVi(text) {
   if (!$('speak').checked) return;
   const v = $('voice').value;
+  if (pending >= 2 || parts.length > 2 || (window.speechSynthesis && speechSynthesis.pending)) stopVoice();   // behind: skip to the newest line
   if (v.startsWith('piper:') && V) { piperSay(v.slice(6), text); return; }
   if (v === 'google' && !googleFailed) {
     parts.push(...chunk(text));
@@ -251,9 +264,13 @@ async function translateNext() {
   if (queue.length) translateNext();
 }
 
+const recent = [];
 function heard(text) {
   text = (text || '').trim();
   if (!text || VN.test(text)) return;
+  const key = text.toLowerCase().replace(/[^a-z ]/g, '');
+  if (recent.includes(key)) return;
+  recent.push(key); if (recent.length > 4) recent.shift();
   queue.push(text); translateNext();
 }
 
@@ -263,26 +280,29 @@ let worker = null, asrReady = false, asrModel = '', jobs = [], working = false, 
 let stream = null, mctx = null, proc = null;
 $('asr').value = store.get('asr', 'tiny');
 $('asr').addEventListener('change', () => { store.set('asr', $('asr').value); loadAsr(); });
-function loadAsr() {
+function loadAsr(noGpu) {
   const m = ASR_MODELS[$('asr').value] || ASR_MODELS.tiny;
-  if (m === asrModel) return;
+  if (m === asrModel && !noGpu) return;
   try { worker && worker.terminate(); } catch (e) {}
   asrModel = m; asrReady = false; working = false; jobs = [];
   worker = new Worker('./asr-worker.js', { type: 'module' });
   $('asrL').textContent = 'Đang tải bộ nghe… 0%';
   worker.onmessage = ({ data }) => {
     if (data.type === 'progress') $('asrL').textContent = 'Đang tải bộ nghe… ' + Math.round(data.f * 100) + '%';
-    else if (data.type === 'ready') { asrReady = true; $('asrL').textContent = 'Bộ nghe đã sẵn sàng, chạy ngay trên máy.'; if (want) setStatus('Đang nghe…', true); pump(); }
+    else if (data.type === 'ready') { asrReady = true;
+      $('asrL').textContent = 'Sẵn sàng · ' + (data.device === 'webgpu' ? 'chạy bằng GPU' : 'chạy bằng CPU ' + data.threads + ' nhân') + (data.speed ? ' · nhanh gấp ' + data.speed.toFixed(1) + ' lần thời gian thật' : '') + (data.speed && data.speed < 1.5 ? ' (máy hơi yếu, nên chọn bộ Nhanh)' : ''); if (want) setStatus('Đang nghe…', true); pump(); }
+    else if (data.type === 'retry-cpu') { asrModel = ''; loadAsr(true); }
     else if (data.type === 'error') { $('asrL').textContent = 'Tải bộ nghe lỗi (mạng?). Chọn lại để thử.'; asrModel = ''; }
     else if (data.type === 'text') { working = false; if (data.text) heard(data.text); setStatus(want ? 'Đang nghe…' : 'Đang tắt', want); pump(); }
   };
   worker.onerror = () => { $('asrL').textContent = 'Máy này không chạy được bộ nghe.'; };
-  worker.postMessage({ type: 'load', model: m });
+  worker.postMessage({ type: 'load', model: m, noGpu: !!noGpu });
 }
 function pump() {
   if (!asrReady || working || !jobs.length) return;
+  if (jobs.length > 2) { jobs.splice(0, jobs.length - 2); }   // too far behind: drop old audio, stay live
   let audio = jobs.shift();
-  while (jobs.length && audio.length + jobs[0].length < 16000 * 20) {   // falling behind: merge what is waiting
+  while (jobs.length && audio.length + jobs[0].length < 16000 * 8) {   // falling behind: merge what is waiting
     const n = jobs.shift(), m = new Float32Array(audio.length + n.length); m.set(audio); m.set(n, audio.length); audio = m;
   }
   working = true; setStatus('Đang nghe… (đang nhận chữ)', true);
@@ -316,7 +336,7 @@ function frame(f) {
   }
   seg.push(f); if (loud) { voiced++; silent = 0; } else silent++;
   if (talkNow) segTalk = true;
-  if (silent > 16 || seg.length > 220) {          // 0.5 s pause, or 7 s max
+  if (silent > 11 || seg.length > 160) {          // 0.35 s pause, or 5 s max
     const n = seg.length * FR, a = new Float32Array(n); seg.forEach((s, j) => a.set(s, j * FR));
     if (voiced > 12 && !segTalk) { jobs.push(a); pump(); }   // skip very short noises and our own voice
     inSpeech = false; seg = []; voiced = 0;
