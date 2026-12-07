@@ -67,6 +67,8 @@ details li{border:0;padding:4px 0}
 <div class="opts">
   <div class="opt col"><span>Giọng đọc<small id="voiceL">Giọng Piper chạy ngay trên máy, tải một lần là dùng mãi</small></span>
     <div class="row"><select id="voice"></select><button type="button" id="test">Nghe thử</button></div></div>
+  <div class="opt col"><span>Bộ nghe tiếng Anh<small id="asrL">Whisper chạy ngay trên máy</small></span>
+    <select id="asr"><option value="tiny">Nhanh (tải 40 MB)</option><option value="base">Nghe chuẩn hơn, chậm hơn (tải 80 MB)</option></select></div>
   <label class="opt"><span>Đọc to tiếng Việt<small>Tắt nếu chỉ muốn xem chữ</small></span><input type="checkbox" id="speak" checked></label>
   <label class="opt"><span>Đang đeo tai nghe<small>Bật khi nghe bằng tai nghe, để máy nghe liên tục không sót câu</small></span><input type="checkbox" id="phones"></label>
   <label class="opt"><span>Tốc độ đọc<small id="rateL">1.2×</small></span><input type="range" id="rate" min="0.8" max="2" step="0.1" value="1.2"></label>
@@ -83,7 +85,7 @@ details li{border:0;padding:4px 0}
 <li>2. Phát video trên máy khác, mở loa vừa phải, để 2 máy gần nhau.</li>
 <li>3. Giữ màn hình Android luôn sáng, đừng chuyển app.</li>
 <li>4. Không đeo tai nghe: lúc máy đang đọc tiếng Việt, nó tạm bỏ qua tiếng nghe được để khỏi tự dịch lại giọng mình, nên có thể sót vài câu.</li>
-<li>5. Mỗi lần máy nghe lại có thể kêu "bíp" nhỏ: đó là của Android, vặn nhỏ âm lượng thông báo nếu khó chịu.</li>
+<li>5. Nghe tiếng Anh bằng Whisper (mã nguồn mở) chạy ngay trên điện thoại: lần đầu tải 40–80 MB, sau đó không cần tải lại. Video có nhạc nền to thì máy nghe kém hơn.</li>
 <li>6. Giọng Piper là mã nguồn mở, chạy ngay trên điện thoại: lần đầu tải 28–63 MB (nên dùng Wi-Fi), sau đó không cần tải lại.</li>
 <li>7. Tiếng Việt luôn chậm hơn tiếng gốc 2–3 giây. Video nói nhanh thì tăng tốc độ đọc.</li>
 </ol>
@@ -95,10 +97,8 @@ details li{border:0;padding:4px 0}
 const $ = id => document.getElementById(id);
 const store = { get(k,d){try{const v=localStorage.getItem('ld-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
                 set(k,v){try{localStorage.setItem('ld-'+k,JSON.stringify(v))}catch(e){}} };
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const VN = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
-let started = false, fails = 0, lastErr = '';
-let rec = null, want = false, busy = false, queue = [], hist = [], wake = null;
+let want = false, busy = false, queue = [], hist = [], wake = null;
 let talking = 0, lastTalkEnd = 0;          // our own voice playing → ignore the mic
 const say = t => { $('vi').textContent = t; $('en').textContent = ''; };
 const setStatus = (t, on) => { $('st').textContent = t; $('screen').classList.toggle('on', !!on); };
@@ -251,79 +251,121 @@ async function translateNext() {
 function heard(text) {
   text = (text || '').trim();
   if (!text || VN.test(text)) return;
-  if (!$('phones').checked && (talking || Date.now() - lastTalkEnd < 400)) return;
   queue.push(text); translateNext();
 }
 
-// ---------- listening ----------
-function makeRec() {
-  const r = new SR();
-  r.lang = 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-  r.onresult = e => {
-    let interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const res = e.results[i];
-      if (res.isFinal) heard(res[0].transcript); else interim += res[0].transcript;
-    }
-    if (interim && want) { $('en').textContent = ''; const it = document.createElement('i'); it.textContent = interim; $('en').append(it); }
+// ---------- listening: mic → cut into sentences → Whisper (open source) on the phone ----------
+const ASR_MODELS = { tiny: 'onnx-community/whisper-tiny.en', base: 'onnx-community/whisper-base.en' };
+let worker = null, asrReady = false, asrModel = '', jobs = [], working = false, jobId = 0;
+let stream = null, mctx = null, proc = null;
+$('asr').value = store.get('asr', 'tiny');
+$('asr').addEventListener('change', () => { store.set('asr', $('asr').value); loadAsr(); });
+function loadAsr() {
+  const m = ASR_MODELS[$('asr').value] || ASR_MODELS.tiny;
+  if (m === asrModel) return;
+  try { worker && worker.terminate(); } catch (e) {}
+  asrModel = m; asrReady = false; working = false; jobs = [];
+  worker = new Worker('./asr-worker.js', { type: 'module' });
+  $('asrL').textContent = 'Đang tải bộ nghe… 0%';
+  worker.onmessage = ({ data }) => {
+    if (data.type === 'progress') $('asrL').textContent = 'Đang tải bộ nghe… ' + Math.round(data.f * 100) + '%';
+    else if (data.type === 'ready') { asrReady = true; $('asrL').textContent = 'Bộ nghe đã sẵn sàng, chạy ngay trên máy.'; if (want) setStatus('Đang nghe…', true); pump(); }
+    else if (data.type === 'error') { $('asrL').textContent = 'Tải bộ nghe lỗi (mạng?). Chọn lại để thử.'; asrModel = ''; }
+    else if (data.type === 'text') { working = false; if (data.text) heard(data.text); setStatus(want ? 'Đang nghe…' : 'Đang tắt', want); pump(); }
   };
-  r.onstart = () => { setStatus('Đang nghe…', true); started = true; fails = 0; };
-  r.onerror = e => {
-    lastErr = e.error;
-    if (e.error === 'no-speech' || e.error === 'aborted') return;
-    if (e.error === 'network') { setStatus('Mất mạng, đang thử lại…', false); return; }
-    if (e.error === 'audio-capture') { setStatus('Micro đang bận, đang thử lại…', false); return; }
-    if ((e.error === 'not-allowed' || e.error === 'service-not-allowed') && started && fails < 5) { fails++; setStatus('Đang nối lại micro…', false); return; }
-    want = false; updateBtn();
-    if (e.error === 'service-not-allowed') say('Điện thoại chặn dịch vụ nhận giọng nói (mã: service-not-allowed). Vào Cài đặt → Ứng dụng → Google → bật lại / cập nhật app Google, rồi Cài đặt → Quản lý chung → Bàn phím / Nhận dạng giọng nói → chọn Google. Xong bấm lại nút vàng.');
-    else if (e.error === 'not-allowed') say('Android chưa cho Chrome dùng micro (mã: not-allowed). Vào Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Micrô → Cho phép, rồi bấm lại nút vàng.');
-    else say('Lỗi nghe (mã: ' + e.error + '). Bấm lại nút vàng thử.');
-  };
-  r.onend = () => {                       // Android stops after each pause: start again
-    if (!want) { setStatus('Đang tắt', false); return; }
-    setTimeout(() => { if (want) try { r.start(); } catch (err) {} }, fails ? 800 : 250);
-  };
-  return r;
+  worker.onerror = () => { $('asrL').textContent = 'Máy này không chạy được bộ nghe.'; };
+  worker.postMessage({ type: 'load', model: m });
 }
+function pump() {
+  if (!asrReady || working || !jobs.length) return;
+  let audio = jobs.shift();
+  while (jobs.length && audio.length + jobs[0].length < 16000 * 20) {   // falling behind: merge what is waiting
+    const n = jobs.shift(), m = new Float32Array(audio.length + n.length); m.set(audio); m.set(n, audio.length); audio = m;
+  }
+  working = true; setStatus('Đang nghe… (đang nhận chữ)', true);
+  worker.postMessage({ type: 'run', id: ++jobId, audio }, [audio.buffer]);
+}
+
+// simple voice detector: speech = louder than the background
+const FR = 512;                      // 32 ms at 16 kHz
+let floor = 0.01, seg = [], pre = [], inSpeech = false, silent = 0, voiced = 0, segTalk = false, carry = new Float32Array(0);
+function onAudio(x, rate) {
+  if (rate !== 16000) {               // resample to 16 kHz
+    const n = Math.floor(x.length * 16000 / rate), y = new Float32Array(n), k = rate / 16000;
+    for (let i = 0; i < n; i++) y[i] = x[Math.min(x.length - 1, Math.round(i * k))];
+    x = y;
+  }
+  const all = new Float32Array(carry.length + x.length); all.set(carry); all.set(x, carry.length);
+  let i = 0;
+  for (; i + FR <= all.length; i += FR) frame(all.subarray(i, i + FR).slice());
+  carry = all.slice(i);
+}
+function frame(f) {
+  let e = 0; for (let i = 0; i < f.length; i++) e += f[i] * f[i];
+  const rms = Math.sqrt(e / f.length);
+  const loud = rms > Math.max(0.004, floor * 2.2);
+  if (!loud) floor = floor * 0.95 + rms * 0.05; else floor = floor * 0.999 + rms * 0.001;
+  const talkNow = !$('phones').checked && (talking || Date.now() - lastTalkEnd < 300);
+  if (!inSpeech) {
+    pre.push(f); if (pre.length > 10) pre.shift();
+    if (loud) { inSpeech = true; seg = pre.slice(); pre = []; silent = 0; voiced = 1; segTalk = talkNow; }
+    return;
+  }
+  seg.push(f); if (loud) { voiced++; silent = 0; } else silent++;
+  if (talkNow) segTalk = true;
+  if (silent > 16 || seg.length > 220) {          // 0.5 s pause, or 7 s max
+    const n = seg.length * FR, a = new Float32Array(n); seg.forEach((s, j) => a.set(s, j * FR));
+    if (voiced > 12 && !segTalk) { jobs.push(a); pump(); }   // skip very short noises and our own voice
+    inSpeech = false; seg = []; voiced = 0;
+  }
+}
+
 async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
 
 async function start() {
-  if (!SR) { say('Trình duyệt này không nhận giọng nói được. Hãy mở trang bằng Chrome.'); return; }
-  want = true; started = false; fails = 0; updateBtn();
+  want = true; updateBtn();
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
-  // ask Android for the mic first, so the real reason shows if it is blocked
   try {
-    const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-    st.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1 } });
   } catch (e) {
     want = false; updateBtn();
-    if (e.name === 'NotAllowedError') say('Micro đang bị chặn (mã: ' + e.name + '). Kiểm tra 2 chỗ: 1) Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Micrô → Cho phép. 2) Trong Chrome: bấm biểu tượng cạnh địa chỉ trang → Quyền → Micrô → Cho phép. Xong tải lại trang.');
-    else if (e.name === 'NotFoundError' || e.name === 'NotReadableError') say('Không mở được micro (mã: ' + e.name + '). Có app khác đang dùng micro không? Tắt app đó (ghi âm, gọi điện, Zalo…) rồi bấm lại.');
-    else say('Không mở được micro (mã: ' + e.name + ').');
+    if (e.name === 'NotAllowedError') say('Micro đang bị chặn (mã: ' + e.name + '). Kiểm tra: Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Micrô → Cho phép; và trong Chrome: biểu tượng cạnh địa chỉ trang → Quyền → Micrô → Cho phép. Xong tải lại trang.');
+    else if (e.name === 'NotFoundError' || e.name === 'NotReadableError') say('Không mở được micro (mã: ' + e.name + '). Tắt app khác đang dùng micro (ghi âm, gọi điện, Zalo…) rồi bấm lại.');
+    else say('Không mở được micro (mã: ' + (e.name || e) + ').');
     return;
   }
-  if (!want) return;
-  rec = rec || makeRec();
-  try { rec.start(); } catch (e) {}
-  say('Đang nghe… phát video đi.');
+  if (!want) { stream.getTracks().forEach(t => t.stop()); return; }
+  try { mctx = new AudioContext({ sampleRate: 16000 }); } catch (e) { mctx = new AudioContext(); }
+  const src = mctx.createMediaStreamSource(stream);
+  proc = mctx.createScriptProcessor(4096, 1, 1);
+  proc.onaudioprocess = ev => { if (want) onAudio(ev.inputBuffer.getChannelData(0), mctx.sampleRate); };
+  const mute = mctx.createGain(); mute.gain.value = 0;
+  src.connect(proc); proc.connect(mute); mute.connect(mctx.destination);
+  mctx.resume();
+  loadAsr();
+  setStatus(asrReady ? 'Đang nghe…' : 'Đang tải bộ nghe…', true);
+  say(asrReady ? 'Đang nghe… phát video đi.' : 'Đang tải bộ nghe (lần đầu hơi lâu), phát video đi là được.');
   keepAwake();
 }
 function stop() {
   want = false; updateBtn();
-  try { rec && rec.stop(); } catch (e) {}
+  try { proc && proc.disconnect(); } catch (e) {}
+  try { mctx && mctx.close(); } catch (e) {}
+  try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  proc = mctx = stream = null; jobs = []; inSpeech = false; seg = []; pre = [];
   try { wake && wake.release(); } catch (e) {}
   stopVoice(); setStatus('Đang tắt', false);
 }
 function updateBtn() { $('go').textContent = want ? '■ Dừng' : '▶ Bắt đầu nghe'; $('go').classList.toggle('stop', want); }
 $('go').addEventListener('click', () => want ? stop() : start());
-document.addEventListener('visibilitychange', () => { if (!document.hidden && want) { keepAwake(); try { rec.start(); } catch (e) {} } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && want) { keepAwake(); try { mctx && mctx.resume(); } catch (e) {} } });
+loadAsr();
 
 $('copy').addEventListener('click', async () => {
   const t = hist.map(r => r.vi + '\n(' + r.en + ')').join('\n\n');
   try { await navigator.clipboard.writeText(t); $('copy').textContent = 'Đã chép'; } catch (e) { $('copy').textContent = 'Không chép được'; }
   setTimeout(() => { $('copy').textContent = 'Chép hết'; }, 1800);
 });
-if (!SR) say('Trình duyệt này không nhận giọng nói được. Hãy mở trang bằng Chrome trên Android.');
 }
 </script>
 </body>
