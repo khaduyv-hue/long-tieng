@@ -70,6 +70,8 @@ details li{border:0;padding:4px 0}
   <div class="opt col"><span>Bộ nghe tiếng Anh<small id="asrL">Whisper chạy ngay trên máy</small></span>
     <select id="asr"><option value="tiny">Nhanh (tải 40 MB)</option><option value="base">Nghe chuẩn hơn, chậm hơn (tải 80 MB)</option></select></div>
   <label class="opt"><span>Đọc to tiếng Việt<small>Tắt nếu chỉ muốn xem chữ</small></span><input type="checkbox" id="speak" checked></label>
+  <div class="opt col"><label style="display:flex;justify-content:space-between;gap:12px;align-items:center"><span>Chống vọng (không cần tai nghe)<small>Máy tự lọc giọng đọc của nó ra khỏi micro, nên vừa đọc vừa nghe tiếp, không sót câu</small></span><input type="checkbox" id="aec" checked></label>
+    <button type="button" id="aecTest">Kiểm tra máy lọc có tốt không</button><small id="aecL"></small></div>
   <label class="opt"><span>Đang đeo tai nghe<small>Bật khi nghe bằng tai nghe, để máy nghe liên tục không sót câu</small></span><input type="checkbox" id="phones"></label>
   <label class="opt"><span>Tốc độ đọc<small id="rateL">1.2×</small></span><input type="range" id="rate" min="0.8" max="2" step="0.1" value="1.2"></label>
   <label class="opt"><span>Cỡ chữ<small id="fsL">26</small></span><input type="range" id="fs" min="18" max="44" step="2" value="26"></label>
@@ -84,7 +86,7 @@ details li{border:0;padding:4px 0}
 <li>1. Mở trang này bằng Chrome trên Android. Lần đầu bấm nút vàng, Chrome hỏi micro: bấm Cho phép.</li>
 <li>2. Phát video trên máy khác, mở loa vừa phải, để 2 máy gần nhau.</li>
 <li>3. Giữ màn hình Android luôn sáng, đừng chuyển app.</li>
-<li>4. Không đeo tai nghe: lúc máy đang đọc tiếng Việt, nó tạm bỏ qua tiếng nghe được để khỏi tự dịch lại giọng mình, nên có thể sót vài câu.</li>
+<li>4. Không đeo tai nghe: để bật "Chống vọng" và bấm "Kiểm tra" một lần. Nếu máy lọc chưa tốt thì tắt Chống vọng: khi đó lúc máy đang đọc tiếng Việt, nó tạm bỏ qua tiếng nghe được, nên có thể sót vài câu.</li>
 <li>5. Nghe tiếng Anh bằng Whisper (mã nguồn mở) chạy ngay trên điện thoại: lần đầu tải 40–80 MB, sau đó không cần tải lại. Video có nhạc nền to thì máy nghe kém hơn.</li>
 <li>6. Giọng Piper là mã nguồn mở, chạy ngay trên điện thoại: lần đầu tải 28–63 MB (nên dùng Wi-Fi), sau đó không cần tải lại.</li>
 <li>7. Tiếng Việt luôn chậm hơn tiếng gốc 2–3 giây. Video nói nhanh thì tăng tốc độ đọc.</li>
@@ -114,6 +116,7 @@ const applyUi = () => {
   $('screen').style.setProperty('--fs', $('fs').value + 'px');
 };
 applyUi();
+$('aec').checked = store.get('aec', true);
 for (const id of ['speak','phones']) $(id).addEventListener('change', () => { store.set(id, $(id).checked); if (id==='speak' && !$(id).checked) stopVoice(); });
 for (const id of ['rate','fs']) $(id).addEventListener('input', () => { store.set(id, +$(id).value); applyUi(); });
 
@@ -305,7 +308,7 @@ function frame(f) {
   const rms = Math.sqrt(e / f.length);
   const loud = rms > Math.max(0.004, floor * 2.2);
   if (!loud) floor = floor * 0.95 + rms * 0.05; else floor = floor * 0.999 + rms * 0.001;
-  const talkNow = !$('phones').checked && (talking || Date.now() - lastTalkEnd < 300);
+  const talkNow = !$('phones').checked && !$('aec').checked && (talking || Date.now() - lastTalkEnd < 300);
   if (!inSpeech) {
     pre.push(f); if (pre.length > 10) pre.shift();
     if (loud) { inSpeech = true; seg = pre.slice(); pre = []; silent = 0; voiced = 1; segTalk = talkNow; }
@@ -326,7 +329,7 @@ async function start() {
   want = true; updateBtn();
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1 } });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: $('aec').checked, noiseSuppression: false, autoGainControl: true, channelCount: 1 } });
   } catch (e) {
     want = false; updateBtn();
     if (e.name === 'NotAllowedError') say('Micro đang bị chặn (mã: ' + e.name + '). Kiểm tra: Cài đặt điện thoại → Ứng dụng → Chrome → Quyền → Micrô → Cho phép; và trong Chrome: biểu tượng cạnh địa chỉ trang → Quyền → Micrô → Cho phép. Xong tải lại trang.');
@@ -360,6 +363,38 @@ function updateBtn() { $('go').textContent = want ? '■ Dừng' : '▶ Bắt đ
 $('go').addEventListener('click', () => want ? stop() : start());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && want) { keepAwake(); try { mctx && mctx.resume(); } catch (e) {} } });
 loadAsr();
+
+$('aec').addEventListener('change', () => {
+  store.set('aec', $('aec').checked);
+  if (want) { stop(); start(); }          // reopen the mic with the new setting
+});
+
+// play a Vietnamese sentence and measure how much of it the mic still hears
+$('aecTest').addEventListener('click', async () => {
+  const L = $('aecL'), wasOn = want;
+  if (wasOn) stop();
+  L.textContent = 'Tạm dừng video, giữ yên lặng… máy sẽ tự đọc một câu để thử.';
+  let st;
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { L.textContent = 'Không mở được micro (mã: ' + e.name + ').'; return; }
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume();
+  const mc = new AudioContext(), an = mc.createAnalyser(); an.fftSize = 2048; mc.createMediaStreamSource(st).connect(an);
+  const buf = new Float32Array(an.fftSize);
+  const level = () => { an.getFloatTimeDomainData(buf); let e = 0; for (const v of buf) e += v * v; return Math.sqrt(e / buf.length); };
+  const measure = ms => new Promise(r => { const out = []; const t = setInterval(() => out.push(level()), 50); setTimeout(() => { clearInterval(t); out.sort((a, b) => a - b); r(out[Math.floor(out.length * 0.9)] || 0); }, ms); });
+  const quiet = await measure(1200);
+  const was = $('speak').checked; $('speak').checked = true;
+  speakVi('Đây là câu thử. Nếu máy lọc tốt, micro sẽ gần như không nghe thấy giọng này.');
+  $('speak').checked = was;
+  await new Promise(r => { const t = setInterval(() => { if (curSrc || !audio.paused || (window.speechSynthesis && speechSynthesis.speaking)) { clearInterval(t); setTimeout(r, 300); } }, 50); setTimeout(r, 10000); });
+  const loudDuring = await measure(2500);
+  st.getTracks().forEach(t => t.stop()); mc.close();
+  const ratio = loudDuring / Math.max(quiet, 0.002);
+  if (ratio < 2.2) L.textContent = '✔ Máy lọc tốt. Cứ để bật Chống vọng, không cần tai nghe.';
+  else if (ratio < 5) L.textContent = '~ Máy lọc tạm được. Bật Chống vọng và vặn nhỏ âm lượng Android một chút. Nếu thấy câu dịch linh tinh thì tắt Chống vọng.';
+  else L.textContent = '✘ Máy lọc chưa tốt. Nên tắt Chống vọng (máy sẽ bỏ qua lúc đang đọc), hoặc đeo tai nghe.';
+  if (wasOn) start();
+});
 
 $('copy').addEventListener('click', async () => {
   const t = hist.map(r => r.vi + '\n(' + r.en + ')').join('\n\n');
