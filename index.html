@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c0b10">
+<title>Lồng tiếng trực tiếp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f2ee,#0c0b10);--ink:light-dark(#17151c,#f1efe9);--mute:light-dark(#6b6772,#9a96a3);
+  --screen:light-dark(#16141b,#050408);--sub:#ffd84a;--rec:#ff3b30;--line:light-dark(#dcd8d0,#26232e);--card:light-dark(#fff,#16141d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin:4px 0 2px;font-weight:800}
+.lead{color:var(--mute);margin:0 0 14px;font-size:15px}
+.screen{background:var(--screen);border-radius:18px;min-height:42vh;padding:44px 20px 22px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;position:relative;overflow:hidden}
+.status{position:absolute;top:14px;left:16px;display:flex;align-items:center;gap:8px;color:#bdb8c6;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#5a5663}
+.on .dot{background:var(--rec);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){.on .dot{animation:none}}
+.prev{color:#a9a3b4;font-size:calc(var(--fs)*.62);line-height:1.3}
+.vi{color:var(--sub);font-weight:600;font-size:var(--fs);line-height:1.3;text-shadow:0 2px 0 #000;min-height:1.3em}
+.en{color:#d9d5e0;font-size:15px;line-height:1.4;opacity:.85;min-height:1.4em}
+.en i{opacity:.6}
+button,select{font:inherit;cursor:pointer;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:8px 14px}
+select{font-size:16px;width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #4b7bff;outline-offset:2px}
+#go{width:100%;margin:14px 0;min-height:64px;font-size:19px;font-weight:800;background:var(--sub);color:#1a1606;border:0}
+#go.stop{background:var(--rec);color:#fff}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.opt.col{flex-direction:column;align-items:stretch}
+.opt small{display:block;color:var(--mute);font-size:13px;line-height:1.35}
+.row{display:flex;gap:8px}.row select{flex:1}
+input[type=checkbox]{width:26px;height:26px;accent-color:#e0b400;flex:none}
+input[type=range]{width:120px;accent-color:#e0b400}
+h2{font-size:18px;margin:28px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+h2 button{font-size:14px;min-height:40px}
+ol{list-style:none;margin:0;padding:0}
+li{padding:10px 0;border-top:1px solid var(--line)}
+li b{display:block;font-weight:600}
+li span{color:var(--mute);font-size:14px}
+.empty{color:var(--mute);font-size:15px}
+details{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+summary{font-weight:600;cursor:pointer}
+details li{border:0;padding:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Lồng tiếng trực tiếp</h1>
+<p class="lead">Đặt điện thoại này cạnh máy đang phát video. Nó nghe tiếng Anh, hiện chữ tiếng Việt và đọc to lên.</p>
+
+<section class="screen" id="screen" style="--fs:26px" aria-live="polite">
+  <div class="status"><span class="dot"></span><span id="st">Đang tắt</span></div>
+  <div class="prev" id="prev"></div>
+  <div class="vi" id="vi">Bấm nút vàng bên dưới để bắt đầu.</div>
+  <div class="en" id="en"></div>
+</section>
+
+<button id="go" type="button">▶ Bắt đầu nghe</button>
+
+<div class="opts">
+  <div class="opt col"><span>Giọng đọc<small id="voiceL">Giọng Piper chạy ngay trên máy, tải một lần là dùng mãi</small></span>
+    <div class="row"><select id="voice"></select><button type="button" id="test">Nghe thử</button></div></div>
+  <label class="opt"><span>Đọc to tiếng Việt<small>Tắt nếu chỉ muốn xem chữ</small></span><input type="checkbox" id="speak" checked></label>
+  <label class="opt"><span>Đang đeo tai nghe<small>Bật khi nghe bằng tai nghe, để máy nghe liên tục không sót câu</small></span><input type="checkbox" id="phones"></label>
+  <label class="opt"><span>Tốc độ đọc<small id="rateL">1.2×</small></span><input type="range" id="rate" min="0.8" max="2" step="0.1" value="1.2"></label>
+  <label class="opt"><span>Cỡ chữ<small id="fsL">26</small></span><input type="range" id="fs" min="18" max="44" step="2" value="26"></label>
+</div>
+
+<h2>Đã dịch <button type="button" id="copy">Chép hết</button></h2>
+<ol id="hist"><li class="empty">Chưa có câu nào.</li></ol>
+
+<details>
+<summary>Cách dùng cho chuẩn</summary>
+<ol>
+<li>1. Mở trang này bằng Chrome trên Android. Lần đầu bấm nút vàng, Chrome hỏi micro: bấm Cho phép.</li>
+<li>2. Phát video trên máy khác, mở loa vừa phải, để 2 máy gần nhau.</li>
+<li>3. Giữ màn hình Android luôn sáng, đừng chuyển app.</li>
+<li>4. Không đeo tai nghe: lúc máy đang đọc tiếng Việt, nó tạm bỏ qua tiếng nghe được để khỏi tự dịch lại giọng mình, nên có thể sót vài câu.</li>
+<li>5. Mỗi lần máy nghe lại có thể kêu "bíp" nhỏ: đó là của Android, vặn nhỏ âm lượng thông báo nếu khó chịu.</li>
+<li>6. Giọng Piper là mã nguồn mở, chạy ngay trên điện thoại: lần đầu tải 28–63 MB (nên dùng Wi-Fi), sau đó không cần tải lại.</li>
+<li>7. Tiếng Việt luôn chậm hơn tiếng gốc 2–3 giây. Video nói nhanh thì tăng tốc độ đọc.</li>
+</ol>
+</details>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = { get(k,d){try{const v=localStorage.getItem('ld-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+                set(k,v){try{localStorage.setItem('ld-'+k,JSON.stringify(v))}catch(e){}} };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const VN = /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+let rec = null, want = false, busy = false, queue = [], hist = [], wake = null;
+let talking = 0, lastTalkEnd = 0;          // our own voice playing → ignore the mic
+const say = t => { $('vi').textContent = t; $('en').textContent = ''; };
+const setStatus = (t, on) => { $('st').textContent = t; $('screen').classList.toggle('on', !!on); };
+
+// ---------- settings ----------
+$('speak').checked = store.get('speak', true);
+$('phones').checked = store.get('phones', false);
+$('rate').value = store.get('rate', 1.2);
+$('fs').value = store.get('fs', 26);
+const applyUi = () => {
+  $('rateL').textContent = (+$('rate').value).toFixed(1) + '×';
+  $('fsL').textContent = $('fs').value;
+  $('screen').style.setProperty('--fs', $('fs').value + 'px');
+};
+applyUi();
+for (const id of ['speak','phones']) $(id).addEventListener('change', () => { store.set(id, $(id).checked); if (id==='speak' && !$(id).checked) stopVoice(); });
+for (const id of ['rate','fs']) $(id).addEventListener('input', () => { store.set(id, +$(id).value); applyUi(); });
+
+// ---------- voices ----------
+let phoneVoices = [];
+function fillVoices() {
+  try { phoneVoices = speechSynthesis.getVoices().filter(v => /^vi/i.test(v.lang)); } catch (e) { phoneVoices = []; }
+  const sel = $('voice'), keep = store.get('voice', 'piper:vais1000');
+  sel.textContent = '';
+  const add = (value, label) => { const o = document.createElement('option'); o.value = value; o.textContent = label; sel.append(o); };
+  add('piper:vais1000', 'Piper: nữ, rõ ràng (tải 63 MB)');
+  add('piper:25hours', 'Piper: nữ miền Bắc (tải 63 MB)');
+  add('piper:vivos', 'Piper: giọng nhẹ, tải nhanh (28 MB)');
+  add('google', 'Google Dịch (cần mạng)');
+  phoneVoices.forEach((v, i) => add('p' + i, 'Điện thoại: ' + v.name.replace(/vi[-_]vn[-_]?/i, '').replace(/-/g, ' ').trim() || ('Giọng ' + (i + 1))));
+  if (!phoneVoices.length) add('p', 'Giọng điện thoại (mặc định)');
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'piper:vais1000';
+}
+fillVoices();
+try { speechSynthesis.onvoiceschanged = fillVoices; } catch (e) {}
+$('voice').addEventListener('change', () => { store.set('voice', $('voice').value); prepPiper(); });
+
+// ---------- Piper: open-source voices running on the phone ----------
+let V = null, ac = null, gen = 0, synthChain = Promise.resolve(), playChain = Promise.resolve(), pending = 0, curSrc = null;
+const voiceMod = import('./voice.js').then(m => (V = m)).catch(() => { $('voiceL').textContent = 'Không tải được giọng Piper, dùng giọng khác.'; });
+async function prepPiper() {
+  const v = $('voice').value; if (!v.startsWith('piper:')) { $('voiceL').textContent = 'Giọng này không cần tải.'; return; }
+  await voiceMod; if (!V) return;
+  $('voiceL').textContent = 'Đang tải giọng… 0%';
+  try { await V.load(v.slice(6), f => { $('voiceL').textContent = 'Đang tải giọng… ' + Math.round(f * 100) + '%'; }); $('voiceL').textContent = 'Giọng đã sẵn sàng, chạy ngay trên máy.'; }
+  catch (e) { $('voiceL').textContent = 'Tải giọng lỗi (mạng?). Chọn lại để thử, hoặc dùng giọng khác.'; }
+}
+prepPiper();
+function playBuf(samples, rate) {
+  return new Promise(res => {
+    const b = ac.createBuffer(1, samples.length, rate); b.copyToChannel(samples, 0);
+    const src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination);
+    src.onended = () => { if (curSrc === src) curSrc = null; res(); }; curSrc = src; src.start();
+  });
+}
+function piperSay(id, text) {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  const my = gen; pending++; talking = 1;
+  const speed = Math.min(2, +$('rate').value + (pending > 2 ? 0.3 : 0));
+  const job = synthChain.then(() => V.synth(id, text, speed));   // make the next sentence while this one plays
+  synthChain = job.catch(() => {});
+  playChain = playChain.then(async () => {
+    try { const { samples, rate } = await job; if (my === gen) await playBuf(samples, rate); }
+    catch (e) { if (my === gen) phoneSay(text); }
+    finally { pending = Math.max(0, pending - 1); if (!pending && !(window.speechSynthesis && speechSynthesis.speaking)) { talking = 0; lastTalkEnd = Date.now(); } }
+  });
+}
+
+const audio = new Audio(); audio.referrerPolicy = 'no-referrer'; audio.preload = 'auto';
+let parts = [], googleFailed = false;
+const ttsUrl = t => 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=' + encodeURIComponent(t);
+function chunk(text) {            // Google reads at most ~200 characters at once
+  const out = []; let cur = '';
+  for (const w of text.split(/\s+/)) { if ((cur + ' ' + w).length > 180) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
+  if (cur) out.push(cur); return out;
+}
+function playNext() {
+  if (!parts.length) { talking = 0; lastTalkEnd = Date.now(); return; }
+  talking = 1;
+  audio.src = ttsUrl(parts.shift());
+  audio.playbackRate = Math.min(2, +$('rate').value + (parts.length > 2 ? 0.3 : 0));
+  audio.play().catch(() => { googleFailed = true; const rest = parts.splice(0).join(' '); talking = 0; if (rest) phoneSay(rest); });
+}
+audio.onended = playNext;
+audio.onerror = () => { googleFailed = true; parts = []; talking = 0; $('st').textContent = 'Giọng Google lỗi, dùng giọng điện thoại'; };
+
+function phoneSay(text) {
+  if (!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'vi-VN';
+  const v = $('voice').value; if (v[0] === 'p' && phoneVoices[+v.slice(1)]) u.voice = phoneVoices[+v.slice(1)];
+  else if (phoneVoices[0]) u.voice = phoneVoices[0];
+  u.rate = Math.min(2, +$('rate').value + (speechSynthesis.pending ? 0.3 : 0));
+  u.onstart = () => { talking = 1; };
+  u.onend = u.onerror = () => { if (!speechSynthesis.speaking && !speechSynthesis.pending) { talking = 0; lastTalkEnd = Date.now(); } };
+  speechSynthesis.speak(u);
+}
+function speakVi(text) {
+  if (!$('speak').checked) return;
+  const v = $('voice').value;
+  if (v.startsWith('piper:') && V) { piperSay(v.slice(6), text); return; }
+  if (v === 'google' && !googleFailed) {
+    parts.push(...chunk(text));
+    if (audio.paused || audio.ended || !talking) playNext();
+  } else phoneSay(text);
+}
+function stopVoice() { gen++; pending = 0; try { curSrc && curSrc.stop(); } catch (e) {} parts = []; try { audio.pause(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} talking = 0; }
+$('test').addEventListener('click', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} googleFailed = false; stopVoice(); const was = $('speak').checked; $('speak').checked = true; speakVi('Xin chào, đây là giọng đọc thuyết minh của bạn.'); $('speak').checked = was; });
+
+// ---------- translation (free Google Translate, MyMemory as backup) ----------
+async function translate(en) {
+  try {
+    const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=' + encodeURIComponent(en));
+    if (!r.ok) throw 0;
+    const j = await r.json();
+    return j[0].map(x => x[0]).join('').trim();
+  } catch (e) {
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|vi&q=' + encodeURIComponent(en.slice(0, 480)));
+    const j = await r.json();
+    return (j.responseData && j.responseData.translatedText || '').trim();
+  }
+}
+
+function renderHist() {
+  const h = $('hist'); h.textContent = '';
+  if (!hist.length) { h.innerHTML = '<li class="empty">Chưa có câu nào.</li>'; return; }
+  for (const r of hist.slice().reverse().slice(0, 80)) {
+    const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+    b.textContent = r.vi; s.textContent = r.en; li.append(b, s); h.append(li);
+  }
+}
+
+async function translateNext() {
+  if (busy || !queue.length) return;
+  busy = true;
+  const en = queue.splice(0).join(' ');
+  try {
+    const vi = await translate(en);
+    if (vi) {
+      $('prev').textContent = $('vi').textContent;
+      $('vi').textContent = vi; $('en').textContent = en;
+      hist.push({ en, vi }); renderHist();
+      speakVi(vi);
+    }
+  } catch (e) { $('st').textContent = 'Mất mạng hoặc lỗi dịch, đang thử tiếp…'; }
+  busy = false;
+  if (queue.length) translateNext();
+}
+
+function heard(text) {
+  text = (text || '').trim();
+  if (!text || VN.test(text)) return;
+  if (!$('phones').checked && (talking || Date.now() - lastTalkEnd < 400)) return;
+  queue.push(text); translateNext();
+}
+
+// ---------- listening ----------
+function makeRec() {
+  const r = new SR();
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onstart = () => setStatus('Đang nghe…', true);
+  r.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) heard(res[0].transcript); else interim += res[0].transcript;
+    }
+    if (interim && want) { $('en').textContent = ''; const it = document.createElement('i'); it.textContent = interim; $('en').append(it); }
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { want = false; updateBtn(); say('Chưa cho dùng micro. Bấm vào biểu tượng ổ khóa cạnh địa chỉ trang → Quyền → Micro → Cho phép, rồi bấm lại nút vàng.'); }
+    else if (e.error === 'network') setStatus('Mất mạng, đang thử lại…', false);
+  };
+  r.onend = () => {                       // Android stops after each pause: start again
+    if (!want) { setStatus('Đang tắt', false); return; }
+    setTimeout(() => { if (want) try { r.start(); } catch (err) {} }, 250);
+  };
+  return r;
+}
+async function keepAwake() { try { wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; } }
+
+function start() {
+  if (!SR) { say('Trình duyệt này không nhận giọng nói được. Hãy mở trang bằng Chrome.'); return; }
+  want = true; updateBtn();
+  try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); } catch (e) {}
+  audio.play().catch(() => {});           // unlock sound on this tap
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
+  rec = rec || makeRec();
+  try { rec.start(); } catch (e) {}
+  say('Đang nghe… phát video đi.');
+  keepAwake();
+}
+function stop() {
+  want = false; updateBtn();
+  try { rec && rec.stop(); } catch (e) {}
+  try { wake && wake.release(); } catch (e) {}
+  stopVoice(); setStatus('Đang tắt', false);
+}
+function updateBtn() { $('go').textContent = want ? '■ Dừng' : '▶ Bắt đầu nghe'; $('go').classList.toggle('stop', want); }
+$('go').addEventListener('click', () => want ? stop() : start());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && want) { keepAwake(); try { rec.start(); } catch (e) {} } });
+
+$('copy').addEventListener('click', async () => {
+  const t = hist.map(r => r.vi + '\n(' + r.en + ')').join('\n\n');
+  try { await navigator.clipboard.writeText(t); $('copy').textContent = 'Đã chép'; } catch (e) { $('copy').textContent = 'Không chép được'; }
+  setTimeout(() => { $('copy').textContent = 'Chép hết'; }, 1800);
+});
+if (!SR) say('Trình duyệt này không nhận giọng nói được. Hãy mở trang bằng Chrome trên Android.');
+}
+</script>
+</body>
+</html>
