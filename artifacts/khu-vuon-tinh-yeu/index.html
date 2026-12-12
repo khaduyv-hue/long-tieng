@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khu vườn tình yêu</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:search" content="A 3D floating garden island you orbit and tap, where each corner keeps one part of a love life: a flower arch that counts days together, a blossom tree hung with memory lanterns, a mailbox of love letters, a date bench, a flower bed, a wishing well, a greenhouse of notes about the partner and a make-up bridge. Pink sky that turns to dusk and night; also a couple's journal or relationship tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Dancing+Script:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6f8,#1a0f1d);--ink:light-dark(#2b1424,#f7e9ef);--mut:light-dark(#8a627b,#c3a6b7);--line:light-dark(#f2d6e0,#3b2541);--card:light-dark(#fff,#25162b);--rose:light-dark(#d43a6e,#ff6f9c);--rose2:light-dark(#ffe1ea,#4a1f38);--plum:#351739;--gold:#ffc65c;--leaf:light-dark(#2f7d4f,#6fcf8f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.scr{font-family:"Dancing Script","Be Vietnam Pro",cursive;font-weight:700;line-height:1.05}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:600;padding:6px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ff8fb3;outline-offset:2px}
+input,select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-height:44px}
+textarea{resize:vertical;line-height:1.5}
+.pri{background:var(--rose);border-color:var(--rose);color:#fff}
+.g3d{position:relative;background:#f4c6d4;overflow:hidden}
+.stage{position:relative;height:100vh;height:100svh;min-height:460px}
+.stage canvas{display:block;width:100%!important;height:100%!important;cursor:grab;touch-action:none;outline:none}
+.hud{position:absolute;inset:0;pointer-events:none}
+.hcard{position:absolute;left:max(14px,3vw);top:max(14px,env(safe-area-inset-top,0px));pointer-events:auto;background:rgba(255,250,252,.9);color:#3b1630;border-radius:18px;padding:10px 16px 12px;box-shadow:0 6px 22px rgba(80,20,50,.18);max-width:min(330px,calc(100% - 28px))}
+.hcard{}@media(max-width:600px){.hcard{max-width:calc(100% - 160px)}}
+.hcard h1{margin:0;font-size:clamp(30px,5vw,40px);color:#c2305f}
+.hcard p{margin:2px 0 0;font-size:14px;font-weight:600}.hcard b{color:#c2305f;font-size:17px}
+.st{display:block;font-size:12px;font-weight:600;color:#8a627b;margin-top:4px}.st:empty{display:none}
+.hb{position:absolute;pointer-events:auto;background:rgba(255,250,252,.94);color:#3b1630;border:0;box-shadow:0 3px 12px rgba(80,20,50,.2);border-radius:22px;font-weight:800;font-size:14px}
+#bk{left:max(14px,3vw);top:max(14px,env(safe-area-inset-top,0px));padding:0 18px}#bk[hidden],#hint[hidden]{display:none}
+#sky{right:max(14px,3vw);top:max(14px,env(safe-area-inset-top,0px));padding:0 14px}
+#dn{right:max(14px,3vw);bottom:max(18px,env(safe-area-inset-bottom,0px));width:46px;height:46px;padding:0;border-radius:50%;font-size:20px}
+#hint{position:absolute;left:50%;transform:translateX(-50%);bottom:max(26px,env(safe-area-inset-bottom,0px));background:rgba(53,23,57,.78);color:#fff;font-size:13px;font-weight:600;padding:7px 15px;border-radius:20px;white-space:nowrap;max-width:calc(100% - 140px);overflow:hidden;text-overflow:ellipsis}
+.nogl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-weight:700;color:#3b1630}.nogl[hidden]{display:none}
+body.open #hint,body.open #dn,body.open .hcard{display:none}
+@media(max-width:700px){body.open #sky{display:none}}
+.sheet{position:fixed;z-index:20;right:16px;top:16px;bottom:16px;width:min(410px,calc(100% - 32px));background:var(--bg);color:var(--ink);border-radius:20px;box-shadow:0 18px 50px rgba(60,10,40,.32);display:flex;flex-direction:column;overflow:hidden}
+.sheet[hidden]{display:none}
+.sh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:16px 18px 12px;background:var(--rose2);align-items:start}
+.sh h2{margin:0;font-size:34px;color:var(--rose)}.sh p{margin:2px 0 0;font-size:14px;color:var(--mut);font-weight:600}
+#sX{width:44px;padding:0;border-radius:50%;font-size:18px;background:transparent;border-color:transparent}
+.sb{flex:1;overflow:auto;padding:14px 18px 22px;display:grid;gap:12px;align-content:start;overscroll-behavior:contain}
+@media(max-width:700px){.sheet{left:0;right:0;top:auto;bottom:0;width:auto;max-height:64svh;border-radius:22px 22px 0 0}.sb{padding-bottom:max(22px,env(safe-area-inset-bottom,0px))}}
+.bar{display:flex;flex-wrap:wrap;gap:8px}.bar button{min-height:40px;font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{min-height:38px;border-radius:20px;font-size:14px;padding:4px 14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+.row{display:grid;gap:1px;width:100%;text-align:left;border:0;border-radius:0;background:transparent;padding:10px 2px;font-weight:400}
+.rt{font-weight:700;line-height:1.35;overflow-wrap:anywhere}.rs{font-size:13px;color:var(--mut)}
+.row em{font-style:normal;font-size:12px;font-weight:700;color:var(--rose)}
+.tg{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;font-size:17px;color:var(--mut)}
+.tg[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.done .rt{color:var(--mut)}
+.yr{font-size:13px;font-weight:800;color:var(--rose);margin-top:6px}
+.empty{color:var(--mut);padding:8px 0;font-size:15px}
+.box{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;gap:6px}
+.box.hot{border-color:var(--rose);background:var(--rose2)}
+.box b{font-size:15px}
+.big{font:800 clamp(52px,12vw,68px)/1 "Be Vietnam Pro",sans-serif;color:var(--rose);letter-spacing:-.02em}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.up span{font-weight:700;overflow-wrap:anywhere}.up small{grid-column:1;color:var(--mut);font-size:13px}
+.pill{grid-row:1/3;grid-column:2;font-size:13px;font-weight:800;border-radius:20px;padding:3px 10px;background:var(--rose2);color:var(--rose);white-space:nowrap}
+.pill.now{background:var(--rose);color:#fff}
+.fm{display:grid;gap:10px}.fm label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.fm label.ck{display:flex;align-items:center;gap:10px;font-size:16px}.fm label.ck input{width:24px;min-height:24px;height:24px;accent-color:var(--rose)}
+.fb{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:4px}.del{color:#c0392b;margin-right:auto}
+.phf{display:grid;gap:8px}.phf img{width:100%;border-radius:12px;max-height:260px;object-fit:cover}.phf img[hidden],.phf button[hidden]{display:none}
+.rd{display:grid;gap:10px}.rd h3{margin:0;font-size:22px;line-height:1.25;overflow-wrap:anywhere}.rd .meta{color:var(--mut);font-size:14px;font-weight:600}
+.rd img{width:100%;border-radius:14px;display:block}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.paper{color-scheme:light;background:#fffaf0;background-image:repeating-linear-gradient(transparent 0 33px,#f1d9df 33px 34px);color:#3a2230;border-radius:6px;padding:20px 18px 18px;font:21px/34px "Patrick Hand","Be Vietnam Pro",sans-serif;box-shadow:0 8px 22px rgba(80,20,50,.18);transform:rotate(-.4deg)}
+.paper h3{font:inherit;font-size:26px;margin:0 0 6px;color:#b5285a}.paper .meta{font:14px "Be Vietnam Pro",sans-serif;color:#9a7486;margin-bottom:6px}
+.env{text-align:center;padding:26px 14px;border-radius:16px;background:var(--rose2);display:grid;gap:8px;justify-items:center}
+.env i{width:120px;height:80px;background:#fff;border:2px solid var(--rose);border-radius:8px;position:relative;overflow:hidden}
+.env i:before{content:"";position:absolute;left:-10px;right:-10px;top:-46px;height:90px;border-bottom:2px solid var(--rose);transform:skewY(0);border-radius:0 0 50% 50%}
+.env i:after{content:"♥";position:absolute;left:50%;top:30px;transform:translateX(-50%);color:var(--rose);font-size:22px}
+.lucky{background:var(--rose);color:#fff;border-radius:16px;padding:12px 14px;display:grid;gap:4px}.lucky b{font-size:19px}.lucky small{opacity:.9}
+.qa{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.grp{font-size:13px;font-weight:800;color:var(--rose);margin-top:8px}
+.sum{background:var(--plum);color:#fbeef3;padding:clamp(26px,4vw,48px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.sum .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(20px,4vw,56px);align-items:start}
+@media(max-width:820px){.sum .in{grid-template-columns:minmax(0,1fr)}}
+.sum h2{margin:0;font-size:clamp(34px,5vw,48px);color:#ff9cbd}
+.days{font:800 clamp(56px,10vw,96px)/1 "Be Vietnam Pro",sans-serif;color:#fff;margin:10px 0 4px;letter-spacing:-.03em}
+.days small{font-size:.3em;font-weight:600;color:#f3c3d4;letter-spacing:0}
+.sum p{margin:6px 0;color:#f0cddb}.sum .nx{display:inline-block;margin-top:8px;background:#ffc65c;color:#351739;font-weight:800;border-radius:12px;padding:8px 14px}
+.cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.cc{display:grid;gap:2px;text-align:left;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);color:#fbeef3;border-radius:16px;padding:12px 14px;font-weight:400}
+.cc:hover{background:rgba(255,255,255,.13)}.cc b{font-size:16px}.cc span{font-size:13px;color:#e4b8ca}.cc strong{font-size:22px;color:#ffc65c;font-weight:800;margin-top:4px}
+.foot{padding:18px max(5vw,16px) 28px;color:var(--mut);font-size:13px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,calc(100% + 40px));opacity:0;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;transition:transform .3s;z-index:40;max-width:90vw}
+.toast.on{transform:translate(-50%,0);opacity:1}
+@media(max-width:700px){body.open .toast{bottom:calc(64svh + 12px)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style></head><body>
+<section class="g3d" id="g3d" aria-label="Khu vườn 3D">
+ <div class="stage" id="stage">
+  <div class="hud">
+   <div class="hcard" id="hcard"><h1>Khu vườn tình yêu</h1><p id="hDays">Chạm cổng hoa để nhập ngày bắt đầu</p><span class="st" id="st">Đang mở khu vườn…</span></div>
+   <button class="hb" id="bk" hidden>← Cả khu vườn</button>
+   <button class="hb" id="sky" aria-label="Đổi bầu trời">Trời: tự động</button>
+   <span id="hint">Chạm vào một góc vườn để mở · kéo để xoay</span>
+   <button class="hb" id="dn" aria-label="Xuống xem sổ vườn">↓</button>
+  </div>
+  <div class="nogl" id="nogl" hidden>Máy này chưa vẽ được 3D.<br>Các góc vườn nằm ngay bên dưới.</div>
+ </div>
+</section>
+<section class="sum" id="sum" aria-label="Sổ vườn"><div class="in">
+ <div><h2>Tụi mình</h2><div class="days" id="sDays">— <small>ngày</small></div><p id="sSince">Nhập ngày bắt đầu yêu ở Cổng hoa.</p><span class="nx" id="sNext" hidden></span></div>
+ <div class="cg" id="cg"></div>
+</div></section>
+<div class="foot"><div class="in" id="foot">Khu vườn chỉ chủ vườn và người được mời làm Editor mới xem và ghi được.</div></div>
+<div class="sheet" id="sheet" role="dialog" aria-labelledby="sT" hidden>
+ <div class="sh"><div><h2 id="sT"></h2><p id="sD"></p></div><button id="sX" aria-label="Đóng">✕</button></div>
+ <div class="sb" id="sB"></div>
+</div>
+<input type="file" id="phIn" accept="image/*" hidden>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ================= 3D GARDEN ================= */
+const CORNERS=[
+ {k:'cong',n:'Cổng hoa',x:0,z:9.8,h:5.2,r:2.3},
+ {k:'mem',n:'Cây ký ức',x:0,z:0,h:7.2,r:2.8},
+ {k:'thu',n:'Hòm thư',x:6.9,z:5.6,h:2.5,r:1.8},
+ {k:'hen',n:'Ghế hẹn hò',x:-6.9,z:5.6,h:3.6,r:2.2},
+ {k:'hoa',n:'Luống hoa',x:-8.7,z:-1.8,h:1.9,r:2.6},
+ {k:'uoc',n:'Giếng ước',x:8.8,z:-1.6,h:3.4,r:1.8},
+ {k:'hieu',n:'Nhà kính',x:-4.7,z:-8.5,h:3.4,r:2},
+ {k:'cau',n:'Cầu làm lành',x:4.8,z:-8.4,h:2.4,r:2.4}];
+window.CORNERS=CORNERS;
+const G3=(()=>{
+const stage=document.getElementById('stage');
+const NO={update(){},focus(){},overview(){},phase(){},labels(){}};
+function fail(){document.getElementById('nogl').hidden=false;document.getElementById('hint').hidden=true;document.getElementById('sky').hidden=true;return NO}
+if(!window.THREE||!THREE.OrbitControls)return fail();
+let R;try{R=new THREE.WebGLRenderer({antialias:true});if(!R.getContext())throw 0}catch(e){return fail()}
+const V3=THREE.Vector3,RM=matchMedia('(prefers-reduced-motion: reduce)').matches,SMALL=Math.min(innerWidth,innerHeight)<700;
+R.setPixelRatio(Math.min(devicePixelRatio||1,SMALL?1.5:2));R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;stage.prepend(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,400);
+const ctl=new THREE.OrbitControls(cam,R.domElement);
+Object.assign(ctl,{enableDamping:true,dampingFactor:.08,minDistance:5,maxDistance:60,maxPolarAngle:1.42,enablePan:false,rotateSpeed:.7,autoRotateSpeed:.35});
+ctl.target.set(0,1.2,0);cam.position.set(0,17,26);
+const FB='"Be Vietnam Pro",system-ui,sans-serif';
+function cv(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.redraw=()=>{x.clearRect(0,0,w,h);draw(x,w,h);t.needsUpdate=true};t.redraw();return t}
+function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
+function fit(x,s,mw){s=String(s||'');if(x.measureText(s).width<=mw)return s;while(s.length>1&&x.measureText(s+'…').width>mw)s=s.slice(0,-1);return s+'…'}
+
+/* sky */
+const PAL={
+ day:{top:'#86b6e8',mid:'#cfe0f4',low:'#ffe2ea',hor:'#fff0e6',sun:0xfff0dc,si:1.55,hc:0xeaf2ff,hi:.72,fog:0xf7dce5,star:0,lan:.5,ff:0},
+ dusk:{top:'#4b3f8a',mid:'#d17fa6',low:'#ffb29b',hor:'#ffd6a2',sun:0xffb184,si:1.15,hc:0xf3c8e0,hi:.6,fog:0xefaaa8,star:.3,lan:1.5,ff:.5},
+ night:{top:'#0c0a24',mid:'#251a4c',low:'#55305f',hor:'#7a3f66',sun:0x9fb2ff,si:.38,hc:0x6f6aa8,hi:.42,fog:0x34203f,star:1,lan:2.8,ff:1}};
+let P=PAL.day;
+const STARS=Array.from({length:170},(_,i)=>[(i*197.3)%512,(i*i*53.7+i*11)%330,i%9?1:2]);
+const skyT=cv(512,512,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);[[0,P.top],[.48,P.mid],[.8,P.low],[1,P.hor]].forEach(([s,c])=>g.addColorStop(s,c));x.fillStyle=g;x.fillRect(0,0,w,h);
+ if(P.star){x.fillStyle='#fff6fb';STARS.forEach(([a,b,r])=>{x.globalAlpha=P.star*(1-b/380);x.fillRect(a,b,r,r)});x.globalAlpha=1;x.fillStyle='#fff3d6';x.beginPath();x.arc(400,90,16,0,7);x.fill()}});
+scene.background=skyT;scene.fog=new THREE.Fog(0xf7dce5,60,150);
+const hemi=new THREE.HemisphereLight(0xeaf2ff,0x6f8f5a,.7);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0dc,1.5);sun.position.set(22,34,18);scene.add(sun,sun.target);
+sun.castShadow=true;sun.shadow.mapSize.set(SMALL?1024:2048,SMALL?1024:2048);Object.assign(sun.shadow.camera,{left:-18,right:18,top:18,bottom:-18,near:5,far:90});sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;
+const glowL=new THREE.PointLight(0xffb36b,0,14,2);glowL.position.set(0,3.2,0);scene.add(glowL);
+
+/* helpers */
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:0},o||{}));
+const UB=new THREE.BoxGeometry(1,1,1),CY=new THREE.CylinderGeometry(1,1,1,18),IC=new THREE.IcosahedronGeometry(1,1),SP=new THREE.SphereGeometry(1,14,10);
+function add(geo,m,p,sx,sy,sz,x,y,z){const o=new THREE.Mesh(geo,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);return o}
+const B=(p,m,w,h,d,x,y,z)=>add(UB,m,p,w,h,d,x,y,z);
+function grp(c){const g=new THREE.Group();g.position.set(c.x,0,c.z);if(c.x||c.z)g.rotation.y=Math.atan2(c.x,c.z)+Math.PI;scene.add(g);return g}
+function heartGeo(s,d){const sh=new THREE.Shape();sh.moveTo(0,-1);sh.bezierCurveTo(-.25,-.72,-1.1,-.22,-1.1,.36);sh.bezierCurveTo(-1.1,.88,-.52,1.08,0,.62);sh.bezierCurveTo(.52,1.08,1.1,.88,1.1,.36);sh.bezierCurveTo(1.1,-.22,.25,-.72,0,-1);
+ const g=new THREE.ExtrudeGeometry(sh,{depth:d||.3,bevelEnabled:true,bevelThickness:.1,bevelSize:.08,bevelSegments:3,curveSegments:14});g.center();g.scale(s,s,s);return g}
+const grass=M(0x7cc46a,{roughness:1}),grass2=M(0x69b45c,{roughness:1}),earth=M(0xb07a52,{roughness:1}),earth2=M(0x8a5a3c,{roughness:1}),stone=M(0xeee3d6,{roughness:.9}),stone2=M(0xcfc4b8,{roughness:.9});
+const wood=M(0x9c6b46,{roughness:.8}),woodL=M(0xd9b48a,{roughness:.8}),white=M(0xfdf8f4,{roughness:.6}),iron=M(0x3b3540,{roughness:.5,metalness:.5}),rose=M(0xe2466f,{roughness:.6}),roseL=M(0xff9ab8,{roughness:.7}),leaf=M(0x3f8f45,{roughness:1,flatShading:true}),leaf2=M(0x5aa851,{roughness:1,flatShading:true});
+const water=M(0x6cc0e0,{roughness:.15,metalness:.1,emissive:0x2a6f9a,emissiveIntensity:.15});
+const glass=new THREE.MeshStandardMaterial({color:0xcfefff,roughness:.05,metalness:.1,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide});
+const glowM=M(0xfff1c9,{emissive:0xffb24d,emissiveIntensity:.5,roughness:.4});
+
+/* island */
+const isl=new THREE.Group();scene.add(isl);
+add(new THREE.CylinderGeometry(13.6,13.6,.6,72),grass,isl,1,1,1,0,-.3,0);
+add(new THREE.CylinderGeometry(13.6,10.5,2.6,72),earth,isl,1,1,1,0,-1.9,0);
+add(new THREE.ConeGeometry(10.5,6.5,48),earth2,isl,1,1,1,0,-6.45,0).rotation.x=Math.PI;
+for(let i=0;i<9;i++){const a=i*.7+.3;add(IC,earth2,isl,1.2,2,1.2,Math.cos(a)*7,-8+Math.sin(i)*1.2,Math.sin(a)*7).rotation.set(Math.PI,0,.3)}
+// stepping stones
+CORNERS.forEach(c=>{if(c.k==='mem')return;const L=Math.hypot(c.x,c.z),ux=c.x/L,uz=c.z/L,end=L-(c.k==='cong'?-2.5:c.r+.2);for(let d=3.1,i=0;d<end;d+=.85,i++){const w=Math.sin(d*1.3)*.18;const s=add(CY,i%2?stone:stone2,isl,.34,.06,.3,ux*d-uz*w,.03,uz*d+ux*w);s.rotation.y=d}});
+for(let i=0;i<22;i++){const a=i/22*Math.PI*2;add(CY,i%2?stone:stone2,isl,.3,.06,.26,Math.cos(a)*3,.03,Math.sin(a)*3).rotation.y=a}
+// rim bushes and little trees
+const CM=[0xff9ab8,0xffffff,0xffd36b,0xc99bff,0xff6f8f];
+for(let i=0;i<46;i++){const a=i/46*Math.PI*2+Math.sin(i)*.05,r=12.6+Math.sin(i*3.1)*.5,s=.6+((i*37)%10)/14;const b=add(IC,i%3?leaf:leaf2,isl,s,s*.8,s,Math.cos(a)*r,s*.5,Math.sin(a)*r);
+ if(i%3===0)for(let j=0;j<5;j++)add(SP,M(CM[(i+j)%5],{roughness:.7}),isl,.09,.09,.09,b.position.x+Math.cos(j*1.3)*s*.7,s*.65+Math.sin(j)*.2,b.position.z+Math.sin(j*1.3)*s*.7)}
+[[-10.5,8.5],[10.5,8.5],[11.6,3.5],[-11.6,3.5],[0,-11.8],[-9.5,-7],[9.6,-6.8]].forEach(([x,z],i)=>{add(CY,wood,isl,.18,1.6,.18,x,.8,z);add(IC,i%2?leaf:leaf2,isl,1.1,1.2,1.1,x,2.1,z);add(IC,leaf2,isl,.75,.8,.75,x+.35,2.75,z-.15)});
+// wildflowers
+{const N=SMALL?130:220,geo=new THREE.IcosahedronGeometry(.07,0),im=new THREE.InstancedMesh(geo,M(0xffffff,{roughness:.7}),N),o=new THREE.Object3D(),col=new THREE.Color();let n=0,s=7;
+ const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+ while(n<N){const a=rnd()*6.283,r=3.6+rnd()*9;const x=Math.cos(a)*r,z=Math.sin(a)*r;if(CORNERS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+.6))continue;o.position.set(x,.08+rnd()*.06,z);o.scale.setScalar(.7+rnd()*.7);o.updateMatrix();im.setMatrixAt(n,o.matrix);im.setColorAt(n,col.setHex(CM[n%5]));n++}
+ isl.add(im)}
+
+/* labels */
+const LB={};
+function label(c){const t=cv(512,150,(x,w,h)=>{const L=LB[c.k];x.font='800 44px '+FB;const t1=fit(x,c.n,w-70);x.font='600 30px '+FB;const t2=fit(x,L.sub||'',w-70);x.font='800 44px '+FB;const tw=Math.min(w-8,Math.max(x.measureText(t1).width,(x.font='600 30px '+FB,x.measureText(t2).width))+64);
+ x.fillStyle='rgba(255,250,252,.95)';rr(x,(w-tw)/2,6,tw,t2?132:84,40);x.fill();x.textAlign='center';x.fillStyle='#c2305f';x.font='800 44px '+FB;x.fillText(t1,w/2,62);if(t2){x.fillStyle='#6d4a5e';x.font='600 30px '+FB;x.fillText(t2,w/2,108)}});
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(3.1,.91,1);sp.position.set(c.x,c.h,c.z);sp.renderOrder=10;sp.center.set(.5,0);scene.add(sp);LB[c.k].t=t;LB[c.k].sp=sp}
+CORNERS.forEach(c=>{LB[c.k]={sub:''};label(c)});
+function labels(map){CORNERS.forEach(c=>{const L=LB[c.k];if(map[c.k]!==undefined&&map[c.k]!==L.sub){L.sub=map[c.k];L.t.redraw()}})}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>CORNERS.forEach(c=>LB[c.k].t.redraw()));
+
+/* hit areas */
+const HIT=[];const hitM=new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false});
+CORNERS.forEach(c=>{const m=new THREE.Mesh(CY,hitM);m.scale.set(c.r,c.h,c.r);m.position.set(c.x,c.h/2,c.z);m.userData.k=c.k;scene.add(m);HIT.push(m)});
+const C=Object.fromEntries(CORNERS.map(c=>[c.k,c]));
+
+/* --- Cổng hoa (arch) --- */
+let plaqueT,daysTxt='';
+{const g=grp(C.cong);[-1.7,1.7].forEach(x=>{B(g,white,.22,2.7,.22,x,1.35,0);B(g,white,.4,.14,.4,x,.07,0)});
+ const ar=add(new THREE.TorusGeometry(1.7,.11,10,48,Math.PI),white,g,1,1,1,0,2.7,0);
+ for(let i=0;i<34;i++){const a=i/33*Math.PI,x=Math.cos(a)*1.7,y=2.7+Math.sin(a)*1.7;add(IC,i%2?leaf:leaf2,g,.2,.2,.2,x,y,(i%3-1)*.1);add(SP,i%3?rose:roseL,g,.13,.13,.13,x+Math.sin(i)*.12,y+.08,.14*(i%2?1:-1))}
+ for(let i=0;i<10;i++){const s=i<5?-1:1,y=.4+(i%5)*.5;add(IC,leaf,g,.18,.2,.18,s*1.7+.12*s,y,.12);add(SP,roseL,g,.11,.11,.11,s*1.7+.16*s,y+.1,.2)}
+ const hm=add(heartGeo(.42,.25),rose,g,1,1,1,0,4.62,0);hm.userData.spin=1;g.userData.heart=hm;
+ plaqueT=cv(512,160,(x,w,h)=>{x.fillStyle='#fff8f2';rr(x,4,4,w-8,h-8,26);x.fill();x.strokeStyle='#e2466f';x.lineWidth=6;rr(x,10,10,w-20,h-20,22);x.stroke();x.textAlign='center';x.fillStyle='#c2305f';x.font='800 50px '+FB;x.fillText(daysTxt||'Khu vườn',w/2,76);x.font='600 30px '+FB;x.fillStyle='#7a5268';x.fillText(daysTxt?'bên nhau':'của tụi mình',w/2,120)});
+ const pm=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.53),new THREE.MeshBasicMaterial({map:plaqueT}));pm.position.set(0,3.55,.13);g.add(pm);const pb=pm.clone();pb.rotation.y=Math.PI;pb.position.z=-.13;g.add(pb);
+ B(g,white,1.76,.58,.2,0,3.55,0);[-.6,.6].forEach(x=>B(g,iron,.02,.6,.02,x,4.05,0))}
+
+/* --- Cây ký ức (tree) --- */
+const LANCAP=96,lanGeo=new THREE.SphereGeometry(.13,12,8);lanGeo.scale(1,1.2,1);
+const lanM=M(0xffe6b0,{emissive:0xffa94d,emissiveIntensity:.5,roughness:.5});
+const lanI=new THREE.InstancedMesh(lanGeo,lanM,LANCAP);lanI.count=0;scene.add(lanI);
+const lanS=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x6b4a3a}));scene.add(lanS);
+const canopy=[];
+{const g=grp(C.mem);const bark=M(0x7a5238,{roughness:1});add(new THREE.CylinderGeometry(.32,.62,3.6,12),bark,g,1,1,1,0,1.8,0);
+ [[.9,.5,.6],[-.8,.6,-.5],[.2,.7,-.95],[-.3,.55,.9]].forEach(([x,t,z])=>{const b=add(new THREE.CylinderGeometry(.1,.2,2.2,8),bark,g,1,1,1,x*.55,3.3,z*.55);b.rotation.set(z*.7,0,-x*.7)});
+ const PK=[0xf8a9c4,0xf48db2,0xfcc6d8,0xf7b8cf].map(c=>M(c,{roughness:1,flatShading:true}));
+ [[0,4.9,0,2.2],[1.5,4.4,.5,1.5],[-1.5,4.5,-.3,1.6],[.3,4.5,-1.5,1.5],[-.4,4.4,1.5,1.5],[1,5.6,-.6,1.2],[-.9,5.7,.6,1.2],[0,6.3,0,1.1]].forEach(([x,y,z,s],i)=>{const m=add(IC,PK[i%4],g,s,s*.82,s,x,y,z);canopy.push(m)});
+ for(let i=0;i<14;i++){const a=i*2.4,r=1.3+Math.sin(i)*.3;add(IC,i%2?leaf:leaf2,g,.25,.2,.25,Math.cos(a)*r,.18,Math.sin(a)*r)}
+ const pos=[];const o=new THREE.Object3D();
+ for(let i=0;i<LANCAP;i++){const f=(i*.6180339)%1,a=i*2.39996,r=1.05+f*1.75,y=3.15-((i*.37)%1)*.55-(r>2.2?.25:0);const x=Math.cos(a)*r,z=Math.sin(a)*r;o.position.set(x,y,z);o.updateMatrix();lanI.setMatrixAt(i,o.matrix);pos.push(x,y+.15,z,x,Math.min(4.05,y+.9),z)}
+ lanS.geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));lanS.geometry.setDrawRange(0,0)}
+
+/* --- Hòm thư (mailbox) --- */
+let flag,envl;
+{const g=grp(C.thu);B(g,wood,.16,1.15,.16,0,.58,0);const bx=new THREE.Group();bx.position.y=1.24;g.add(bx);
+ B(bx,rose,.52,.36,.74,0,0,0);add(CY,rose,bx,.26,.74,.26,0,.18,0).rotation.x=Math.PI/2;B(bx,M(0xc12f58),.5,.5,.03,0,.08,.38);
+ add(heartGeo(.11,.06),white,bx,1,1,1,0,.12,.405);
+ flag=new THREE.Group();flag.position.set(.29,.05,-.1);bx.add(flag);B(flag,iron,.03,.5,.04,0,.25,0);B(flag,M(0xffc65c,{roughness:.5}),.03,.16,.24,0,.42,.12);
+ envl=B(bx,white,.32,.03,.22,0,.42,.15);envl.rotation.x=-.5;
+ add(IC,leaf,g,.35,.3,.35,.25,.18,.2);add(SP,roseL,g,.09,.09,.09,.35,.38,.28);add(IC,leaf2,g,.3,.25,.3,-.3,.15,-.1)}
+
+/* --- Ghế hẹn hò (bench + fairy lights) --- */
+const BULBS=[],bulbOn=M(0xfff3c4,{emissive:0xffc24d,emissiveIntensity:1.8}),bulbOff=M(0xcfc7bd,{roughness:.4});
+let lampM;
+{const g=grp(C.hen);for(let i=0;i<3;i++)B(g,woodL,1.9,.06,.15,0,.55,-.2+i*.18);for(let i=0;i<2;i++){const s=B(g,woodL,1.9,.13,.05,0,.82+i*.2,-.4);s.rotation.x=-.18}
+ [-.82,.82].forEach(x=>{B(g,iron,.06,.55,.5,x,.28,0);B(g,iron,.06,.55,.05,x,.82,-.42)});
+ lampM=M(0xfff3d1,{emissive:0xffc66b,emissiveIntensity:.4});
+ const posts=[[-1.6,-.2],[1.6,-.2]];posts.forEach(([x,z])=>{add(CY,iron,g,.05,2.7,.05,x,1.35,z);add(SP,lampM,g,.17,.2,.17,x,2.82,z);B(g,iron,.3,.05,.3,x,2.66,z)});
+ for(let i=0;i<16;i++){const t=(i+1)/17,x=-1.6+t*3.2,y=2.55-Math.sin(t*Math.PI)*.55;BULBS.push(add(SP,bulbOff,g,.06,.07,.06,x,y,-.2))}
+ const cpts=[];for(let i=0;i<=20;i++){const t=i/20;cpts.push(new V3(-1.6+t*3.2,2.6-Math.sin(t*Math.PI)*.55,-.2))}
+ add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cpts),30,.012,4),iron,g,1,1,1,0,0,0);
+ B(g,M(0xf6d6e0,{roughness:1}),1.6,.02,1.1,0,.01,1.1);[[.35,.95],[-.3,1.25]].forEach(([x,z])=>{add(CY,white,g,.07,.12,.07,x,.08,z)})}
+
+/* --- Luống hoa (flower bed) --- */
+const FC=320,BEDTOP=.2,stemI=new THREE.InstancedMesh(new THREE.CylinderGeometry(.016,.02,1,5),M(0x4a9a48,{roughness:1}),FC),headI=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.11,0),M(0xffffff,{roughness:.6,flatShading:true}),FC);
+const FP=[];let fShown=0,fGrow=null;
+{const g=grp(C.hoa);add(CY,M(0x6b4430,{roughness:1}),g,2.85,.2,1.85,0,.1,0);
+ for(let i=0;i<40;i++){const a=i/40*6.283;add(IC,i%2?stone:stone2,g,.2,.14,.2,Math.cos(a)*2.95,.12,Math.sin(a)*1.95)}
+ const pal=[0xff4f86,0xff9ec0,0xffffff,0xffd25c,0xc48bff,0xff7a5c,0xff6fa8],col=new THREE.Color();
+ for(let i=0;i<FC;i++){const r=.155*Math.sqrt(i+.6),a=i*2.39996,x=Math.cos(a)*r,z=Math.sin(a)*r*.66,h=.32+((i*.731)%1)*.3;FP.push([x,z,h]);headI.setColorAt(i,col.setHex(pal[(i*5)%pal.length]))}
+ stemI.count=headI.count=0;g.add(stemI,headI);stemI.castShadow=headI.castShadow=true;
+ for(let i=0;i<5;i++)add(IC,leaf2,g,.08,.06,.08,Math.cos(i*1.7)*.5,BEDTOP+.03,Math.sin(i*1.7)*.3)}
+const fo=new THREE.Object3D();
+function setFlower(i,s){const [x,z,h]=FP[i];fo.position.set(x,BEDTOP+h*s/2,z);fo.scale.set(1,Math.max(.001,h*s),1);fo.rotation.set(0,0,0);fo.updateMatrix();stemI.setMatrixAt(i,fo.matrix);fo.position.set(x,BEDTOP+h*s,z);fo.scale.setScalar(Math.max(.001,s));fo.rotation.y=i;fo.updateMatrix();headI.setMatrixAt(i,fo.matrix)}
+function flowers(n){n=Math.min(FC,n);const from=fShown;for(let i=0;i<n;i++)setFlower(i,i<from?1:0);stemI.count=headI.count=n;stemI.instanceMatrix.needsUpdate=headI.instanceMatrix.needsUpdate=true;if(n>from&&from>=0)fGrow={a:from,b:n,t:performance.now()};fShown=n}
+
+/* --- Giếng ước (well) --- */
+let wellW;const coins=[];
+{const g=grp(C.uoc);add(new THREE.CylinderGeometry(.95,1,.85,22,1,true),M(0xd6cbbe,{roughness:1,side:THREE.DoubleSide}),g,1,1,1,0,.42,0);
+ add(new THREE.TorusGeometry(.97,.12,8,28),stone2,g,1,1,1,0,.86,0).rotation.x=Math.PI/2;
+ wellW=add(new THREE.CircleGeometry(.9,24),M(0x5fb6e0,{emissive:0x7fd0ff,emissiveIntensity:.2,roughness:.1}),g,1,1,1,0,.55,0);wellW.rotation.x=-Math.PI/2;
+ [-.95,.95].forEach(x=>B(g,wood,.14,2,.14,x,1.3,0));B(g,wood,2.1,.1,.1,0,2.05,0);
+ const roof=add(new THREE.ConeGeometry(1.5,.9,4),M(0xd9536f,{roughness:.8}),g,1,1,.75,0,2.55,0);roof.rotation.y=Math.PI/4;
+ add(CY,wood,g,.14,.22,.14,0,1.55,0);add(CY,iron,g,.006,.4,.006,0,1.85,0);
+ for(let i=0;i<20;i++){const a=i*2.4,r=.2+((i*.37)%1)*.55;const c=add(CY,M(0xffd36b,{metalness:.7,roughness:.3,emissive:0x8a5a00,emissiveIntensity:.3}),g,.07,.015,.07,Math.cos(a)*r,.565,Math.sin(a)*r);c.visible=false;coins.push(c)}}
+
+/* --- Nhà kính (greenhouse) --- */
+const pots=[];
+{const g=grp(C.hieu);B(g,white,2.7,.18,2.1,0,.09,0);const gb=B(g,glass,2.6,1.6,2,0,.98,0);gb.castShadow=false;
+ const roof=add(new THREE.ConeGeometry(1,.75,4),glass,g,2.6/1.414,1,2/1.414,0,2.155,0);roof.rotation.y=Math.PI/4;roof.castShadow=false;
+ const eg=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.6,1.6,2)),new THREE.LineBasicMaterial({color:0xffffff}));eg.position.y=.98;g.add(eg);
+ const er=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.ConeGeometry(1,.75,4)),new THREE.LineBasicMaterial({color:0xffffff}));er.scale.set(2.6/1.414,1,2/1.414);er.rotation.y=Math.PI/4;er.position.y=2.155;g.add(er);
+ B(g,woodL,2.3,.06,.45,0,.62,-.65);B(g,woodL,2.3,.06,.45,0,1.12,-.65);B(g,woodL,.06,1,.06,-1.1,.6,-.45);B(g,woodL,.06,1,.06,1.1,.6,-.45);
+ const PC=[0xd27a52,0xf2f0ea,0xe7a6b8];for(let i=0;i<14;i++){const row=i<7?0:1,x=-.95+(i%7)*.32,y=row?1.15:.65,p=new THREE.Group();p.position.set(x,y,-.65);g.add(p);add(CY,M(PC[i%3]),p,.1,.16,.1,0,.08,0);add(IC,i%4?leaf:M(0xff8fb3,{flatShading:true}),p,.13,.15,.13,0,.25,0);p.visible=false;pots.push(p)}
+ B(g,white,.5,1.3,.04,0,.85,1.01).material=glass}
+
+/* --- Cầu làm lành (pond + bridge) --- */
+const lotus=[];
+{const g=grp(C.cau);const pd=add(CY,water,g,2.4,.08,1.7,0,.02,0);pd.receiveShadow=true;
+ for(let i=0;i<26;i++){const a=i/26*6.283;add(IC,i%2?stone:stone2,g,.22,.15,.22,Math.cos(a)*2.45,.08,Math.sin(a)*1.75)}
+ const red=M(0xd9483b,{roughness:.6});for(let i=0;i<=11;i++){const t=i/11,x=-2.2+t*4.4,y=.18+Math.sin(t*Math.PI)*.62,s=B(g,woodL,.36,.06,.85,x,y,0);s.rotation.z=Math.cos(t*Math.PI)*.42}
+ [-.42,.42].forEach(z=>{const pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push(new V3(-2.2+t*4.4,.62+Math.sin(t*Math.PI)*.62,z))}add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),32,.04,6),red,g,1,1,1,0,0,0);
+  [0,.25,.5,.75,1].forEach(t=>add(CY,red,g,.04,.5,.04,-2.2+t*4.4,.38+Math.sin(t*Math.PI)*.62,z))});
+ const pads=[[-1.2,.9],[1.3,-.9],[-.6,-1.1],[1.5,.7],[.4,1.15],[-1.6,-.4],[.9,-1.2],[-1.9,.4]];
+ pads.forEach(([x,z])=>{add(CY,leaf2,g,.24,.02,.24,x,.07,z);const l=new THREE.Group();l.position.set(x,.09,z);g.add(l);for(let j=0;j<6;j++){const p=add(SP,roseL,l,.05,.1,.05,Math.cos(j)*.06,.06,Math.sin(j)*.06);p.rotation.set(Math.sin(j)*.5,0,Math.cos(j)*.5)}add(SP,M(0xffe28a),l,.04,.04,.04,0,.08,0);l.visible=false;lotus.push(l)})}
+
+/* particles */
+function dot(c){return cv(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,30);g.addColorStop(0,c);g.addColorStop(.4,c);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)})}
+const PN=RM?0:(SMALL?70:130),pg=new THREE.BufferGeometry(),pp=new Float32Array(Math.max(1,PN)*3),pv=[];
+function pres(i,init){pp[i*3]=(Math.random()-.5)*7;pp[i*3+1]=init?Math.random()*6:5.6+Math.random()*1.2;pp[i*3+2]=(Math.random()-.5)*7;pv[i]=[.25+Math.random()*.35,Math.random()*6.28]}
+for(let i=0;i<PN;i++)pres(i,1);pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+const petals=new THREE.Points(pg,new THREE.PointsMaterial({size:.16,map:dot('rgba(255,170,200,1)'),transparent:true,depthWrite:false}));scene.add(petals);
+const FFN=RM?0:40,fg=new THREE.BufferGeometry(),fpos=new Float32Array(Math.max(1,FFN)*3),fbase=[];
+for(let i=0;i<FFN;i++){const a=Math.random()*6.28,r=2+Math.random()*10;fbase.push([Math.cos(a)*r,.5+Math.random()*2.2,Math.sin(a)*r,Math.random()*6.28])}
+fg.setAttribute('position',new THREE.BufferAttribute(fpos,3));
+const ffM=new THREE.PointsMaterial({size:.32,map:dot('rgba(255,236,150,1)'),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0});const ff=new THREE.Points(fg,ffM);scene.add(ff);
+const HEARTS=[];if(!RM)for(let i=0;i<4;i++){const m=new THREE.Mesh(heartGeo(.16,.1),new THREE.MeshStandardMaterial({color:0xff5d8f,emissive:0xff2d6f,emissiveIntensity:.35,transparent:true,opacity:0}));m.userData.t=i*1.6;scene.add(m);HEARTS.push(m)}
+
+/* phase */
+let phaseName='day';
+function phase(name){phaseName=name;P=PAL[name];skyT.redraw();scene.fog.color.setHex(P.fog);sun.color.setHex(P.sun);sun.intensity=P.si;hemi.color.setHex(P.hc);hemi.intensity=P.hi;
+ lanM.emissiveIntensity=P.lan;lampM.emissiveIntensity=name==='day'?.3:2.2;glowM.emissiveIntensity=P.lan;glowL.intensity=name==='night'?1.4:name==='dusk'?.6:0;bulbOn.emissiveIntensity=name==='day'?1:2.4;
+ wellW.material.emissiveIntensity=(wellBase||0)+(name==='night'?.4:0)}
+let wellBase=.15;
+
+/* data -> scene */
+function update(s){
+ const n=Math.min(LANCAP,s.mem||0);lanI.count=n;lanI.instanceMatrix.needsUpdate=true;lanS.geometry.setDrawRange(0,n*2);
+ flowers(s.hoa||0);
+ flag.rotation.x=s.thu?0:Math.PI/2;envl.visible=!!s.thu;
+ BULBS.forEach((b,i)=>b.material=i<(s.hen||0)?bulbOn:bulbOff);
+ coins.forEach((c,i)=>c.visible=i<(s.uoc||0));wellBase=.15+Math.min(20,s.uoc||0)*.04;wellW.material.emissiveIntensity=wellBase+(phaseName==='night'?.4:0);
+ pots.forEach((p,i)=>p.visible=i<(s.hieu||0));
+ lotus.forEach((l,i)=>l.visible=i<(s.cau||0));
+ if(s.days!==daysTxt){daysTxt=s.days;plaqueT.redraw()}}
+
+/* camera */
+let fly=null,focusK=null,sheetUp=false,idle=performance.now();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function flyTo(p,t){fly={t0:performance.now(),ms:RM?1:1100,p0:cam.position.clone(),p1:p,q0:ctl.target.clone(),q1:t};ctl.enabled=false;ctl.autoRotate=false}
+function ovPos(){const a=cam.aspect;return a<.75?[new V3(0,24.5,31),new V3(0,-.5,0)]:a<1.2?[new V3(0,21,30),new V3(0,.6,0)]:[new V3(0,16,25),new V3(0,1,0)]}
+function overview(){focusK=null;const [p,t]=ovPos();flyTo(p,t)}
+function focus(k){const c=C[k];if(!c)return;focusK=k;const L=Math.hypot(c.x,c.z),dir=L>.1?new V3(-c.x/L,0,-c.z/L):new V3(0,0,1);const mob=innerWidth<=700;
+ const ty=k==='mem'?3.8:c.h*.42,t=new V3(c.x,ty-(mob?(k==='mem'?2.2:1.3):0),c.z);const dist=(k==='mem'?13:k==='cau'?8.6:7.6)*(cam.aspect<.75?1.25:1);
+ const hz=k==='mem'?dist:Math.min(dist,L-3.8),p=new V3(c.x,0,c.z).add(dir.clone().multiplyScalar(hz));p.y=ty+(k==='mem'?3.2:3.3+(dist-hz)*.9);
+ if(innerWidth>700){const side=new V3(dir.z,0,-dir.x).multiplyScalar(dist*.2);t.add(side);p.add(side)}
+ flyTo(p,t)}
+
+/* picking */
+const ray=new THREE.Raycaster(),pt=new THREE.Vector2();let down=null;
+function pick(e){const r=R.domElement.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pt,cam);const h=ray.intersectObjects(HIT,false)[0];return h?h.object.userData.k:null}
+R.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};idle=performance.now();ctl.autoRotate=false});
+R.domElement.addEventListener('pointerup',e=>{idle=performance.now();if(!down)return;const m=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;if(m<8&&dt<600){const k=pick(e);if(k)document.dispatchEvent(new CustomEvent('gpick',{detail:k}))}});
+R.domElement.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||down)return;R.domElement.style.cursor=pick(e)?'pointer':'grab'});
+R.domElement.addEventListener('wheel',()=>{idle=performance.now();ctl.autoRotate=false},{passive:true});
+
+/* size + loop */
+function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=cam.aspect<.75?52:cam.aspect<1.2?46:40;cam.updateProjectionMatrix();const f=cam.aspect<.75?1.7:cam.aspect<1.2?1.3:1;CORNERS.forEach(c=>LB[c.k].sp.scale.set(3.1*f,.91*f,1))}
+const ro=new ResizeObserver(size);ro.observe(stage);size();{const [p,t]=ovPos();cam.position.copy(p);ctl.target.copy(t)}
+let vis=true;const io=new IntersectionObserver(es=>{vis=es[0].isIntersecting});io.observe(stage);
+let last=performance.now(),T=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(!vis||document.hidden)return;T+=dt;
+ if(fly){const k=Math.min(1,(now-fly.t0)/fly.ms),e=ease(k);cam.position.lerpVectors(fly.p0,fly.p1,e);ctl.target.lerpVectors(fly.q0,fly.q1,e);if(k>=1){fly=null;ctl.enabled=true}}
+ else if(!RM&&!focusK&&now-idle>7000)ctl.autoRotate=true;
+ ctl.update();
+ for(let i=0;i<PN;i++){const v=pv[i];pp[i*3+1]-=v[0]*dt;pp[i*3]+=Math.sin(T*1.3+v[1])*dt*.35;pp[i*3+2]+=Math.cos(T+v[1])*dt*.2;if(pp[i*3+1]<.05)pres(i,0)}if(PN)pg.attributes.position.needsUpdate=true;
+ if(FFN){ffM.opacity=P.ff*(.65+.35*Math.sin(T*2));if(P.ff){for(let i=0;i<FFN;i++){const b=fbase[i];fpos[i*3]=b[0]+Math.sin(T*.4+b[3])*.8;fpos[i*3+1]=b[1]+Math.sin(T*.9+b[3]*2)*.35;fpos[i*3+2]=b[2]+Math.cos(T*.35+b[3])*.8}fg.attributes.position.needsUpdate=true}}
+ HEARTS.forEach((m,i)=>{const t=(T+m.userData.t)%6.4/6.4;m.position.set(Math.sin(i*2.1+T*.3)*1.6*(1-t*.3),5.4+t*4,Math.cos(i*1.7)*1.2);m.material.opacity=Math.sin(t*Math.PI)*.95;m.rotation.y=T*1.2+i});
+ const ah=scene.children.length;void ah;
+ if(fGrow){const k=Math.min(1,(now-fGrow.t)/700),s=1-Math.pow(1-k,3)*(1-k*.0);for(let i=fGrow.a;i<fGrow.b;i++)setFlower(i,k<1?s*(1+.15*Math.sin(k*Math.PI)):1);stemI.instanceMatrix.needsUpdate=headI.instanceMatrix.needsUpdate=true;if(k>=1)fGrow=null}
+ if(!RM)canopy.forEach((m,i)=>{m.rotation.z=Math.sin(T*.6+i)*.025});
+ R.render(scene,cam)}
+requestAnimationFrame(loop);
+return {update,focus,overview,phase,labels};
+})();
+window.G3=G3;
+}
+</script>
+<script>
+{
+/* ================= APP ================= */
+const $=s=>document.querySelector(s);
+const p2=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ds=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const today=()=>ds(new Date());
+const okD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const pd=s=>{const a=String(s).split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const dd=s=>okD(s)?s.split('-').reverse().join('/'):'';
+const dif=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G3=window.G3,CORNERS=window.CORNERS;
+const D={cfg:{},mem:[],thu:[],hen:[],hoa:[],uoc:[],hieu:[],cau:[],ngay:[]};
+const COLS=['mem','thu','hen','hoa','uoc','hieu','cau','ngay'];
+const PRE='vuon/main/';
+const ai=()=>String(D.cfg.ten||'').trim()||'người ấy';
+const SC={
+ mem:{one:'kỷ niệm',f:[['t','Chuyện gì','text',1],['d','Ngày','date'],['w','Ở đâu','text'],['n','Kể lại cho nhớ','area']],photo:1},
+ thu:{one:'lá thư',f:[['k','Loại thư','sel',['Mình viết cho người ấy','Người ấy nói, mình muốn giữ','Thư hẹn ngày mở']],['t','Tiêu đề','text',1],['n','Nội dung','area'],['d','Ngày viết','date'],['o','Hẹn mở vào ngày (cho thư hẹn)','date']]},
+ hen:{one:'ý tưởng hẹn hò',f:[['t','Ý tưởng','text',1],['c','Kiểu','sel',['Ăn uống','Đi chơi','Ở nhà','Du lịch','Bất ngờ']],['m','Chi phí','sel',['Miễn phí','Ít tiền','Vừa','Sang']],['x','Đã đi rồi','chk'],['dd','Ngày đi','date'],['n','Ghi lại sau buổi hẹn','area']],tabs:['Chưa đi','Đã đi']},
+ hoa:{one:'bông hoa',f:[['t','Điều mình thương, biết ơn','text',1],['d','Ngày','date']]},
+ uoc:{one:'điều ước',f:[['t','Điều ước','text',1],['c','Khi nào','sel',['Năm nay','1 đến 3 năm tới','Một ngày nào đó']],['x','Đã thành sự thật','chk'],['n','Ghi chú','area']],tabs:['Đang ước','Đã thành']},
+ hieu:{one:'ghi chú',f:[['c','Nhóm','sel',['Thích','Không thích','Món ăn, đồ uống','Size, số đo','Quà muốn có','Dị ứng, cần lưu ý','Gia đình, bạn bè','Khác']],['t','Ghi gì','text',1],['n','Thêm chi tiết','area']]},
+ cau:{one:'lần giận hờn',f:[['t','Chuyện gì xảy ra','text',1],['d','Ngày','date'],['v','Vì sao (gốc rễ thật)','area'],['h','Lần sau mình sẽ','area'],['x','Đã làm lành','chk']],tabs:['Chưa xong','Đã làm lành']},
+ ngay:{one:'ngày đặc biệt',f:[['t','Ngày gì','text',1],['d','Ngày','date',1],['y','Lặp lại mỗi năm','chk']]}};
+const CN=Object.fromEntries(CORNERS.map(c=>[c.k,c.n]));
+function desc(k){return {cong:'Đếm ngày bên nhau và các ngày sắp tới',mem:'Mỗi kỷ niệm là một chiếc đèn treo trên cây',thu:'Thư tình, lời nhắn, thư hẹn ngày mở',hen:'Ý tưởng hẹn hò, đi rồi thì đèn sáng',hoa:'Điều mình thương ở '+ai()+', mỗi điều một bông',uoc:'Ước mơ chung của hai đứa',hieu:'Hiểu '+ai()+': thích gì, ghét gì, size gì',cau:'Giận hờn và bài học để thương nhau hơn'}[k]}
+function count(k){const a=D[k]||[];switch(k){case 'cong':return D.ngay.length?D.ngay.length+' ngày đặc biệt':'Chạm để cài đặt';case 'mem':return a.length+' kỷ niệm';case 'thu':return a.length+' lá thư';case 'hen':return a.filter(x=>x.x).length+'/'+a.length+' buổi đã đi';case 'hoa':return a.length+' bông hoa';case 'uoc':return a.length+' điều ước';case 'hieu':return a.length+' ghi chú';case 'cau':return a.filter(x=>x.x).length+'/'+a.length+' đã làm lành'}return ''}
+
+/* ---------- storage ---------- */
+let db=null,mode='wait',cfgReady=false;const LK='khu-vuon-tinh-yeu-v1',PHOTO={};
+function lsLoad(){try{const o=JSON.parse(localStorage.getItem(LK)||'null');if(o)Object.keys(D).forEach(k=>{if(o[k])D[k]=o[k]});if(o&&o.anh)Object.assign(PHOTO,o.anh)}catch(e){}}
+function lsSave(){try{localStorage.setItem(LK,JSON.stringify(Object.assign({anh:PHOTO},D)))}catch(e){toast('Máy đầy bộ nhớ, chưa lưu được')}}
+function stat(t){$('#st').textContent=t}
+function goLocal(){if(mode!=='wait')return;mode='local';cfgReady=true;lsLoad();stat('Đang lưu tạm trên máy này');$('#foot').textContent='Chưa kết nối được kho lưu của Claude nên khu vườn đang ghi tạm trong trình duyệt này.';changed()}
+const loaded=new Set();
+async function startDb(){let to=setTimeout(()=>{if(mode==='db'&&loaded.size<COLS.length+1)stat('Chưa tải xong, dữ liệu có thể chưa mới')},10000);
+ try{if(!window.claude||!claude.use)throw 0;const d=await claude.use('db');if(!d)throw 0;db=d;mode='db';stat('Đang tải khu vườn…');
+  const fin=k=>{loaded.add(k);if(loaded.size>=COLS.length+1){clearTimeout(to);stat('')}};
+  const err=e=>{clearTimeout(to);stat(e&&e.code==='revoked'?'Mất kết nối kho lưu':'Chưa đọc được khu vườn')};
+  COLS.forEach(k=>db.collection(PRE+k).onSnapshot(s=>{D[k]=s.docs.map(x=>Object.assign({id:x.id},x.data()));if(!s.metadata.fromCache)fin(k);changed(k)},err));
+  db.doc(PRE+'cfg/main').onSnapshot(s=>{D.cfg=s.exists?Object.assign({},s.data()):{};if(!s.metadata.fromCache){cfgReady=true;fin('cfg')}changed('cfg')},err);
+ }catch(e){clearTimeout(to);goLocal()}}
+function wErr(e){const c=e&&e.code;toast(c==='invalid_argument'?'Bạn chỉ có quyền xem khu vườn này':c==='quota_exceeded'?'Kho lưu đã đầy, xoá bớt ảnh cũ nhé':'Chưa lưu được, thử lại nhé')}
+async function put(k,id,body){body.u=Date.now();
+ if(db){try{await db.collection(PRE+k).doc(id).set(body)}catch(e){wErr(e);return false}}
+ else{const a=D[k],i=a.findIndex(x=>x.id===id),it=Object.assign({},body,{id});if(i<0)a.push(it);else a[i]=it;lsSave();changed(k)}return true}
+async function del(k,id){if(db){try{await db.collection(PRE+k).doc(id).delete();if(k==='mem')await db.doc(PRE+'anh/'+id).delete()}catch(e){wErr(e);return false}}
+ else{D[k]=D[k].filter(x=>x.id!==id);delete PHOTO[id];lsSave();changed(k)}return true}
+async function putCfg(body){body.u=Date.now();if(db){try{await db.doc(PRE+'cfg/main').set(body)}catch(e){wErr(e);return false}}else{D.cfg=body;lsSave();changed('cfg')}return true}
+async function setPhoto(id,src){if(db){try{src?await db.doc(PRE+'anh/'+id).set({src}):await db.doc(PRE+'anh/'+id).delete()}catch(e){wErr(e);return false}}else{if(src)PHOTO[id]=src;else delete PHOTO[id];lsSave()}if(src)PHOTO[id]=src;else delete PHOTO[id];return true}
+async function getPhoto(id){if(PHOTO[id])return PHOTO[id];if(!db)return null;try{const s=await db.doc(PRE+'anh/'+id).get();const v=s.exists&&s.data().src;if(typeof v==='string'&&v.startsWith('data:image/')){PHOTO[id]=v;return v}}catch(e){}return null}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,960/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.8,o=c.toDataURL('image/jpeg',q);while(o.length>170000&&q>.35){q-=.1;o=c.toDataURL('image/jpeg',q)}res(o)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+
+/* ---------- dates ---------- */
+function together(){const b=D.cfg.bd;if(!okD(b))return null;const t=today();const n=dif(b,t)+1;if(n<1)return {n:0,b};const A=pd(b),T=pd(t);let y=T.getFullYear()-A.getFullYear(),m=T.getMonth()-A.getMonth(),d=T.getDate()-A.getDate();if(d<0){m--;d+=new Date(T.getFullYear(),T.getMonth(),0).getDate()}if(m<0){y--;m+=12}return {n,b,y,m,d}}
+function upcoming(){const t=today(),T=pd(t),out=[],c=D.cfg;
+ const yearly=(s,lab)=>{if(!okD(s))return;const o=pd(s);let d=new Date(T.getFullYear(),o.getMonth(),o.getDate());if(d<T)d=new Date(T.getFullYear()+1,o.getMonth(),o.getDate());out.push({t:lab(d.getFullYear()-o.getFullYear()),d:ds(d)})};
+ if(okD(c.bd)){yearly(c.bd,n=>n>0?'Kỷ niệm '+n+' năm yêu nhau':'Ngày bắt đầu');const n=Math.max(0,dif(c.bd,t)+1),k=Math.floor(n/100)+1,d=pd(c.bd);d.setDate(d.getDate()+k*100-1);out.push({t:'Tròn '+(k*100).toLocaleString('vi-VN')+' ngày bên nhau',d:ds(d)})}
+ if(okD(c.sn))yearly(c.sn,()=>'Sinh nhật '+ai());
+ if(okD(c.snm))yearly(c.snm,()=>'Sinh nhật mình');
+ D.ngay.forEach(x=>{if(!okD(x.d))return;if(x.y)yearly(x.d,()=>x.t||'Ngày đặc biệt');else if(x.d>=t)out.push({t:x.t||'Ngày đặc biệt',d:x.d})});
+ out.forEach(o=>o.left=dif(t,o.d));return out.sort((a,b)=>a.left-b.left)}
+const leftTxt=n=>n===0?'Hôm nay':n===1?'Ngày mai':'còn '+n.toLocaleString('vi-VN')+' ngày';
+
+/* ---------- summary + 3D ---------- */
+function summary(){const g=together();
+ if(g&&g.n>0){$('#hDays').innerHTML='Ngày thứ <b>'+g.n.toLocaleString('vi-VN')+'</b> bên '+esc(ai());$('#sDays').innerHTML=g.n.toLocaleString('vi-VN')+' <small>ngày bên nhau</small>';
+  $('#sSince').textContent='Từ '+dd(g.b)+' · '+[g.y?g.y+' năm':'',g.m?g.m+' tháng':'',g.d+' ngày'].filter(Boolean).join(' ')+' bên '+ai()+'.'}
+ else{$('#hDays').textContent=g?'Sắp tới ngày bắt đầu rồi':'Chạm cổng hoa để nhập ngày bắt đầu';$('#sDays').innerHTML='— <small>ngày</small>';$('#sSince').textContent='Nhập ngày bắt đầu yêu ở Cổng hoa.'}
+ const u=upcoming()[0],nx=$('#sNext');if(u){nx.hidden=false;nx.textContent=u.t+' · '+leftTxt(u.left)}else nx.hidden=true;
+ $('#cg').innerHTML=CORNERS.map(c=>`<button class="cc" data-open="${c.k}"><b>${esc(c.n)}</b><span>${esc(desc(c.k))}</span><strong>${esc(count(c.k))}</strong></button>`).join('');
+ const lab={};CORNERS.forEach(c=>lab[c.k]=c.k==='cong'?(u?u.t.replace(' bên nhau','')+' · '+leftTxt(u.left):'Chạm để cài đặt'):count(c.k));G3.labels(lab);
+ G3.update({mem:D.mem.length,hoa:D.hoa.length,thu:D.thu.length,hen:D.hen.filter(x=>x.x).length,uoc:D.uoc.length,hieu:D.hieu.length,cau:D.cau.filter(x=>x.x).length,days:g&&g.n>0?'Ngày '+g.n.toLocaleString('vi-VN'):''})}
+function changed(k){summary();if(!cur)return;if(view==='list'){if(cur==='cong')render();else refreshList()}}
+
+/* ---------- panel ---------- */
+const sheet=$('#sheet'),sB=$('#sB');
+let cur=null,view='list',fk=null,editId=null,readId=null,tab=0,q='',armed=null,pend,lucky=null,peek=null,back='list';
+function find(k,id){return (D[k]||[]).find(x=>x.id===id)}
+function openCorner(k,scroll){cur=k;view='list';tab=0;q='';lucky=null;sheet.hidden=false;document.body.classList.add('open');$('#bk').hidden=false;render();G3.focus(k);
+ if(scroll)$('#g3d').scrollIntoView({behavior:RM?'auto':'smooth'});$('#sX').focus({preventScroll:true})}
+function closeSheet(){cur=null;sheet.hidden=true;document.body.classList.remove('open');$('#bk').hidden=true;G3.overview()}
+function render(){if(!cur)return;$('#sT').textContent=CN[cur];$('#sD').textContent=desc(cur);armed=null;
+ let h;if(view==='form')h=formHTML(fk,editId?find(fk,editId)||{}:{});else if(view==='cfg')h=cfgHTML();else if(view==='read')h=readHTML(cur,find(cur,readId));else if(cur==='cong')h=congHTML();else h=listHTML(cur);
+ sB.innerHTML=h;sB.scrollTop=0;after()}
+function after(){if(view==='read'&&cur==='mem'){const it=find('mem',readId);if(it&&it.ph)getPhoto(it.id).then(s=>{const im=$('#rdImg');if(s&&im){im.src=s;im.hidden=false}})}
+ if(view==='form'&&fk==='mem'&&editId&&pend===undefined){const it=find('mem',editId);if(it&&it.ph)getPhoto(editId).then(s=>{if(s&&pend===undefined)showPrev(s)})}}
+function showPrev(s){const im=$('#phPrev');if(!im)return;if(s){im.src=s;im.hidden=false;$('#phRm').hidden=false;$('#phPick').textContent='Đổi ảnh'}else{im.hidden=true;im.removeAttribute('src');$('#phRm').hidden=true;$('#phPick').textContent='Thêm ảnh'}}
+
+function congHTML(){const g=together(),u=upcoming();let h='';
+ if(!g)h+=`<div class="box hot"><b>Bắt đầu từ đây</b><span>Nhập tên ${esc(ai())} và ngày hai đứa bắt đầu yêu, vườn sẽ tự đếm ngày và nhắc các mốc.</span><div class="bar"><button class="pri" data-act="cfg">Nhập ngày bắt đầu</button></div></div>`;
+ else if(g.n>0)h+=`<div class="box"><span class="rs">Hôm nay là ngày thứ</span><div class="big">${g.n.toLocaleString('vi-VN')}</div><span>Từ ${dd(g.b)} · ${[g.y?g.y+' năm':'',g.m?g.m+' tháng':'',g.d+' ngày'].filter(Boolean).join(' ')}</span>${g.n%100===0?'<b>Hôm nay tròn '+g.n+' ngày. Nhớ làm gì đó nhé.</b>':''}</div>`;
+ else h+=`<div class="box"><b>Ngày bắt đầu là ${dd(g.b)}</b><span>Vườn sẽ bắt đầu đếm từ hôm đó.</span></div>`;
+ if(u.length)h+='<div><div class="grp">Sắp tới</div>'+u.slice(0,6).map(o=>`<div class="up"><span>${esc(o.t)}</span><small>${dd(o.d)}</small><em class="pill${o.left<=7?' now':''}">${leftTxt(o.left)}</em></div>`).join('')+'</div>';
+ const ng=[...D.ngay].sort((a,b)=>String(a.d).slice(5).localeCompare(String(b.d).slice(5)));
+ h+='<div><div class="grp">Ngày đặc biệt của tụi mình</div>'+(ng.length?ng.map(x=>`<div class="rw"><button class="row" data-act="open" data-k="ngay" data-id="${esc(x.id)}"><span class="rt">${esc(x.t)}</span><span class="rs">${dd(x.d)}${x.y?' · mỗi năm':''}</span></button><span></span></div>`).join(''):'<div class="empty">Ngày gặp nhau lần đầu, nụ hôn đầu, ngày ra mắt gia đình…</div>')+'</div>';
+ h+=`<div class="bar"><button class="pri" data-act="new" data-k="ngay">+ Thêm ngày đặc biệt</button><button data-act="cfg">Tên và ngày sinh</button></div>`;return h}
+function cfgHTML(){const c=D.cfg;return `<form class="fm" id="cfgF"><label>Tên ${'người ấy'} (vườn sẽ gọi bằng tên này)<input name="ten" maxlength="40" value="${esc(c.ten||'')}" placeholder="Ví dụ: tên thân mật"></label>
+ <label>Ngày bắt đầu yêu<input type="date" name="bd" value="${esc(c.bd||'')}"></label><label>Sinh nhật người ấy<input type="date" name="sn" value="${esc(c.sn||'')}"></label><label>Sinh nhật mình<input type="date" name="snm" value="${esc(c.snm||'')}"></label>
+ <div class="fb"><button type="button" data-act="back">Huỷ</button><button class="pri"${cfgReady?'':' disabled'}>${cfgReady?'Lưu':'Đang tải…'}</button></div></form>`}
+
+function listHTML(k){const s=SC[k];let h='';
+ if(k==='hoa')h+=`<form class="qa" id="qa"><input id="qaT" maxlength="200" placeholder="Hôm nay mình thương ${esc(ai())} vì…" aria-label="Điều mình thương"><button class="pri">Gieo</button></form>`;
+ const btn={mem:'+ Treo kỷ niệm',thu:'+ Viết thư',hen:'+ Thêm ý tưởng',uoc:'+ Thả điều ước',hieu:'+ Ghi thêm',cau:'+ Ghi lại'}[k];
+ h+='<div class="bar">'+(btn?`<button class="pri" data-act="new" data-k="${k}">${btn}</button>`:'')+(k==='mem'?'<button data-act="rand">Bốc một kỷ niệm</button>':'')+(k==='hen'?'<button data-act="rand">Bốc thăm buổi hẹn</button>':'')+'</div>';
+ if(s.tabs)h+='<div class="tabs" role="group">'+s.tabs.map((t,i)=>`<button data-act="tab" data-i="${i}" aria-pressed="${i===tab}">${t}</button>`).join('')+'</div>';
+ if((D[k]||[]).length>5)h+=`<input id="q" type="search" placeholder="Tìm trong ${esc(CN[k].toLowerCase())}…" value="${esc(q)}" aria-label="Tìm">`;
+ return h+'<div id="lst">'+listInner(k)+'</div>'}
+function refreshList(){const l=$('#lst');if(l)l.innerHTML=listInner(cur)}
+function listInner(k){const s=SC[k];let a=[...(D[k]||[])];const t=today();let h='';
+ if(k==='mem'){const md=t.slice(5),old=a.filter(x=>okD(x.d)&&x.d.slice(5)===md&&x.d<t);if(old.length)h+='<div class="box hot"><b>Ngày này năm xưa</b>'+old.map(x=>`<button class="row" data-act="open" data-id="${esc(x.id)}"><span class="rt">${esc(x.t)}</span><span class="rs">${dd(x.d)} · ${t.slice(0,4)-x.d.slice(0,4)} năm trước</span></button>`).join('')+'</div>'}
+ if(k==='hen'&&lucky){const x=find('hen',lucky);if(x)h+=`<div class="lucky"><small>Buổi hẹn tới đi</small><b>${esc(x.t)}</b><small>${esc([x.c,x.m].filter(Boolean).join(' · '))}</small></div>`}
+ if(s.tabs)a=a.filter(x=>!!x.x===(tab===1));
+ if(q){const Q=q.toLowerCase();a=a.filter(x=>[x.t,x.n,x.w,x.c,x.v,x.h].some(v=>String(v||'').toLowerCase().includes(Q)))}
+ if(!a.length)return h+'<div class="empty">'+(q?'Không thấy gì khớp.':empty(k))+'</div>';
+ const key=x=>x.d||x.dd||'';a.sort((x,y)=>String(key(y)).localeCompare(String(key(x)))||(y.u||0)-(x.u||0));
+ if(k==='hieu'){const G=SC.hieu.f[0][3];return h+G.filter(g=>a.some(x=>(x.c||'Khác')===g)).map(g=>`<div class="grp">${esc(g)}</div>`+a.filter(x=>(x.c||'Khác')===g).map(x=>row(k,x)).join('')).join('')}
+ if(k==='mem'){let y='';return h+a.map(x=>{const yy=okD(x.d)?x.d.slice(0,4):'Chưa có ngày';const hd=yy!==y?`<div class="yr">${yy}</div>`:'';y=yy;return hd+row(k,x)}).join('')}
+ return h+a.map(x=>row(k,x)).join('')}
+function empty(k){return {mem:'Chưa có chiếc đèn nào. Treo kỷ niệm đầu tiên: lần đầu gặp nhau ở đâu?',thu:'Hòm thư còn trống. Viết một lá thư, hoặc chép lại câu '+ai()+' từng nói làm mình nhớ mãi.',hen:tab?'Chưa đi buổi nào trong danh sách.':'Thêm vài ý tưởng hẹn hò, lúc bí thì bấm Bốc thăm.',hoa:'Luống hoa còn trống. Mỗi điều mình thương ở '+ai()+' sẽ mọc thành một bông.',uoc:tab?'Chưa có điều ước nào thành thật. Rồi sẽ có.':'Thả điều ước đầu tiên: một chuyến đi, một ngôi nhà, một chú chó…',hieu:'Ghi lại những điều nhỏ về '+ai()+' để không bao giờ quên.',cau:tab?'Chưa có lần nào ghi là đã làm lành.':'Không có giận hờn nào chưa xong. Tốt quá.'}[k]}
+function row(k,x){const ck=SC[k].tabs;let sub='',badge='';
+ if(k==='mem'){sub=[dd(x.d),x.w].filter(Boolean).join(' · ');if(x.ph)badge='có ảnh'}
+ else if(k==='thu'){const lock=okD(x.o)&&x.o>today();sub=[x.k,dd(x.d)].filter(Boolean).join(' · ');if(lock)badge='Mở ngày '+dd(x.o)}
+ else if(k==='hen')sub=[x.c,x.m,x.x&&x.dd?'đi ngày '+dd(x.dd):''].filter(Boolean).join(' · ');
+ else if(k==='hoa')sub=dd(x.d);else if(k==='uoc')sub=x.c||'';else if(k==='hieu')sub=x.n||'';else if(k==='cau')sub=[dd(x.d),x.h?'Lần sau: '+x.h:''].filter(Boolean).join(' · ');
+ return `<div class="rw${ck&&x.x?' done':''}"><button class="row" data-act="open" data-id="${esc(x.id)}"><span class="rt">${esc(x.t||'(chưa đặt tên)')}</span>${sub?`<span class="rs">${esc(sub.length>140?sub.slice(0,140)+'…':sub)}</span>`:''}${badge?`<em>${esc(badge)}</em>`:''}</button>${ck?`<button class="tg" data-act="tog" data-id="${esc(x.id)}" aria-pressed="${!!x.x}" aria-label="Đánh dấu xong">✓</button>`:'<span></span>'}</div>`}
+function readHTML(k,x){if(!x)return '<div class="empty">Mục này không còn nữa.</div><div class="bar"><button data-act="back">← Quay lại</button></div>';
+ const nav=`<div class="bar"><button data-act="back">← Quay lại</button><button data-act="edit">Sửa</button></div>`;
+ if(k==='mem')return `<div class="rd"><h3>${esc(x.t)}</h3><div class="meta">${esc([dd(x.d),x.w].filter(Boolean).join(' · '))}</div><img id="rdImg" alt="Ảnh kỷ niệm" hidden>${x.n?`<div class="txt">${esc(x.n)}</div>`:''}</div>`+nav;
+ const lock=okD(x.o)&&x.o>today();
+ if(lock&&peek!==x.id)return `<div class="env"><i></i><b>${esc(x.t)}</b><span>Thư hẹn mở vào ${dd(x.o)}, ${leftTxt(dif(today(),x.o))}.</span></div><div class="bar"><button data-act="back">← Quay lại</button><button data-act="peek">Vẫn mở bây giờ</button></div>`;
+ return `<div class="paper"><div class="meta">${esc([x.k,dd(x.d)].filter(Boolean).join(' · '))}</div><h3>${esc(x.t)}</h3><div class="txt">${esc(x.n||'')}</div></div>`+nav}
+function formHTML(k,it){const s=SC[k];const isNew=!it.id;
+ const f=s.f.map(([key,l,type,o])=>{let v=it[key];if(v===undefined&&isNew&&type==='date'&&(key==='d'))v=today();if(v===undefined&&isNew&&k==='hen'&&key==='x')v=tab===1;if(v===undefined&&isNew&&s.tabs&&key==='x')v=tab===1;v=v??'';
+  if(type==='area')return `<label>${esc(l)}<textarea name="${key}" rows="${k==='thu'?8:4}" maxlength="6000">${esc(v)}</textarea></label>`;
+  if(type==='sel')return `<label>${esc(l)}<select name="${key}">${o.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+  if(type==='chk')return `<label class="ck"><input type="checkbox" name="${key}"${v?' checked':''}> ${esc(l)}</label>`;
+  return `<label>${esc(l)}<input name="${key}" type="${type}" value="${esc(v)}"${o===1?' required':''} maxlength="200"></label>`}).join('');
+ const ph=s.photo?`<div class="phf"><img id="phPrev" alt="Ảnh đã chọn" hidden><div class="bar"><button type="button" id="phPick" data-act="pick">Thêm ảnh</button><button type="button" id="phRm" data-act="rmph" hidden>Bỏ ảnh</button></div></div>`:'';
+ return `<div class="grp">${isNew?'Thêm '+s.one:'Sửa '+s.one}</div><form class="fm" id="fm">${f}${ph}<div class="fb">${isNew?'':'<button type="button" class="del" data-act="del">Xoá</button>'}<button type="button" data-act="back">Huỷ</button><button class="pri">Lưu</button></div></form>`}
+
+/* ---------- events ---------- */
+document.addEventListener('gpick',e=>openCorner(e.detail));
+$('#cg').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openCorner(b.dataset.open,true)});
+$('#sX').onclick=closeSheet;$('#bk').onclick=closeSheet;
+$('#dn').onclick=()=>$('#sum').scrollIntoView({behavior:RM?'auto':'smooth'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur){if(view==='list'||(cur==='cong'&&view!=='form'&&view!=='cfg'))closeSheet();else{view='list';render()}}});
+const SK=['auto','day','dusk','night'],SKN={auto:'tự động',day:'ban ngày',dusk:'hoàng hôn',night:'ban đêm'};let skyI=0;
+try{skyI=Math.max(0,SK.indexOf(localStorage.getItem(LK+'-sky')||'auto'))}catch(e){}
+function autoPhase(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h>=6&&h<16.5?'day':(h>=16.5&&h<19)||(h>=5&&h<6)?'dusk':'night'}
+function applySky(){const s=SK[skyI];G3.phase(s==='auto'?autoPhase():s);$('#sky').textContent='Trời: '+SKN[s]}
+$('#sky').onclick=()=>{skyI=(skyI+1)%SK.length;try{localStorage.setItem(LK+'-sky',SK[skyI])}catch(e){}applySky()};
+applySky();setInterval(()=>{if(SK[skyI]==='auto')applySky();summary()},300000);
+
+sB.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+ if(a==='open'){const k=b.dataset.k||cur;if(k==='mem'||k==='thu'){readId=id;view='read';peek=null}else{fk=k;editId=id;view='form';back='list';pend=undefined}render()}
+ else if(a==='new'){fk=b.dataset.k||cur;editId=null;view='form';back='list';pend=undefined;render();const i=sB.querySelector('input[required],input:not([type=date])');if(i&&innerWidth>700)i.focus()}
+ else if(a==='edit'){fk=cur;editId=readId;view='form';back='read';pend=undefined;render()}
+ else if(a==='back'){view=(view==='form'&&back==='read')?'read':'list';render()}
+ else if(a==='cfg'){view='cfg';render()}
+ else if(a==='tab'){tab=+b.dataset.i;render()}
+ else if(a==='peek'){peek=readId;render()}
+ else if(a==='rand'){if(cur==='mem'){if(!D.mem.length)return toast('Chưa có kỷ niệm để bốc');const x=D.mem[Math.floor(Math.random()*D.mem.length)];readId=x.id;view='read';render()}
+  else{const c=D.hen.filter(x=>!x.x);if(!c.length)return toast('Thêm ý tưởng chưa đi trước đã');lucky=c[Math.floor(Math.random()*c.length)].id;tab=0;render()}}
+ else if(a==='tog'){const x=find(cur,id);if(!x)return;const body=Object.assign({},x);delete body.id;body.x=!x.x;if(cur==='hen'&&body.x&&!body.dd)body.dd=today();b.setAttribute('aria-pressed',String(body.x));if(await put(cur,id,body))toast(body.x?{hen:'Thêm một đèn sáng trên ghế hẹn hò',uoc:'Điều ước đã thành',cau:'Đã làm lành, một bông sen nở'}[cur]:'Đã bỏ đánh dấu')}
+ else if(a==='del'){if(armed!==editId){armed=editId;b.textContent='Bấm lần nữa để xoá';return}if(await del(fk,editId)){toast('Đã xoá');view='list';render()}}
+ else if(a==='pick')$('#phIn').click();
+ else if(a==='rmph'){pend=null;showPrev(null)}});
+$('#phIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{pend=await shrink(f);showPrev(pend)}catch(_){toast('Không đọc được ảnh này')}});
+sB.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value.trim();refreshList()}});
+sB.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const sv=f.querySelector('.pri');
+ if(f.id==='qa'){const t=$('#qaT').value.trim();if(!t)return;$('#qaT').value='';if(await put('hoa',uid(),{t,d:today(),c0:Date.now()}))toast('Một bông hoa vừa nở')}
+ else if(f.id==='cfgF'){if(!cfgReady)return;const fd=new FormData(f),body=Object.assign({},D.cfg);['ten','bd','sn','snm'].forEach(k=>body[k]=String(fd.get(k)||'').trim());sv.disabled=true;if(await putCfg(body)){toast('Đã lưu');view='list';render()}else sv.disabled=false}
+ else if(f.id==='fm'){const s=SC[fk],fd=new FormData(f),old=editId?find(fk,editId):null,id=editId||uid(),body=old?Object.assign({},old):{c0:Date.now()};delete body.id;
+  s.f.forEach(([k,,type])=>{body[k]=type==='chk'?fd.has(k):String(fd.get(k)||'').trim()});
+  if(!body.t)return;sv.disabled=true;sv.textContent='Đang lưu…';
+  if(s.photo){if(typeof pend==='string'){if(!await setPhoto(id,pend)){sv.disabled=false;sv.textContent='Lưu';return}body.ph=1}else if(pend===null){await setPhoto(id,null);body.ph=0}}
+  if(await put(fk,id,body)){pend=undefined;toast(editId?'Đã lưu':{mem:'Thêm một chiếc đèn trên cây ký ức',thu:'Thư đã vào hòm',hen:'Đã thêm ý tưởng',uoc:'Điều ước đã rơi xuống giếng',hieu:'Đã ghi vào nhà kính',cau:'Đã ghi lại',ngay:'Đã thêm ngày đặc biệt'}[fk]);
+   if(fk==='mem'||fk==='thu'){readId=id;view='read'}else view='list';render()}else{sv.disabled=false;sv.textContent='Lưu'}}});
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+summary();startDb();
+}
+</script>
+</body></html>
