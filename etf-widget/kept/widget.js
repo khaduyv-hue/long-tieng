@@ -1,5 +1,5 @@
 // Quỹ ETF: số tiền đã góp so với mục tiêu. Đổi GOAL, MONTHLY ở đây (hoặc nhờ Claude đổi).
-const GOAL = 50000000, MONTHLY = 2000000;   // mục tiêu, số tiền mỗi lần góp (đồng)
+const GOAL = 100000000, MONTHLY = 1000000;   // mục tiêu, số tiền mỗi lần góp (đồng)
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
 const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light: "#F4F4F4", dark: "#2C2C2C" }, ink = { light: "#1A1A1A", dark: "#EFEFEF" }, gray = { light: "#1A1A1AB3", dark: "#EFEFEFB3" }, accent = ink, muted = { light: "#1A1A1A9E", dark: "#EFEFEF8C" } } = {}) => {
   const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: ink, lineLimit: 1, ...o }), pill = (label, color, { icon, font = 15, ...o }) => HStack({ spacing: 6, clip: "capsule", ...o }, icon ? Icon(icon, { font: 17, weight: "semibold", color }) : null, t(label, font, "semibold", { color, padding: { trailing: icon ? 4 : 0 } }));
