@@ -84,13 +84,13 @@ const gridHead = (ctx, left, W, nameW, h) => { const td = todayOf(ctx), mo = mon
 // ngày nào làm đủ N việc bắt buộc thì gạch một nét son thẳng xuống cả cột ngày đó
 const fullDay = (ctx, d) => { for (let i = 0; i < N; i++) if (cellState(ctx, i, d) !== 1) return false; return true; };
 const grid = (ctx, W, rowH, size, fs, headH, left, only, nameW = 70) => { const td = todayOf(ctx), mo = monday(td), cw = (W - nameW) / 7, rows = only ? only.length : HABITS.length, H = headH + rows * rowH;
-  const strikes = daysFrom(mo, 7).map((d, idx) => d <= td && fullDay(ctx, d) ? idx : -1).filter(idx => idx >= 0).map(idx => { const x = (nameW + (idx + 1) * cw - 1) / W, y0 = headH * 0.9 / H;
-    return Path({ d: [["M", x - 0.004, y0], ["Q", x + 0.012, (y0 + 1) / 2, x - 0.002, 0.99]], stroke: SEAL, lineWidth: 2.5, lineCap: "round", width: W, height: H, label: "Đủ thói quen ngày " + DAYS[idx] }); });
+  const strikes = daysFrom(mo, 7).map((d, idx) => d <= td && fullDay(ctx, d) ? idx : -1).filter(idx => idx >= 0).map(idx => { const x = (nameW + (idx + 0.5) * cw) / W, y0 = (headH + 2) / H;
+    return Path({ d: [["M", x, y0], ["L", x, 0.99]], stroke: "#FFFFFF", lineWidth: 3, lineCap: "round", width: W, height: H, label: "Đủ thói quen ngày " + DAYS[idx] }); });
   const body = VStack({ spacing: 0, width: W },
     gridHead(ctx, left, W, nameW, headH),
     HABITS.map((H, i) => only && !only.includes(i) ? null : HStack({ spacing: 0, height: rowH, width: W },
       HStack({ width: nameW, height: rowH }, t(H.short, 13, "semibold", { color: H.optional ? gray : ink })),
-      daysFrom(mo, 7).map((d, idx) => gcell(ctx, i, d, idx, cw, rowH, size, fs)))));
+      daysFrom(mo, 7).map((d, idx) => gcell(ctx, i, d, idx, cw, rowH, size, d <= td && fullDay(ctx, d) ? 0 : fs)))));
   return strikes.length ? ZStack({ width: W, height: H, align: "topLeading" }, body, ...strikes) : body; };
 
 const history = (ctx, columns, w, h) => { const td = todayOf(ctx);
@@ -174,6 +174,14 @@ widget = {
     inline: ctx => Text("Thói quen " + doneToday(ctx) + "/" + N, { lineLimit: 1 }),
   },
 };
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
  
  
  
