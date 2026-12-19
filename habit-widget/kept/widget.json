@@ -1,0 +1,26 @@
+{
+ "skill": "ac03dee0.9c2e6b5c",
+ "harness": "1.1",
+ "name": "Thói quen hằng ngày",
+ "prompt": "Làm một widget theo dõi thói quen thường ngày; thêm Ngủ trước 23h30 và Làm việc 5h/ngày (có lịch sử, chấm cho ngày hôm qua), bỏ Hát và Uống nước; mỗi việc có thể đánh dấu Xong hoặc Bỏ lỡ (đỏ); thêm TD (tối đa 1 lần/tuần) và Bôi nấm (tùy ý); lưới tuần T2-CN, chạm ô nào chấm ngày đó. Đổi giao diện: giấy trắng ngà, mực đen, dấu son đỏ, hợp hình nền samurai leo dốc, có lời nhắc động lực",
+ "look": {
+  "level": 3,
+  "style": "Ink slope",
+  "idea": "How many daily habits are done, tap to tick",
+  "hero": "Done count out of 4",
+  "palette": "off-white paper, black ink, vermilion seal",
+  "type": "rounded, count 34",
+  "archetype": "dots"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}
