@@ -1,15 +1,15 @@
 {
- "skill": "8c08d1b6.5e1f32c1",
+ "skill": "070e2f67.0835521e",
  "harness": "1.1",
  "name": "Quỹ ETF",
  "prompt": "Widget cho quỹ ETF: theo dõi số tiền đã góp so với mục tiêu, nút ghi mỗi lần góp và hoàn tác, các mốc và ngày dự kiến đạt",
  "look": {
   "level": 3,
-  "style": "Bậc thang góp",
+  "style": "Cột xu vàng",
   "idea": "Đã góp bao nhiêu, còn thiếu bao nhiêu",
-  "hero": "Số tiền đã góp và 10 bậc thang tiến độ",
+  "hero": "Số tiền đã góp và cột 10 đồng xu vàng, thỏi vàng trên đỉnh",
   "archetype": "level",
-  "palette": "tím đậm, chữ trắng, hồng nhạt cho phần đã góp",
+  "palette": "nền giấy kem, chữ mực đen, vàng cho xu và nút",
   "type": "default, số 34 dưới nhãn"
  },
  "hosts": [],
