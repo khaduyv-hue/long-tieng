@@ -65,33 +65,34 @@ const lastOf = ctx => todayOf(ctx);   // hôm nay cũng chạm được (việc 
 const cellState = (ctx, i, d) => { const k = keyOf(i, d); return (rawMask(ctx, k) >> i) & 1 ? 1 : (missOf(ctx, k) >> i) & 1 ? 2 : 0; };   // 0 chưa, 1 xong, 2 bỏ lỡ
 
 // xong = chấm mực đặc có dấu tick; bỏ lỡ = vòng son có dấu x; chưa = chấm mờ
-const gcell = (ctx, i, d, idx, cw, h, size, fs, plain) => {
+const gcell = (ctx, i, d, idx, cw, h, size, fs, plain, inv) => {
   const H = HABITS[i];
   if (d > lastOf(ctx, i)) return ZStack({ width: cw, height: h }, Circle({ fill: { color: ink, opacity: 0.1 }, width: size / 2, height: size / 2 }));
   const s = cellState(ctx, i, d), word = s === 1 ? (H.okWord ?? "Xong") : s === 2 ? (H.missWord ?? "Bỏ lỡ") : "Chưa";
   const body = ZStack({ width: cw, height: h, label: H.name + ", " + DAYS[idx] + ", " + word },
-    s === 2 ? Circle({ stroke: RED, lineWidth: 3, width: size, height: size }) : Circle({ fill: s === 1 ? ink : FAINT, width: size, height: size }),
-    s && fs ? Icon(s === 1 ? "check" : "x", { font: fs, weight: "bold", color: s === 1 ? PAPER : RED, effect: { value: s } }) : null);
+    s === 2 ? Circle({ stroke: RED, lineWidth: 3, width: size, height: size }) : Circle({ fill: s === 1 ? (inv ? PAPER : ink) : FAINT, width: size, height: size }),
+    s && fs ? Icon(s === 1 ? "check" : "x", { font: fs, weight: "bold", color: s === 1 ? (inv ? ink : PAPER) : RED, effect: { value: s } }) : null);
   return plain ? body : Button({ action: "toggle", args: { i, k: keyOf(i, d) } }, body);
 };
 
-const gridHead = (ctx, left, W, nameW, h) => { const td = todayOf(ctx), mo = monday(td), cw = (W - nameW) / 7;
+const gridHead = (ctx, left, W, nameW, h, fullIdx = []) => { const td = todayOf(ctx), mo = monday(td), cw = (W - nameW) / 7;
   return HStack({ spacing: 0, height: h, width: W }, ZStack({ width: nameW, height: h, align: "leading" }, left),
-    DAYS.map((l, idx) => { const now = mo + idx === td, c = now ? "#FFFFFF" : gray;
+    DAYS.map((l, idx) => { const now = mo + idx === td, c = now ? "#FFFFFF" : fullIdx.includes(idx) ? PAPER : gray;
       return ZStack({ width: cw, height: h }, now ? Capsule({ fill: accent, width: Math.min(cw - 4, 28), height: h }) : null,
         t(l, 13, now ? "bold" : "regular", { color: c })); })); };
 
-// ngày nào làm đủ N việc bắt buộc thì gạch một nét son thẳng xuống cả cột ngày đó
+// ngày nào làm đủ N việc bắt buộc thì cả cột ngày đó thành một thanh mực đen liền, ô và dấu tích đảo sang màu giấy
 const fullDay = (ctx, d) => { for (let i = 0; i < N; i++) if (cellState(ctx, i, d) !== 1) return false; return true; };
+const bar = (x, hw, rx, ry) => [["M", x - hw, ry], ["Q", x - hw, 0, x, 0], ["Q", x + hw, 0, x + hw, ry], ["L", x + hw, 1 - ry], ["Q", x + hw, 1, x, 1], ["Q", x - hw, 1, x - hw, 1 - ry], ["Z"]];
 const grid = (ctx, W, rowH, size, fs, headH, left, only, nameW = 70) => { const td = todayOf(ctx), mo = monday(td), cw = (W - nameW) / 7, rows = only ? only.length : HABITS.length, H = headH + rows * rowH;
-  const strikes = daysFrom(mo, 7).map((d, idx) => d <= td && fullDay(ctx, d) ? idx : -1).filter(idx => idx >= 0).map(idx => { const x = (nameW + (idx + 0.5) * cw) / W, y0 = (headH + 2) / H;
-    return Path({ d: [["M", x, y0], ["L", x, 0.99]], stroke: "#FFFFFF", lineWidth: 3, lineCap: "round", width: W, height: H, label: "Đủ thói quen ngày " + DAYS[idx] }); });
+  const fullIdx = daysFrom(mo, 7).map((d, idx) => d <= td && fullDay(ctx, d) ? idx : -1).filter(idx => idx >= 0);
+  const bars = fullIdx.map(idx => { const hw = (size / 2 + 5) / W; return Path({ d: bar((nameW + (idx + 0.5) * cw) / W, hw, hw, hw * W / H), fill: ink, width: W, height: H, label: "Đủ thói quen ngày " + DAYS[idx] }); });
   const body = VStack({ spacing: 0, width: W },
-    gridHead(ctx, left, W, nameW, headH),
+    gridHead(ctx, left, W, nameW, headH, fullIdx),
     HABITS.map((H, i) => only && !only.includes(i) ? null : HStack({ spacing: 0, height: rowH, width: W },
       HStack({ width: nameW, height: rowH }, t(H.short, 13, "semibold", { color: H.optional ? gray : ink })),
-      daysFrom(mo, 7).map((d, idx) => gcell(ctx, i, d, idx, cw, rowH, size, d <= td && fullDay(ctx, d) ? 0 : fs)))));
-  return strikes.length ? ZStack({ width: W, height: H, align: "topLeading" }, body, ...strikes) : body; };
+      daysFrom(mo, 7).map((d, idx) => gcell(ctx, i, d, idx, cw, rowH, size, fs, false, fullIdx.includes(idx))))));
+  return bars.length ? ZStack({ width: W, height: H, align: "topLeading" }, ...bars, body) : body; };
 
 const history = (ctx, columns, w, h) => { const td = todayOf(ctx);
   return Dots({ data: daysFrom(td - SPAN + 1, SPAN).map(d => { const c = bits(maskOf(ctx, d)); return c ? 0.35 + 0.65 * c / N : 0; }), columns, gap: 0.3, color: ink, today: SPAN - 1, width: w, height: h }); };
@@ -174,6 +175,9 @@ widget = {
     inline: ctx => Text("Thói quen " + doneToday(ctx) + "/" + N, { lineLimit: 1 }),
   },
 };
+ 
+ 
+ 
  
  
  
