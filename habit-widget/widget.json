@@ -1,5 +1,5 @@
 {
- "skill": "070e2f67.0f4e3f42",
+ "skill": "070e2f67.8cd7d70a",
  "harness": "1.1",
  "name": "Thói quen hằng ngày",
  "prompt": "Làm một widget theo dõi thói quen thường ngày; thêm Ngủ trước 23h30 và Làm việc 5h/ngày (có lịch sử, chấm cho ngày hôm qua), bỏ Hát và Uống nước; mỗi việc có thể đánh dấu Xong hoặc Bỏ lỡ (đỏ); thêm TD (tối đa 1 lần/tuần) và Bôi nấm (tùy ý); lưới tuần T2-CN, chạm ô nào chấm ngày đó. Đổi giao diện: giấy trắng ngà, mực đen, dấu son đỏ, hợp hình nền samurai leo dốc, có lời nhắc động lực",
