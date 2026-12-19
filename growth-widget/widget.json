@@ -1,8 +1,8 @@
 {
- "skill": "070e2f67.df38cb03",
+ "skill": "070e2f67.f2e328fa",
  "harness": "1.1",
  "name": "Phát triển trong 12 tuần",
- "prompt": "Bảng 12 tuần như bảng phấn Warrior Kid: ba cột YouTube kiếm tiền, đơn, ETF, số cộng dồn theo tuần, nút cộng nhanh, hoàn tác",
+ "prompt": "Bảng 12 tuần: kế hoạch ghi trước cho YouTube (Conan), ETF (250k), Đơn (25 đơn) 4 tuần đầu từ thứ Hai 21/12, tick là đạt, qua tuần chưa tick là hụt",
  "look": {
   "level": 3,
   "style": "Bảng phấn",

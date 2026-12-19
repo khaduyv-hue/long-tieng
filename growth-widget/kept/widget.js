@@ -1,4 +1,4 @@
-// Phát triển trong 12 tuần: bảng phấn ba mục, YouTube, đơn, ETF. Đổi mục tiêu ở ITEMS.
+// Phát triển trong 12 tuần: ghi kế hoạch trước, tick là đạt. Kế hoạch ở PLAN, ngày bắt đầu ở START.
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
 const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light: "#F4F4F4", dark: "#2C2C2C" }, ink = { light: "#1A1A1A", dark: "#EFEFEF" }, gray = { light: "#1A1A1AB3", dark: "#EFEFEFB3" }, accent = ink, muted = { light: "#1A1A1A9E", dark: "#EFEFEF8C" } } = {}) => {
   const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: ink, lineLimit: 1, ...o }), pill = (label, color, { icon, font = 15, ...o }) => HStack({ spacing: 6, clip: "capsule", ...o }, icon ? Icon(icon, { font: 17, weight: "semibold", color }) : null, t(label, font, "semibold", { color, padding: { trailing: icon ? 4 : 0 } }));
@@ -17,65 +17,66 @@ const partsOf = day => { const d = new Date(day * DAY); return { weekday: d.getU
 const weekOf = (day, first = 1) => Array.from({ length: 7 }, (_, i) => day - (partsOf(day).weekday - first + 7) % 7 + i);
 
 // Bảng phấn đen, vạch trắng, luôn tối cả khi iPhone bật chế độ sáng.
-const P = c => ({ light: c, dark: c }), LEFT = { maxWidth: "infinity", frameAlign: "leading" }, BOARD = "#171A19", CHALK = "#EDEAE0", FAINT = "#EDEAE047", HOT = "#F0B92E", DIM = "#EDEAE0B3";
+const P = c => ({ light: c, dark: c }), LEFT = { maxWidth: "infinity", frameAlign: "leading" }, BOARD = "#171A19", CHALK = "#EDEAE0", HOT = "#F0B92E", DIM = "#EDEAE0B3", MISS = "#E5584E";
 const { t, second, root } = system({ ground: P(BOARD), well: P("#232826"), ink: P(CHALK), gray: P(DIM), accent: P(HOT), muted: P(DIM) });
-// Ba mục. goal để null là chưa đặt mục tiêu: bảng chỉ ghi số, không có thanh tiến độ. Muốn đặt mục tiêu thì đổi null thành số.
-// yt tính bằng nghìn đồng (100 = 100k), od là số đơn, etf là số triệu.
+// Kế hoạch: mỗi mục một dòng, mỗi tuần một chữ. Tuần nào để null là chưa lên kế hoạch.
 const ITEMS = [
-  { id: "yt", name: "YouTube", goal: null, step: 100, label: "+100k", show: k => (k / 1000).toFixed(1).replace(".", ",").replace(",0", "") + (k ? "tr" : "") },
-  { id: "od", name: "Đơn", goal: 150, step: 1, label: "+1 đơn", show: k => String(k) },
-  { id: "etf", name: "ETF", goal: null, step: 1, label: "+1tr", show: k => k + (k ? "tr" : "") },
+  { id: "yt", name: "YouTube", plan: ["Conan", "Conan", "Conan", "Conan", null, null, null, null, null, null, null, null] },
+  { id: "etf", name: "ETF", plan: ["250k", "250k", "250k", "250k", null, null, null, null, null, null, null, null] },
+  { id: "od", name: "Đơn", plan: ["25 đơn", "25 đơn", "25 đơn", "25 đơn", null, null, null, null, null, null, null, null] },
 ];
+const START = dayAt(2026, 12, 21);   // thứ Hai 21/12/2026 là ngày đầu của tuần 1
 const WEEKS = 12;
 const info = ctx => {
-  const s = ctx.state, today = dayOf(ctx.now, ctx.timeZone), start = s.start || weekOf(today, 1)[0], log = s.log || {};
-  const raw = Math.floor((today - start) / 7) + 1, wk = Math.min(Math.max(raw, 1), WEEKS);
-  const add = (id, w) => (log[id] || {})[w] || 0, cum = (id, w) => { let n = 0; for (let i = 1; i <= w; i++) n += add(id, i); return n; };
-  return { s, today, start, wk, raw, add, cum, total: id => cum(id, WEEKS), last: s.last || null };
+  const today = dayOf(ctx.now, ctx.timeZone), raw = Math.floor((today - START) / 7) + 1, wk = Math.min(Math.max(raw, 0), WEEKS), done = ctx.state.done || {};
+  const planned = (i, w) => ITEMS[i].plan[w - 1] != null;
+  const ok = (i, w) => !!done[ITEMS[i].id + "-" + w];
+  let got = 0, due = 0; for (let w = 1; w <= WEEKS; w++) for (let i = 0; i < ITEMS.length; i++) if (planned(i, w)) { if (ok(i, w)) got++; if (w <= wk) due++; }
+  const left = ITEMS.map((it, i) => ({ it, i })).filter(({ i }) => wk >= 1 && planned(i, wk) && !ok(i, wk));
+  return { today, raw, wk, planned, ok, got, due, left, active: wk >= 1 && raw <= WEEKS, state: (i, w) => !planned(i, w) ? "none" : ok(i, w) ? "done" : w < wk || raw > WEEKS ? "miss" : w === wk ? "now" : "later" };
 };
-const cell = (txt, w, h, o = {}) => t(txt, o.font || 13, o.weight || "regular", { color: P(o.color || CHALK), width: w, height: h, textAlign: "center", lineLimit: 1, minScale: 0.7, privacy: true, ...o.more });
-const line = (h = 1) => Rectangle({ fill: P(CHALK), opacity: 0.8, maxWidth: "infinity", height: h });
-const table = (I, rows, rh, W, withGoal) => {
-  const wc = 50, cw = Math.floor((W - wc) / ITEMS.length), head = HStack({ spacing: 0, height: rh }, cell("Wk", wc, rh, { color: DIM, more: { textAlign: "leading" } }), ...ITEMS.map(i => cell(i.name, cw, rh, { weight: "bold" })));
-  const goal = HStack({ spacing: 0, height: rh }, cell("Đích", wc, rh, { color: HOT, font: 13, more: { textAlign: "leading" } }), ...ITEMS.map(i => cell(i.goal == null ? "—" : i.show(i.goal), cw, rh, { color: i.goal == null ? DIM : HOT, weight: "bold" })));
-  return VStack({ spacing: 0, ...LEFT }, head, line(), withGoal ? goal : null, withGoal ? line() : null,
-    ...rows.map(w => { const cur = w === I.wk, future = w > I.wk;
-      return HStack({ spacing: 0, height: rh, background: cur ? P("#F0B92E24") : undefined, cornerRadius: 6 }, cell("Wk " + w, wc, rh, { color: cur ? HOT : DIM, weight: cur ? "bold" : "regular", more: { textAlign: "leading" } }),
-        ...ITEMS.map(i => cell(future ? "·" : i.show(I.cum(i.id, w)), cw, rh, { color: future ? DIM : CHALK, weight: cur ? "bold" : "regular" }))); })); };
-const addBtn = (i, first, o = {}) => Button({ action: "add", args: { id: i.id } }, t(i.label, 15, "semibold", { color: P(first ? BOARD : CHALK), background: first ? P(CHALK) : undefined, border: first ? undefined : { color: { color: CHALK, opacity: 0.55 }, width: 1.5 }, clip: "capsule", height: 36, textAlign: "center", maxWidth: "infinity", minScale: 0.8, ...o }));
-const undoBtn = I => Button({ action: "undo", hidden: !I.last }, Icon("arrow-bend-up-left", { label: "Hoàn tác", font: 17, color: P(DIM), width: 36, height: 36 }));
-const adds = I => HStack({ spacing: 8, maxWidth: "infinity" }, ...ITEMS.map((i, n) => addBtn(i, n === 1)), undoBtn(I));
+const mark = (st, size = 16) => st === "done" ? Icon("check-circle", { font: size, style: "fill", color: P(HOT), label: "Đã đạt" }) : st === "miss" ? Icon("x-circle", { font: size, color: P(MISS), label: "Hụt" }) : st === "now" ? Icon("circle", { font: size, color: P(HOT), label: "Tuần này chưa tick" }) : Icon("circle", { font: size, color: { color: CHALK, opacity: 0.3 }, label: "Chưa tới" });
+const cellText = (st, txt, o = {}) => t(txt, o.font || 13, st === "now" || st === "done" ? "semibold" : "regular", { color: P(st === "miss" ? MISS : st === "later" || st === "none" ? DIM : CHALK), lineLimit: 1, minScale: 0.7, privacy: true });
+const line = () => Rectangle({ fill: P(CHALK), opacity: 0.8, maxWidth: "infinity", height: 1 });
+const table = (I, rows, rh, W) => {
+  const wc = 50, cw = Math.floor((W - wc) / ITEMS.length), c = (child, w) => HStack({ width: w, height: rh, spacing: 4 }, Spacer({ minLength: 0 }), child, Spacer({ minLength: 0 }));
+  const head = HStack({ spacing: 0, height: rh }, t("Wk", 13, "regular", { color: P(DIM), width: wc, height: rh }), ...ITEMS.map(it => c(t(it.name, 13, "bold"), cw)));
+  return VStack({ spacing: 0, ...LEFT }, head, line(), ...rows.map(w => { const cur = w === I.wk;
+    return HStack({ spacing: 0, height: rh, background: cur ? P("#F0B92E24") : undefined, cornerRadius: 6 }, t("Wk " + w, 13, cur ? "bold" : "regular", { color: P(cur ? HOT : DIM), width: wc, height: rh }),
+      ...ITEMS.map((it, i) => { const st = I.state(i, w); return st === "none" ? c(t("·", 13, "regular", { color: P(DIM) }), cw) : c(HStack({ spacing: 4 }, mark(st, 13), cellText(st, it.plan[w - 1])), cw); })); })); };
+const tickBtn = (it, i, I, first) => { const st = I.state(i, I.wk), on = I.active && st !== "none" && I.wk <= WEEKS;
+  return Button({ action: "tick", args: { i, w: I.wk }, hidden: !on, label: (st === "done" ? "Bỏ tích " : "Tích ") + it.name }, HStack({ spacing: 4, clip: "capsule", height: 36, maxWidth: "infinity", background: st === "done" ? P(HOT) : undefined, border: st === "done" ? undefined : { color: { color: CHALK, opacity: 0.55 }, width: 1.5 } },
+    Spacer({ minLength: 0 }), Icon("check", { font: 13, weight: "bold", color: P(st === "done" ? BOARD : CHALK) }), t(on ? it.plan[I.wk - 1] || it.name : it.name, 15, "semibold", { color: P(st === "done" ? BOARD : CHALK), minScale: 0.7 }), Spacer({ minLength: 0 }))); };
+const ticks = I => HStack({ spacing: 6, maxWidth: "infinity" }, ...ITEMS.map((it, i) => tickBtn(it, i, I)));
+const status = I => I.raw < 1 ? "Từ 21/12" : I.raw > WEEKS ? "Xong 12 tuần" : "Tuần " + I.wk + "/" + WEEKS;
 
 widget = {
   layout: 2,
-  initialState: { start: 0, log: {}, last: null },
+  initialState: { done: {} },
   refreshMinutes: 720,
   timeline(ctx) { const d = new Date(ctx.now); return [0, 1, 2].map(k => ({ at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + k + 1).getTime() + 2000, state: {} })); },
   render(ctx) {
     const f = ctx.family, I = info(ctx), W = ctx.width - 40, col = { ...root, align: "leading", spacing: 8 };
-    const title = t("Phát triển trong 12 tuần", 17, "bold", LEFT), wkTag = t(I.raw > WEEKS ? "Xong" : "Tuần " + I.wk + "/" + WEEKS, 15, "bold", { color: P(HOT) });
-    if (f === "small") return VStack({ ...col, padding: { horizontal: 4, vertical: 0 }, spacing: 4 },
-      ...ITEMS.map(i => HStack({ maxWidth: "infinity", spacing: 4 }, second(i.name, 15, LEFT), t(i.show(I.total(i.id)) + (i.goal ? "/" + i.goal : ""), 15, "bold", { privacy: true, minScale: 0.7, contentTransition: "numericText" }))),
-      Spacer({ minLength: 0 }), HStack({ spacing: 4, maxWidth: "infinity" }, addBtn(ITEMS[1], true), undoBtn(I)));
-    if (f === "medium") { const rows = [I.wk];
-      return VStack({ ...col, spacing: 6 }, HStack({ maxWidth: "infinity" }, t("Phát triển 12 tuần", 15, "bold", LEFT), wkTag), table(I, rows, 18, W, false), Spacer({ minLength: 0 }), adds(I)); }
+    const title = t("Phát triển 12 tuần", 17, "bold", LEFT), tag = t(status(I), 15, "bold", { color: P(HOT), minScale: 0.7 });
+    if (f === "small") return VStack({ ...col, padding: { horizontal: 4, vertical: 0 }, spacing: 0 }, t(status(I), 15, "bold", { color: P(HOT), minScale: 0.7, height: 22, ...LEFT }),
+      ...ITEMS.map((it, i) => { const st = I.state(i, I.wk), on = I.active && st !== "none";
+        return HStack({ maxWidth: "infinity", spacing: 6, height: 34 }, Button({ action: "tick", args: { i, w: I.wk }, hidden: !on, label: "Tích " + it.name }, ZStack({ width: 32, height: 32 }, mark(on ? st : "later", 24))), t(it.name, 15, "semibold", { minScale: 0.7, ...LEFT })); }));
+    if (f === "medium") return VStack({ ...col, spacing: 6 }, HStack({ maxWidth: "infinity" }, t("Phát triển 12 tuần", 15, "bold", LEFT), tag), table(I, [Math.max(I.wk, 1)], 22, W), Spacer({ minLength: 0 }), ticks(I));
     const all = Array.from({ length: WEEKS }, (_, i) => i + 1), rh = f === "large" ? 16 : 26;
-    if (f === "extraWide") return HStack({ ...col, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 8, width: (W - 32) / 2 }, title, wkTag, Spacer({ minLength: 0 }), adds(I)), VStack({ spacing: 8, width: (W - 32) / 2 }, table(I, all, 22, (W - 32) / 2, true), Spacer({ minLength: 0 })));
-    return VStack({ ...col, spacing: f === "large" ? 6 : 12 }, HStack({ maxWidth: "infinity" }, title, wkTag), table(I, all, rh, W, true), Spacer({ minLength: 0 }), adds(I));
+    const foot = second("Đạt " + I.got + "/" + I.due + " · Wk 5+ chưa có kế hoạch", 13, LEFT);
+    if (f === "extraWide") return HStack({ ...col, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 8, width: (W - 32) / 2 }, title, tag, foot, Spacer({ minLength: 0 }), ticks(I)), VStack({ spacing: 8, width: (W - 32) / 2 }, table(I, all, 22, (W - 32) / 2), Spacer({ minLength: 0 })));
+    return VStack({ ...col, spacing: f === "large" ? 6 : 12 }, HStack({ maxWidth: "infinity" }, title, tag), table(I, all, rh, W), foot, Spacer({ minLength: 0 }), ticks(I));
   },
   lockScreen: {
-    circular: ctx => { const I = info(ctx); return Gauge({ value: Math.min(I.total("od"), 150), min: 0, max: 150, valueLabel: String(I.total("od")), label: "Đơn", style: "circularCapacity" }); },
-    rectangular: ctx => { const I = info(ctx); return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" }, Text("Tuần " + I.wk + "/12", { font: 15, weight: "semibold", lineLimit: 1 }), Text(I.total("od") + " đơn · " + ITEMS[0].show(I.total("yt")), { font: 15, lineLimit: 1, minScale: 0.8, privacy: true }), Progress({ value: Math.min(I.total("od"), 150), total: 150 })); },
-    inline: ctx => { const I = info(ctx); return Text("Tuần " + I.wk + "/12 · " + I.total("od") + " đơn", { lineLimit: 1, minScale: 0.7, privacy: true }); },
+    circular: ctx => { const I = info(ctx); return Gauge({ value: I.got, min: 0, max: Math.max(I.due, 1), valueLabel: String(I.got), label: "Đạt", style: "circularCapacity" }); },
+    rectangular: ctx => { const I = info(ctx); return VStack({ align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" }, Text(status(I), { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.8 }), Text(I.left.length ? "Còn " + I.left.map(x => x.it.name).join(", ") : I.active ? "Đủ tuần này" : "Chưa tới", { font: 15, lineLimit: 1, minScale: 0.7, privacy: true }), Progress({ value: I.got, total: Math.max(I.due, 1) })); },
+    inline: ctx => { const I = info(ctx); return Text(status(I) + (I.left.length ? " · còn " + I.left.length : ""), { lineLimit: 1, minScale: 0.7, privacy: true }); },
   },
-  control: ctx => { const I = info(ctx); return { title: "Thêm 1 đơn", value: I.total("od") + " đơn", icon: "plus", action: "addOrder", privacy: true }; },
+  control: ctx => { const I = info(ctx), nx = I.left[0]; return { title: nx ? "Tích " + nx.it.name : "Đủ tuần này", value: I.got + " đã đạt", icon: "check", action: "next", privacy: true }; },
   extraWide: ctx => widget.render(ctx),
   actions: {
-    async add(ctx, a) { const s = ctx.state, I = info(ctx), item = ITEMS.find(i => i.id === a.id), log = s.log || {}; if (!s.start) s.start = I.start;
-      log[a.id] = log[a.id] || {}; log[a.id][I.wk] = (log[a.id][I.wk] || 0) + item.step; s.log = log; s.last = { id: a.id, wk: I.wk, n: item.step }; },
-    async addOrder(ctx) { const s = ctx.state, I = info(ctx), log = s.log || {}; if (!s.start) s.start = I.start; log.od = log.od || {}; log.od[I.wk] = (log.od[I.wk] || 0) + 1; s.log = log; s.last = { id: "od", wk: I.wk, n: 1 }; },
-    async undo(ctx) { const s = ctx.state, l = s.last; if (!l) return; const log = s.log || {}; if (log[l.id]) log[l.id][l.wk] = Math.max(0, (log[l.id][l.wk] || 0) - l.n); s.log = log; s.last = null; },
+    async tick(ctx, a) { const I = info(ctx), key = ITEMS[a.i].id + "-" + a.w, done = ctx.state.done || {}; if (!I.active || a.w !== I.wk || !I.planned(a.i, a.w)) return; if (done[key]) delete done[key]; else done[key] = true; ctx.state.done = done; },
+    async next(ctx) { const I = info(ctx), nx = I.left[0]; if (!nx) return; const done = ctx.state.done || {}; done[nx.it.id + "-" + I.wk] = true; ctx.state.done = done; },
   },
 };
- 
  
