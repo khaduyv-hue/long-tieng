@@ -1,7 +1,7 @@
 // Sắt và vitamin D: nhắc đúng giờ, tick là đã uống. Đổi giờ và ghi chú ở DOSES.
 const DOSES = [
-  { id: "iron", name: "Sắt", note: "bụng rỗng, xa cà phê", at: 9 * 60 + 30 },
-  { id: "d", name: "Vitamin D", note: "sau bữa trưa", at: 13 * 60 },
+  { id: "iron", name: "Sắt", note: "bụng rỗng, xa cà phê", at: 10 * 60 },
+  { id: "d", name: "Vitamin D", note: "sau bữa trưa", at: 12 * 60 },
 ];
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
 const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light: "#F4F4F4", dark: "#2C2C2C" }, ink = { light: "#1A1A1A", dark: "#EFEFEF" }, gray = { light: "#1A1A1AB3", dark: "#EFEFEFB3" }, accent = ink, muted = { light: "#1A1A1A9E", dark: "#EFEFEF8C" } } = {}) => {
