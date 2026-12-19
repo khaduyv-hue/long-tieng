@@ -45,8 +45,9 @@ const week = (I, h) => HStack({ spacing: 0, maxWidth: "infinity", align: "bottom
     VStack({ height: h, maxWidth: "infinity", frameAlign: "center" }, Spacer({ minLength: 0 }), m < 1 ? Circle({ width: 6, height: 6, fill: { color: PAPER, opacity: 0.35 } }) : Capsule({ width: 14, height: bh, fill: day === I.today ? P(RED) : P(PAPER), opacity: day === I.today ? 1 : 0.85 })),
     t(WD[partsOf(day).weekday], 13, "regular", { color: { color: PAPER, opacity: day === I.today ? 1 : 0.7 }, textAlign: "center" })); }));
 
-const scene = (w, h, y0, y1, p) => {
-  const pad = 0.1, X = f => pad + f * (1 - 2 * pad), Y = x => y0 + (y1 - y0) * x, n = (x, y) => [x / w, y / h];
+const MAN = { poly: [[["M", 8.44, -49.31], ["C", 12.49, -47.11, 11.66, -40.59, 9.52, -34.96], ["L", 6.29, -25.48], ["L", -4.29, -28.52], ["C", -2.84, -35.38, 0.12, -43.9, 4.8, -49.32], ["Z"]], [["M", -3.5, -30], ["C", -10, -30, -16, -26.5, -21, -20], ["C", -15, -22, -10, -22.5, -4, -23.5], ["Z"]], [["M", -3, -27.5], ["L", 7.5, -27.5], ["C", 12.5, -25, 16, -21, 17.5, -15], ["L", 19, -5], ["L", 11, -4], ["L", 9, -13], ["C", 5, -15, 1, -18, -3, -27.5], ["Z"]], [["M", -3.5, -27.5], ["L", 3.5, -26.5], ["C", 1, -18, -1, -9, -3, -2], ["L", -12, -1.5], ["C", -10.5, -11, -8, -20, -3.5, -27.5], ["Z"]], [["M", 19, -5.5], ["L", 19.5, -2], ["C", 22, -1.8, 23.5, -0.5, 23.5, 0.8], ["L", 12, 0.8], ["L", 11, -4], ["Z"]], [["M", -3, -2], ["L", -12.5, -1.5], ["L", -13.5, 1.5], ["C", -16, 2, -19, 1.5, -20, 0.5], ["C", -19, -0.5, -16, -1.5, -12.5, -2.5], ["Z"]], [["M", 8.37, -50.89], ["L", 13.52, -48.9], ["L", 11.94, -45.19], ["L", 6.79, -47.19], ["Z"]], [["M", 10.64, -56.28], ["C", 9.74, -60.38, 6.27, -61.69, 3.79, -60.32], ["C", 6.25, -59.82, 7.65, -58.17, 8.75, -55.47], ["Z"]]], head: [12.18, -52.92, 3.4], strokes: [[3.4, [["M", 7.95, -45.81], ["C", 11.45, -41.69, 13.1, -36.54, 10.0, -31.18]]], [2.6, [["M", 3.5, -29.5], ["L", -24, -20.5]]]], cuts: [[1.2, [["M", -5, -27.5], ["L", 7, -27.5]], 0.95], [0.8, [["M", 13, -19], ["L", 15, -6]], 0.5], [0.8, [["M", -5, -22], ["L", -8, -6]], 0.5]] };
+const scene = (w, h, y0, y1, p, scale = 1) => {
+  const pad = 0.17, X = f => pad + f * (1 - 2 * pad), Y = x => y0 + (y1 - y0) * x, n = (x, y) => [x / w, y / h];
   const dot = (x, y, color, size, o = {}) => Path({ d: [["M", x, y], ["L", x + 0.0005, y]], stroke: color, lineWidth: size, lineCap: "round", ...o, ...FULL });
   const kids = [Path({ d: [["M", 0, 1], ["L", 0, y0], ["L", 1, y1], ["L", 1, 1], ["Z"]], fill: P(INK), ...FULL }),
     Path({ d: [["M", X(0), Y(X(0))], ["L", X(p), Y(X(p))]], stroke: P(RED), lineWidth: 3, lineCap: "round", ...FULL })];
@@ -54,12 +55,14 @@ const scene = (w, h, y0, y1, p) => {
   const sx = X(1), sy = Y(sx) - 34 / h, sr = 9 / Math.min(w, h);
   kids.push(Path({ d: [["A", sx, sy, sr, 0, 360]], stroke: P(RED), lineWidth: 2, ...FULL }));
   if (p >= 1) kids.push(Path({ d: [["A", sx, sy, sr, 0, 360], ["Z"]], fill: P(RED), ...FULL }));
-  const mx = X(p) * w, my = Y(X(p)) * h - 1, ink = P(INK), m = (x, y) => n(mx + x, my + y);
-  kids.push(Path({ d: [["M", ...m(-9, -22)], ["L", ...m(0, -31)], ["L", ...m(9, -22)], ["Z"]], fill: ink, ...FULL }),
-    dot(...m(0, -19), ink, 7),
-    Path({ d: [["M", ...m(-5, -15)], ["L", ...m(5, -15)], ["L", ...m(7, -3)], ["L", ...m(-7, -3)], ["Z"]], fill: ink, ...FULL }),
-    Path({ d: [["M", ...m(-6, -3)], ["L", ...m(-9, 6)], ["M", ...m(2, -3)], ["L", ...m(9, 6)]], stroke: ink, lineWidth: 3, lineCap: "round", ...FULL }),
-    Path({ d: [["M", ...m(-10, 4)], ["L", ...m(-14, -22)]], stroke: ink, lineWidth: 1.8, lineCap: "round", ...FULL }));
+  const mx = X(p) * w, my = Y(X(p)) * h - 1;
+  // Người leo dốc: dáng cao mảnh, nghiêng về trước, tóc búi, vạt áo bay sau lưng, kiếm đeo hông. Gốc toạ độ ở bàn chân, cao khoảng 62 đơn vị.
+  const ink = P(INK), S = scale, m = (x, y) => n(mx + x * S, my + y * S);
+  const conv = cmds => cmds.map(c => c[0] === "Z" ? ["Z"] : c[0] === "C" ? ["C", ...m(c[1], c[2]), ...m(c[3], c[4]), ...m(c[5], c[6])] : [c[0], ...m(c[1], c[2])]);
+  for (const poly of MAN.poly) kids.push(Path({ d: conv(poly), fill: ink, ...FULL }));
+  kids.push(dot(...m(MAN.head[0], MAN.head[1]), ink, MAN.head[2] * 2 * S));
+  for (const [w, pts] of MAN.strokes) kids.push(Path({ d: conv(pts), stroke: ink, lineWidth: w * S, lineCap: "round", lineJoin: "round", ...FULL }));
+  for (const [w, pts, op] of MAN.cuts) kids.push(Path({ d: conv(pts), stroke: P(PAPER), lineWidth: w * S, lineCap: "round", opacity: op, ...FULL }));
   return ZStack({ width: w, height: h, label: "Dốc leo, đã được " + Math.round(p * 100) + " phần trăm tới đỉnh 5 tiếng" }, kids);
 };
 
@@ -73,13 +76,13 @@ widget = {
     const f = ctx.family, I = info(ctx), W = ctx.width, H = ctx.height, p = Math.min(I.total / GOAL, 1);
     const left = I.done ? "đủ rồi" : "còn " + fmt(I.left), line = I.done ? "Lên tới đỉnh" : I.run ? "Đang leo" : I.total > 0 ? "Tạm dừng" : "Sẵn sàng";
     const lc = P(I.run || I.done ? RED : GRAYC), pad = { padding: 20 };
-    const stage = (y0, y1) => scene(W, H, y0, y1, p);
-    const over = (...kids) => ZStack({ ...FULL, containerBackground: { linear: [P(PAPER), P(PAPER)] }, tint: P(RED), align: "topLeading" }, ZStack({ width: W, height: H, margin: { top: -24, bottom: -24, leading: -24, trailing: -24 } }, stage(...(f === "small" ? [0.66, 0.40] : f === "medium" ? [0.88, 0.34] : [0.78, 0.27]))), VStack({ ...root, align: "leading", spacing: 0, padding: { horizontal: 4, vertical: 0 } }, ...kids));
+    const stage = (y0, y1) => scene(W + 16, H + 16, y0, y1, p, f === "small" ? 0.7 : f === "medium" ? 0.7 : f === "large" ? 1.1 : 1.4);
+    const over = (...kids) => ZStack({ ...FULL, containerBackground: { linear: [P(PAPER), P(PAPER)] }, tint: P(RED), align: "topLeading" }, ZStack({ width: W + 16, height: H + 16, margin: { top: -24, leading: -24, trailing: -40, bottom: -40 } }, stage(...(f === "small" ? [0.66, 0.40] : f === "medium" ? [0.92, 0.50] : [0.68, 0.24]))), VStack({ ...root, align: "leading", spacing: 0, padding: { horizontal: 4, vertical: 0 } }, ...kids));
     const top = (size, withSub) => [t(line, 15, "semibold", { color: lc, ...LEFT }), face(I, size, LEFT), withSub ? second(fmtS(I.total) + " / 5g · " + left, 15, { minScale: 0.7, privacy: true, ...LEFT }) : null];
     if (f === "small") return over(...top(20, false), Spacer({ minLength: 0 }), HStack({ spacing: 6, maxWidth: "infinity" }, Button({ action: "toggle" }, t(I.run ? "Dừng" : I.total > 0 ? "Tiếp" : "Bắt đầu", 15, "semibold", { color: P(INK), background: P(PAPER), clip: "capsule", height: 36, textAlign: "center", maxWidth: "infinity", minScale: 0.8 })), rst(I)));
     const act = HStack({ spacing: 8, maxWidth: "infinity" }, Spacer({ minLength: 0 }), rst(I), Button({ action: "toggle" }, t(I.run ? "Dừng" : I.total > 0 ? "Tiếp" : "Bắt đầu", 15, "semibold", { color: P(INK), background: P(PAPER), clip: "capsule", height: 36, width: 120, textAlign: "center" })));
-    if (f === "medium") return over(...top(34, true), Spacer({ minLength: 0 }), act);
-    return over(t("Leo lên đỉnh 5 tiếng", 17, "bold", { padding: { bottom: 8 }, ...LEFT }), ...top(48, true), Spacer({ minLength: 0 }), act, Spacer({ minLength: 0 }), week(I, f === "large" ? 34 : 80));
+    if (f === "medium") return over(t(line + " · " + fmtS(I.total) + " / 5g", 15, "semibold", { color: lc, minScale: 0.7, privacy: true, ...LEFT }), face(I, 28, LEFT), Spacer({ minLength: 0 }), act);
+    return over(t("Leo lên đỉnh 5 tiếng", 17, "bold", { padding: { bottom: 8 }, ...LEFT }), ...top(48, true), Spacer({ minLength: 0 }), week(I, f === "large" ? 34 : 80), Spacer({ minLength: 8 }), act);
   },
   lockScreen: {
     circular: ctx => { const I = info(ctx); return Gauge({ value: Math.min(I.total, GOAL) / MIN, min: 0, max: 300, valueLabel: fmtS(I.total).replace(" phút", "p"), label: "Hôm nay", style: "circularCapacity" }); },
