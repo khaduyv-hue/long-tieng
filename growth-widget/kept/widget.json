@@ -1,15 +1,15 @@
 {
- "skill": "070e2f67.786eb7d5",
+ "skill": "070e2f67.b660d772",
  "harness": "1.1",
  "name": "Phát triển trong 12 tuần",
  "prompt": "Bảng 12 tuần: kế hoạch ghi trước cho YouTube (Cày Manga), ETF (250k), Đơn (25 đơn) 4 tuần đầu từ thứ Hai 21/12, tick là đạt, qua tuần chưa tick là hụt",
  "look": {
   "level": 3,
-  "style": "Bảng phấn",
+  "style": "Bảng trắng",
   "idea": "12 tuần mình đã đi được bao xa ở ba việc",
   "hero": "Bảng tuần và ba cột số cộng dồn",
   "archetype": "board",
-  "palette": "bảng đen, phấn trắng, vàng cho tuần hiện tại",
+  "palette": "bảng trắng, bút xanh đỏ lá, vệt dạ vàng tuần hiện tại",
   "type": "default"
  },
  "hosts": [],

@@ -16,9 +16,9 @@ const dayOf = (when, zone) => { const date = new Date(when), p = {}; for (const 
 const partsOf = day => { const d = new Date(day * DAY); return { weekday: d.getUTCDay() }; };
 const weekOf = (day, first = 1) => Array.from({ length: 7 }, (_, i) => day - (partsOf(day).weekday - first + 7) % 7 + i);
 
-// Bảng phấn đen, vạch trắng, luôn tối cả khi iPhone bật chế độ sáng.
-const P = c => ({ light: c, dark: c }), LEFT = { maxWidth: "infinity", frameAlign: "leading" }, BOARD = "#171A19", CHALK = "#EDEAE0", HOT = "#F0B92E", DIM = "#EDEAE0B3", MISS = "#E5584E";
-const { t, second, root } = system({ ground: P(BOARD), well: P("#232826"), ink: P(CHALK), gray: P(DIM), accent: P(HOT), muted: P(DIM) });
+// Bảng trắng, bút lông xanh/đỏ/lá, luôn sáng cả khi iPhone bật chế độ tối.
+const P = c => ({ light: c, dark: c }), LEFT = { maxWidth: "infinity", frameAlign: "leading" }, BOARD = "#FBFBF8", CHALK = "#1F2A44", HOT = "#2A5CC9", DIM = "#1F2A44A6", MISS = "#D6392F", GRN = "#1E8E4E", COLS = [MISS, GRN, HOT];
+const { t, second, root } = system({ ground: P(BOARD), well: P("#EEF0F4"), ink: P(CHALK), gray: P(DIM), accent: P(HOT), muted: P(DIM) });
 // Kế hoạch: mỗi mục một dòng, mỗi tuần một chữ. Tuần nào để null là chưa lên kế hoạch.
 const ITEMS = [
   { id: "yt", name: "YouTube", plan: ["Cày Manga", "Cày Manga", "Cày Manga", "Cày Manga", null, null, null, null, null, null, null, null] },
@@ -34,20 +34,23 @@ const info = ctx => {
   const ok = (i, w) => ITEMS[i].goal ? weekOrders(w) >= ITEMS[i].goal : !!done[ITEMS[i].id + "-" + w];
   let got = 0, due = 0; for (let w = 1; w <= WEEKS; w++) for (let i = 0; i < ITEMS.length; i++) if (planned(i, w)) { if (ok(i, w)) got++; if (w <= wk) due++; }
   const left = ITEMS.map((it, i) => ({ it, i })).filter(({ i }) => wk >= 1 && planned(i, wk) && !ok(i, wk) && !ITEMS[i].goal);
+  let sumYt = 0, sumEtf = 0, sumOd = 0; for (let w = 1; w <= WEEKS; w++) { if (ok(0, w)) sumYt++; if (ok(1, w)) sumEtf += 250; sumOd += weekOrders(w); }
   const od = ITEMS.findIndex(x => x.goal), active = wk >= 1 && raw <= WEEKS;
-  return { today, raw, wk, planned, ok, got, due, left, active, od, weekN: weekOrders(wk >= 1 ? wk : 1), todayN: orders[today] || 0, weekOrders, orders, state: (i, w) => !planned(i, w) ? "none" : ok(i, w) ? "done" : w < wk || raw > WEEKS ? "miss" : w === wk ? "now" : "later" };
+  return { sumYt, sumEtf: sumEtf >= 1000 ? sumEtf / 1000 + "tr" : sumEtf + "k", sumOd, today, raw, wk, planned, ok, got, due, left, active, od, weekN: weekOrders(wk >= 1 ? wk : 1), todayN: orders[today] || 0, weekOrders, orders, state: (i, w) => !planned(i, w) ? "none" : ok(i, w) ? "done" : w < wk || raw > WEEKS ? "miss" : w === wk ? "now" : "later" };
 };
-const mark = (st, size = 16) => st === "done" ? Icon("check-circle", { font: size, style: "fill", color: P(HOT), label: "Đã đạt" }) : st === "miss" ? Icon("x-circle", { font: size, color: P(MISS), label: "Hụt" }) : st === "now" ? Icon("circle", { font: size, color: P(HOT), label: "Tuần này chưa tick" }) : Icon("circle", { font: size, color: { color: CHALK, opacity: 0.3 }, label: "Chưa tới" });
-const cellText = (st, txt, o = {}) => t(txt, o.font || 13, st === "now" || st === "done" ? "semibold" : "regular", { color: P(st === "miss" ? MISS : st === "later" || st === "none" ? DIM : CHALK), lineLimit: 1, minScale: 0.7, privacy: true });
-const line = () => Rectangle({ fill: P(CHALK), opacity: 0.8, maxWidth: "infinity", height: 1 });
-const table = (I, rows, rh, W) => {
+const mark = (st, size = 16) => st === "done" ? Icon("check", { font: size, weight: "heavy", color: P(GRN), label: "Đã đạt" }) : st === "miss" ? Icon("x", { font: size, weight: "heavy", color: P(MISS), label: "Hụt" }) : st === "now" ? Icon("circle", { font: size, weight: "bold", color: P(HOT), label: "Tuần này" }) : Icon("circle", { font: size, color: P(DIM), label: "Chưa tới" });
+const cellText = (st, txt, o = {}) => t(txt, o.font || 13, st === "now" || st === "done" ? "semibold" : "regular", { color: P(st === "miss" ? MISS : st === "done" ? GRN : st === "now" ? HOT : DIM), lineLimit: 1, minScale: 0.7, privacy: true });
+const line = () => Rectangle({ fill: P(CHALK), opacity: 0.85, maxWidth: "infinity", height: 2 });
+const table = (I, rows, rh, W, goals) => {
   const wc = 50, cw = Math.floor((W - wc) / ITEMS.length), c = (child, w) => HStack({ width: w, height: rh, spacing: 4 }, Spacer({ minLength: 0 }), child, Spacer({ minLength: 0 }));
-  const head = HStack({ spacing: 0, height: rh }, t("Wk", 13, "regular", { color: P(DIM), width: wc, height: rh }), ...ITEMS.map(it => c(t(it.name, 13, "bold"), cw)));
-  return VStack({ spacing: 0, ...LEFT }, head, line(), ...rows.map(w => { const cur = w === I.wk;
-    return HStack({ spacing: 0, height: rh, background: cur ? P("#F0B92E24") : undefined, cornerRadius: 6 }, t("Wk " + w, 13, cur ? "bold" : "regular", { color: P(cur ? HOT : DIM), width: wc, height: rh }),
-      ...ITEMS.map((it, i) => { const st = I.state(i, w), txt = it.goal && w <= I.wk ? I.weekOrders(w) + "/" + it.goal : it.plan[w - 1]; return st === "none" ? c(t("·", 13, "regular", { color: P(DIM) }), cw) : c(HStack({ spacing: 4 }, mark(st, 13), cellText(st, txt)), cw); })); })); };
+  const head = HStack({ spacing: 0, height: rh }, t("Wk", 13, "regular", { color: P(DIM), width: wc, height: rh }), ...ITEMS.map(it => c(t(it.name, 13, "bold", { color: P(COLS[ITEMS.indexOf(it)]) }), cw)));
+  const goalRow = HStack({ spacing: 0, height: rh }, t("Mục tiêu", 13, "regular", { color: P(DIM), width: wc, height: rh, minScale: 0.5 }), ...["Cày Manga", "250k/tuần", "25/tuần"].map(g => c(t(g, 13, "regular", { color: P(DIM), minScale: 0.5 }), cw)));
+  const sum = [I.sumYt + "/" + I.wk, I.sumEtf, I.sumOd + " đơn"], totalRow = HStack({ spacing: 0, height: rh }, t("Tổng", 13, "bold", { width: wc, height: rh }), ...sum.map((v, i) => c(t(v, 13, "bold", { color: P(COLS[i]), minScale: 0.6 }), cw)));
+  return VStack({ spacing: 0, ...LEFT }, head, ...(goals ? [goalRow] : []), line(), ...rows.map(w => { const cur = w === I.wk;
+    return HStack({ spacing: 0, height: rh, background: cur ? P("#FFE98A99") : undefined, cornerRadius: 6 }, t("Wk " + w, 13, cur ? "bold" : "regular", { color: P(cur ? CHALK : DIM), width: wc, height: rh }),
+      ...ITEMS.map((it, i) => { const st = I.state(i, w), txt = it.goal && w <= I.wk ? I.weekOrders(w) + "/" + it.goal : it.plan[w - 1]; return st === "none" ? c(t("·", 13, "regular", { color: P(DIM) }), cw) : c(HStack({ spacing: 4 }, mark(st, 13), cellText(st, txt)), cw); })); }), ...(rows.length > 1 ? [line(), totalRow] : [])); };
 const tickBtn = (it, i, I) => { const st = I.state(i, I.wk), on = I.active && st !== "none" && I.wk <= WEEKS;
-  return Button({ action: "tick", args: { i, w: I.wk }, hidden: !on, label: (st === "done" ? "Bỏ tích " : "Tích ") + it.name }, HStack({ spacing: 4, clip: "capsule", height: 36, maxWidth: "infinity", background: st === "done" ? P(HOT) : undefined, border: st === "done" ? undefined : { color: { color: CHALK, opacity: 0.55 }, width: 1.5 } },
+  return Button({ action: "tick", args: { i, w: I.wk }, hidden: !on, label: (st === "done" ? "Bỏ tích " : "Tích ") + it.name }, HStack({ spacing: 4, clip: "capsule", height: 36, maxWidth: "infinity", background: st === "done" ? P(GRN) : undefined, border: st === "done" ? undefined : { color: { color: CHALK, opacity: 0.55 }, width: 1.5 } },
     Spacer({ minLength: 0 }), Icon("check", { font: 13, weight: "bold", color: P(st === "done" ? BOARD : CHALK) }), t(it.name, 15, "semibold", { color: P(st === "done" ? BOARD : CHALK), minScale: 0.7 }), Spacer({ minLength: 0 }))); };
 const orderOn = I => I.active && I.planned(I.od, I.wk);
 const addOrderBtn = I => Button({ action: "addOrder", hidden: !orderOn(I), label: "Thêm một đơn" }, HStack({ spacing: 4, clip: "capsule", height: 36, maxWidth: "infinity", background: P(HOT) }, Spacer({ minLength: 0 }), Icon("plus", { font: 15, weight: "bold", color: P(BOARD) }), t(I.active ? I.weekN + "/25" : "Đơn", 15, "bold", { color: P(BOARD), minScale: 0.7, contentTransition: "numericText" }), Spacer({ minLength: 0 })));
@@ -68,10 +71,10 @@ widget = {
         if (it.goal) return HStack({ maxWidth: "infinity", spacing: 6, height: 34 }, Button({ action: "addOrder", hidden: !on, label: "Thêm một đơn" }, ZStack({ width: 32, height: 32 }, Icon("plus-circle", { font: 24, style: "fill", color: P(HOT) }))), t(I.active ? "Đơn " + I.weekN + "/25" : "Đơn", 15, "semibold", { minScale: 0.6, contentTransition: "numericText", ...LEFT }));
         return HStack({ maxWidth: "infinity", spacing: 6, height: 34 }, Button({ action: "tick", args: { i, w: I.wk }, hidden: !on, label: "Tích " + it.name }, ZStack({ width: 32, height: 32 }, mark(on ? st : "later", 24))), t(it.name, 15, "semibold", { minScale: 0.7, ...LEFT })); }));
     if (f === "medium") return VStack({ ...col, spacing: 6 }, HStack({ maxWidth: "infinity" }, t("Phát triển 12 tuần", 15, "bold", LEFT), tag), table(I, [Math.max(I.wk, 1)], 22, W), Spacer({ minLength: 0 }), ticks(I));
-    const all = Array.from({ length: WEEKS }, (_, i) => i + 1), rh = f === "large" ? 16 : 26;
+    const all = Array.from({ length: WEEKS }, (_, i) => i + 1), rh = f === "large" ? 15 : 26;
     const foot = second(I.active ? "Hôm nay " + I.todayN + " đơn · cả tuần " + I.weekN + "/25" : "Đạt " + I.got + "/" + I.due, 13, { minScale: 0.7, ...LEFT });
     if (f === "extraWide") return HStack({ ...col, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 8, width: (W - 32) / 2 }, title, tag, foot, Spacer({ minLength: 0 }), ticks(I)), VStack({ spacing: 8, width: (W - 32) / 2 }, table(I, all, 22, (W - 32) / 2), Spacer({ minLength: 0 })));
-    return VStack({ ...col, spacing: f === "large" ? 6 : 12 }, HStack({ maxWidth: "infinity" }, title, tag), table(I, all, rh, W), foot, Spacer({ minLength: 0 }), ticks(I));
+    return VStack({ ...col, spacing: f === "large" ? 6 : 12 }, HStack({ maxWidth: "infinity" }, title, tag), table(I, all, rh, W, f !== "large"), foot, Spacer({ minLength: 0 }), ticks(I));
   },
   lockScreen: {
     circular: ctx => { const I = info(ctx); return Gauge({ value: Math.min(I.weekN, 25), min: 0, max: 25, valueLabel: String(I.weekN), label: "Đơn", style: "circularCapacity" }); },
@@ -87,6 +90,9 @@ widget = {
     async next(ctx) { const I = info(ctx), nx = I.left[0]; if (!nx) return; const done = ctx.state.done || {}; done[nx.it.id + "-" + I.wk] = true; ctx.state.done = done; },
   },
 };
+ 
+ 
+ 
  
  
  
