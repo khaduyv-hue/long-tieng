@@ -1,0 +1,31 @@
+{
+ "skill": "070e2f67.b963b245",
+ "harness": "1.1",
+ "name": "Pomodoro 5 tiếng",
+ "prompt": "Widget Pomodoro 25 phút tập trung, 5 phút nghỉ, đếm ngược thật, tính tổng giờ tập trung hôm nay so với mục tiêu 5 tiếng mỗi ngày, cột giờ 7 ngày",
+ "look": {
+  "level": 3,
+  "style": "Vòng đỏ đếm ngược",
+  "idea": "Hôm nay tập trung được bao lâu so với 5 tiếng",
+  "hero": "Vòng đếm ngược và tổng giờ hôm nay",
+  "archetype": "number",
+  "palette": "nền giấy kem, chữ mực đen, đỏ son",
+  "type": "default"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": "second"
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}
