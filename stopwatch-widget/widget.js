@@ -36,14 +36,32 @@ const ring = (I, size, font) => ZStack({ width: size, height: size, label: "Ti�
   I.run ? Progress({ timerInterval: [I.vs, I.vs + GOAL], style: "circular", tint: P(RED), width: size, height: size }) : Progress({ value: Math.min(I.total, GOAL), total: GOAL, style: "circular", tint: P(RED), width: size, height: size }),
   face(I, font, { frameAlign: "center" }));
 const bar = I => I.run ? Progress({ timerInterval: [I.vs, I.vs + GOAL], tint: P(RED), maxWidth: "infinity", height: 10 }) : Progress({ value: Math.min(I.total, GOAL), total: GOAL, tint: P(RED), maxWidth: "infinity", height: 10 });
-const btn = (label, action, dark, o = {}, hidden = false) => Button({ action, hidden }, t(label, 15, "semibold", { color: dark ? PAPER : INK, background: dark ? INK : undefined, border: dark ? undefined : { color: { color: INK, opacity: 0.25 }, width: 1.5 }, clip: "capsule", height: 36, padding: { horizontal: 6 }, textAlign: "center", maxWidth: "infinity", minScale: 0.8, ...o }));
+const btn = (label, action, dark, o = {}, hidden = false) => Button({ action, hidden }, t(label, 15, "semibold", { color: P(INK), background: P(PAPER), border: undefined, clip: "capsule", height: 36, padding: { horizontal: 6 }, textAlign: "center", maxWidth: "infinity", minScale: 0.8, ...o }));
 const main = I => btn(I.run ? "Dừng" : I.total > 0 ? "Tiếp" : "Bắt đầu", "toggle", true);
-const buttons = (I, small) => small ? HStack({ spacing: 6, maxWidth: "infinity" }, main(I), Button({ action: "reset", hidden: I.total === 0 }, Icon("arrow-counter-clockwise", { label: "Làm lại", font: 17, color: P(GRAYC), width: 36, height: 36, border: { color: { color: INK, opacity: 0.25 }, width: 1.5 }, clip: "circle" }))) : HStack({ spacing: 8, maxWidth: "infinity" }, main(I), btn("Làm lại", "reset", false, {}, I.total === 0));
+const rst = I => Button({ action: "reset", hidden: I.total === 0 }, Icon("arrow-counter-clockwise", { label: "Làm lại", font: 17, color: P(PAPER), width: 36, height: 36, background: P(INK), border: { color: { color: PAPER, opacity: 0.5 }, width: 1.5 }, clip: "circle" }));
 const status = I => I.run ? (I.done ? "Đủ 5 tiếng rồi" : "Đang chạy") : I.done ? "Đủ 5 tiếng rồi" : I.total > 0 ? "Tạm dừng" : "Sẵn sàng";
-const week = (I, h) => HStack({ spacing: 0, maxWidth: "infinity", align: "bottom" }, ...I.days.map(day => { const m = I.msOf(day) / MIN, ok = m >= 300, bh = Math.max(6, Math.round(h * Math.min(m, 360) / 360));
+const week = (I, h) => HStack({ spacing: 0, maxWidth: "infinity", align: "bottom" }, ...I.days.map(day => { const m = I.msOf(day) / MIN, bh = Math.max(6, Math.round(h * Math.min(m, 360) / 360));
   return VStack({ spacing: 3, maxWidth: "infinity", frameAlign: "center", label: WD[partsOf(day).weekday] + ", " + fmt(m * MIN) },
-    VStack({ height: h, maxWidth: "infinity", frameAlign: "center" }, Spacer({ minLength: 0 }), m < 1 ? Circle({ width: 6, height: 6, fill: { color: INK, opacity: 0.3 } }) : Capsule({ width: 14, height: bh, fill: day === I.today ? RED : INK, opacity: ok || day === I.today ? 1 : 0.8 })),
-    second(WD[partsOf(day).weekday], 13, { textAlign: "center", color: day === I.today ? P(INK) : undefined })); }));
+    VStack({ height: h, maxWidth: "infinity", frameAlign: "center" }, Spacer({ minLength: 0 }), m < 1 ? Circle({ width: 6, height: 6, fill: { color: PAPER, opacity: 0.35 } }) : Capsule({ width: 14, height: bh, fill: day === I.today ? P(RED) : P(PAPER), opacity: day === I.today ? 1 : 0.85 })),
+    t(WD[partsOf(day).weekday], 13, "regular", { color: { color: PAPER, opacity: day === I.today ? 1 : 0.7 }, textAlign: "center" })); }));
+
+const scene = (w, h, y0, y1, p) => {
+  const pad = 0.1, X = f => pad + f * (1 - 2 * pad), Y = x => y0 + (y1 - y0) * x, n = (x, y) => [x / w, y / h];
+  const dot = (x, y, color, size, o = {}) => Path({ d: [["M", x, y], ["L", x + 0.0005, y]], stroke: color, lineWidth: size, lineCap: "round", ...o, ...FULL });
+  const kids = [Path({ d: [["M", 0, 1], ["L", 0, y0], ["L", 1, y1], ["L", 1, 1], ["Z"]], fill: P(INK), ...FULL }),
+    Path({ d: [["M", X(0), Y(X(0))], ["L", X(p), Y(X(p))]], stroke: P(RED), lineWidth: 3, lineCap: "round", ...FULL })];
+  for (let k = 1; k < 5; k++) { const x = X(k / 5), y = Y(x) + 9 / h; kids.push(dot(x, y, p >= k / 5 ? P(RED) : { color: PAPER, opacity: 0.5 }, 5)); }
+  const sx = X(1), sy = Y(sx) - 34 / h, sr = 9 / Math.min(w, h);
+  kids.push(Path({ d: [["A", sx, sy, sr, 0, 360]], stroke: P(RED), lineWidth: 2, ...FULL }));
+  if (p >= 1) kids.push(Path({ d: [["A", sx, sy, sr, 0, 360], ["Z"]], fill: P(RED), ...FULL }));
+  const mx = X(p) * w, my = Y(X(p)) * h - 1, ink = P(INK), m = (x, y) => n(mx + x, my + y);
+  kids.push(Path({ d: [["M", ...m(-9, -22)], ["L", ...m(0, -31)], ["L", ...m(9, -22)], ["Z"]], fill: ink, ...FULL }),
+    dot(...m(0, -19), ink, 7),
+    Path({ d: [["M", ...m(-5, -15)], ["L", ...m(5, -15)], ["L", ...m(7, -3)], ["L", ...m(-7, -3)], ["Z"]], fill: ink, ...FULL }),
+    Path({ d: [["M", ...m(-6, -3)], ["L", ...m(-9, 6)], ["M", ...m(2, -3)], ["L", ...m(9, 6)]], stroke: ink, lineWidth: 3, lineCap: "round", ...FULL }),
+    Path({ d: [["M", ...m(-10, 4)], ["L", ...m(-14, -22)]], stroke: ink, lineWidth: 1.8, lineCap: "round", ...FULL }));
+  return ZStack({ width: w, height: h, label: "Dốc leo, đã được " + Math.round(p * 100) + " phần trăm tới đỉnh 5 tiếng" }, kids);
+};
 
 widget = {
   layout: 2,
@@ -52,14 +70,16 @@ widget = {
   timeline(ctx) { const I = info(ctx), out = []; if (I.run && !I.done) out.push({ at: ctx.now + I.left + 1000, state: {} }); const d = new Date(ctx.now); out.push({ at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() + 2000, state: {} }); return out; },
   relevantNow(ctx) { return !!ctx.state.since; },
   render(ctx) {
-    const f = ctx.family, I = info(ctx), W = ctx.width - 40, col = { ...root, align: "leading", spacing: 0 };
-    const left = I.done ? "Đủ rồi, làm thêm cũng được" : "Còn " + fmt(I.left);
-    if (f === "small") return VStack({ ...col, padding: { horizontal: 4, vertical: 0 }, spacing: 6 }, t(status(I), 15, "semibold", { color: P(I.run || I.done ? RED : GRAYC), minScale: 0.8, ...LEFT }), face(I, 28, LEFT), bar(I), Spacer({ minLength: 0 }), buttons(I, true));
-    if (f === "medium") return HStack({ ...col, spacing: 16 }, ring(I, 100, 20), VStack({ align: "leading", spacing: 8, ...LEFT }, t(status(I), 15, "semibold", { color: P(I.run || I.done ? RED : GRAYC), minScale: 0.8, ...LEFT }), t(fmtS(I.total) + " / 5g", 20, "bold", { minScale: 0.7, privacy: true, contentTransition: "numericText", ...LEFT }), second(left, 15, { minScale: 0.7, ...LEFT }), Spacer({ minLength: 0 }), buttons(I, false)));
-    const head = HStack({ maxWidth: "infinity", align: "top" }, VStack({ align: "leading", spacing: 8, ...LEFT }, t("Đếm giờ", 17, "bold", LEFT), second("Mục tiêu 5g mỗi ngày", 15, { minScale: 0.8 })), VStack({ align: "trailing", spacing: 2 }, second(status(I), 15, { color: P(I.run || I.done ? RED : GRAYC), minScale: 0.8 }), t(fmtS(I.total) + " / 5g", 17, "bold", { privacy: true })));
-    const wkTitle = second("Giờ làm 7 ngày, đỏ là hôm nay", 13, { minScale: 0.8, ...LEFT });
-    if (f === "extraWide") { const cw = (W - 32) / 2; return HStack({ ...col, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 12, width: cw }, head, HStack({ maxWidth: "infinity" }, Spacer({ minLength: 0 }), ring(I, 120, 20), Spacer({ minLength: 0 })), buttons(I, false)), VStack({ align: "leading", spacing: 12, width: cw }, wkTitle, bar(I), Spacer({ minLength: 0 }), week(I, 120))); }
-    return VStack({ ...col, spacing: f === "large" ? 8 : 12 }, head, HStack({ maxWidth: "infinity" }, Spacer({ minLength: 0 }), ring(I, f === "large" ? 112 : 170, f === "large" ? 20 : 28), Spacer({ minLength: 0 })), buttons(I, false), bar(I), Spacer({ minLength: 0 }), wkTitle, week(I, f === "large" ? 34 : 90));
+    const f = ctx.family, I = info(ctx), W = ctx.width, H = ctx.height, p = Math.min(I.total / GOAL, 1);
+    const left = I.done ? "đủ rồi" : "còn " + fmt(I.left), line = I.done ? "Lên tới đỉnh" : I.run ? "Đang leo" : I.total > 0 ? "Tạm dừng" : "Sẵn sàng";
+    const lc = P(I.run || I.done ? RED : GRAYC), pad = { padding: 20 };
+    const stage = (y0, y1) => scene(W, H, y0, y1, p);
+    const over = (...kids) => ZStack({ ...FULL, containerBackground: { linear: [P(PAPER), P(PAPER)] }, tint: P(RED), align: "topLeading" }, ZStack({ width: W, height: H, margin: { top: -24, bottom: -24, leading: -24, trailing: -24 } }, stage(...(f === "small" ? [0.66, 0.40] : f === "medium" ? [0.88, 0.34] : [0.78, 0.27]))), VStack({ ...root, align: "leading", spacing: 0, padding: { horizontal: 4, vertical: 0 } }, ...kids));
+    const top = (size, withSub) => [t(line, 15, "semibold", { color: lc, ...LEFT }), face(I, size, LEFT), withSub ? second(fmtS(I.total) + " / 5g · " + left, 15, { minScale: 0.7, privacy: true, ...LEFT }) : null];
+    if (f === "small") return over(...top(20, false), Spacer({ minLength: 0 }), HStack({ spacing: 6, maxWidth: "infinity" }, Button({ action: "toggle" }, t(I.run ? "Dừng" : I.total > 0 ? "Tiếp" : "Bắt đầu", 15, "semibold", { color: P(INK), background: P(PAPER), clip: "capsule", height: 36, textAlign: "center", maxWidth: "infinity", minScale: 0.8 })), rst(I)));
+    const act = HStack({ spacing: 8, maxWidth: "infinity" }, Spacer({ minLength: 0 }), rst(I), Button({ action: "toggle" }, t(I.run ? "Dừng" : I.total > 0 ? "Tiếp" : "Bắt đầu", 15, "semibold", { color: P(INK), background: P(PAPER), clip: "capsule", height: 36, width: 120, textAlign: "center" })));
+    if (f === "medium") return over(...top(34, true), Spacer({ minLength: 0 }), act);
+    return over(t("Leo lên đỉnh 5 tiếng", 17, "bold", { padding: { bottom: 8 }, ...LEFT }), ...top(48, true), Spacer({ minLength: 0 }), act, Spacer({ minLength: 0 }), week(I, f === "large" ? 34 : 80));
   },
   lockScreen: {
     circular: ctx => { const I = info(ctx); return Gauge({ value: Math.min(I.total, GOAL) / MIN, min: 0, max: 300, valueLabel: fmtS(I.total).replace(" phút", "p"), label: "Hôm nay", style: "circularCapacity" }); },
