@@ -21,7 +21,7 @@ const P = c => ({ light: c, dark: c }), LEFT = { maxWidth: "infinity", frameAlig
 const { t, second, root } = system({ ground: P(BOARD), well: P("#232826"), ink: P(CHALK), gray: P(DIM), accent: P(HOT), muted: P(DIM) });
 // Kế hoạch: mỗi mục một dòng, mỗi tuần một chữ. Tuần nào để null là chưa lên kế hoạch.
 const ITEMS = [
-  { id: "yt", name: "YouTube", plan: ["Conan", "Conan", "Conan", "Conan", null, null, null, null, null, null, null, null] },
+  { id: "yt", name: "YouTube", plan: ["Cày Manga", "Cày Manga", "Cày Manga", "Cày Manga", null, null, null, null, null, null, null, null] },
   { id: "etf", name: "ETF", plan: ["250k", "250k", "250k", "250k", null, null, null, null, null, null, null, null] },
   { id: "od", name: "Đơn", plan: ["25 đơn", "25 đơn", "25 đơn", "25 đơn", null, null, null, null, null, null, null, null] },
 ];
@@ -79,4 +79,5 @@ widget = {
     async next(ctx) { const I = info(ctx), nx = I.left[0]; if (!nx) return; const done = ctx.state.done || {}; done[nx.it.id + "-" + I.wk] = true; ctx.state.done = done; },
   },
 };
+ 
  
