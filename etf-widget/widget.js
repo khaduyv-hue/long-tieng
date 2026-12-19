@@ -10,7 +10,8 @@ const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light
     hero: (label, value, font = 34, o = {}) => VStack({ align: "leading", spacing: 2 }, t(label, 15, "regular", { color: gray }), t(value, font, "bold", { contentTransition: "numericText", accentable: true, ...o })),
     chip: (value, font = 15, o = {}) => t(value, font, "bold", { color: ground, background: accent, cornerRadius: 10, height: 36, padding: { horizontal: 8 }, ...o }),
     root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, lineGap: 3, padding: 4, ...FULL } }; };
-const P = (light, dark) => ({ light, dark }), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
+// Luôn nền sáng, cả khi iPhone bật chế độ tối: màu tối trùng màu sáng.
+const P = light => ({ light, dark: light }), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const GOLD = "#F0B92E", GOLD2 = "#C58A1C", GOLD3 = "#FFE08A", ONGOLD = "#151515";
 const { t, second, hero, quiet, round, root } = system({ ground: P("#F2EFE8", "#1C1A15"), well: P("#E7E1D3", "#2A261D"), ink: P("#151515", "#F5EBD3"), gray: P("#5A5750", "#BDB195"), accent: P("#C58A1C", "#F0B92E"), muted: P("#5A5750", "#BDB195") });
 const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
