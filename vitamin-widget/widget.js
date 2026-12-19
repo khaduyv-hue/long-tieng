@@ -42,9 +42,8 @@ const capsule = (on, w = 26) => ZStack({ width: w + 4, height: w + 4 }, Capsule(
 // Mỗi ngày là một viên thuốc đứng: nửa trên là sắt, nửa dưới là vitamin D, uống rồi thì đen đặc.
 const half = on => Rectangle({ fill: on ? INK : PAPER, maxWidth: "infinity", maxHeight: "infinity", animation: { curve: "bouncy", value: on ? 1 : 0 } });
 const dayPill = (I, day, w, h) => { const g = I.got(day), t0 = day === I.today;
-  if (!t0 && g.length === 0) return ZStack({ width: w, height: h, label: "Ngày trước, chưa uống" }, Circle({ width: 6, height: 6, fill: { color: INK, opacity: 0.3 } }));
   return ZStack({ width: w, height: h, label: (t0 ? "Hôm nay" : "Ngày trước") + ", sắt " + (g.includes("iron") ? "đã uống" : "chưa") + ", vitamin D " + (g.includes("d") ? "đã uống" : "chưa") },
-    VStack({ spacing: 0, width: w, height: h, clip: "capsule", opacity: !t0 && g.length === 0 ? 0.4 : 1 }, half(g.includes("iron")), Rectangle({ fill: INK, height: 1.5, maxWidth: "infinity" }), half(g.includes("d"))),
+    VStack({ spacing: 0, width: w, height: h, clip: "capsule", opacity: !t0 && g.length === 0 ? 0.45 : 1 }, half(g.includes("iron")), Rectangle({ fill: INK, height: 1.5, maxWidth: "infinity" }), half(g.includes("d"))),
     Capsule({ width: w, height: h, stroke: t0 ? RED : INK, lineWidth: t0 ? 2.2 : 1.6 })); };
 const days7 = I => Array.from({ length: 7 }, (_, i) => I.today - 6 + i);
 const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
@@ -74,7 +73,7 @@ widget = {
     if (f === "small") {
       const d = I.next, bottom = HStack({ spacing: 4, height: 36, maxWidth: "infinity" }, d ? Button({ action: "toggle", args: { id: d.id } }, t("Đã uống", 15, "semibold", { color: PAPER, background: INK, clip: "capsule", height: 36, padding: { horizontal: 6 }, textAlign: "center", maxWidth: "infinity", minScale: 0.8 })) : second("Chuỗi " + I.streak + " ngày", 13, { ...LEFT, privacy: true }), d ? null : Spacer({ minLength: 0 }), undoBtn);
       if (!d) return VStack({ ...col, spacing: 4 }, HStack({ maxWidth: "infinity", align: "top" }, VStack({ align: "leading", spacing: 4, ...LEFT }, t("Hôm nay", 15, "regular", { color: P("#5A5750") }), t("Đã uống đủ", 20, "bold", { minScale: 0.7 }))), Spacer({ minLength: 0 }), bottom);
-      return VStack({ ...col, spacing: 4 }, HStack({ maxWidth: "infinity", align: "top" }, VStack({ align: "leading", spacing: 4, ...LEFT }, t(d.state === "due" ? "Đến giờ" : "Tiếp theo", 15, "bold", { color: d.state === "due" ? RED : P("#5A5750") }), t(d.name, 20, "bold", { privacy: true, minScale: 0.7, padding: { bottom: 2 } }), second(d.time, 15, { privacy: true })), capsule(false, 30)), Spacer({ minLength: 0 }), bottom);
+      return VStack({ ...col, spacing: 4 }, HStack({ maxWidth: "infinity", align: "top" }, VStack({ align: "leading", spacing: 4, ...LEFT }, t(d.state === "due" ? "Đến giờ" : "Tiếp theo", 15, "bold", { color: d.state === "due" ? RED : P("#5A5750") }), t(d.name, 20, "bold", { privacy: true, minScale: 0.7, padding: { bottom: 2 } }), second(d.time, 15, { privacy: true })), dayPill(I, I.today, 30, 62)), Spacer({ minLength: 0 }), bottom);
     }
     if (f === "medium") {
       const mrow = d => HStack({ spacing: 12, height: 36, maxWidth: "infinity" }, tick(d), t(d.name, 15, "semibold", { privacy: true, color: d.state === "done" ? { light: "#5A5750", dark: "#5A5750" } : INK, ...LEFT }), t(d.state === "due" ? "Đến giờ" : d.time, 15, d.state === "due" ? "bold" : "semibold", { color: d.state === "due" ? RED : d.state === "done" ? { light: "#5A5750", dark: "#5A5750" } : INK, privacy: true, minWidth: 60, textAlign: "trailing", transition: "opacity" }));
