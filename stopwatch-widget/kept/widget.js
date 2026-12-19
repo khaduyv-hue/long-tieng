@@ -62,7 +62,11 @@ const scene = (w, h, y0, y1, p, scale = 1) => {
   const conv = cmds => cmds.map(c => c[0] === "Z" ? ["Z"] : c[0] === "C" ? ["C", ...m(c[1], c[2]), ...m(c[3], c[4]), ...m(c[5], c[6])] : [c[0], ...m(c[1], c[2])]);
   for (const poly of MAN.poly) kids.push(Path({ d: conv(poly), fill: ink, ...FULL }));
   kids.push(dot(...m(MAN.head[0], MAN.head[1]), ink, MAN.head[2] * 2 * S));
-  for (const [w, pts] of MAN.strokes) kids.push(Path({ d: conv(pts), stroke: ink, lineWidth: w * S, lineCap: "round", lineJoin: "round", ...FULL }));
+  // đủ 5 tiếng: tay giơ lên, rút kiếm chĩa về phía mặt trời
+  const WIN = [[3.4, [["M", 7.95, -45.81], ["C", 12, -49, 15.5, -54, 19, -62]]], [1.9, [["M", 19, -62], ["L", 37, -75]]], [2, [["M", 16.2, -63.8], ["L", 21.8, -60.2]]]];
+  MAN.strokes.forEach(([w, pts], k) => { if (p >= 1 && k === 0) return; kids.push(Path({ d: conv(pts), stroke: ink, lineWidth: w * S, lineCap: "round", lineJoin: "round", ...FULL })); });
+  if (p >= 1) { for (const [w, pts] of WIN) kids.push(Path({ d: conv(pts), stroke: ink, lineWidth: w * S, lineCap: "round", lineJoin: "round", ...FULL }));
+    kids.push(Path({ d: conv([["M", 25, -66], ["L", 35, -74]]), stroke: P(PAPER), lineWidth: 0.7 * S, lineCap: "round", opacity: 0.7, ...FULL })); }
   for (const [w, pts, op] of MAN.cuts) kids.push(Path({ d: conv(pts), stroke: P(PAPER), lineWidth: w * S, lineCap: "round", opacity: op, ...FULL }));
   return ZStack({ width: w, height: h, label: "Dốc leo, đã được " + Math.round(p * 100) + " phần trăm tới đỉnh 5 tiếng" }, kids);
 };
@@ -83,7 +87,7 @@ widget = {
     if (f === "small") return over(...top(20, false), Spacer({ minLength: 0 }), HStack({ spacing: 6, maxWidth: "infinity" }, Button({ action: "toggle" }, t(I.run ? "Dừng" : I.total > 0 ? "Tiếp" : "Bắt đầu", 15, "semibold", { color: P(INK), background: P(PAPER), clip: "capsule", height: 36, textAlign: "center", maxWidth: "infinity", minScale: 0.8 })), rst(I)));
     const act = HStack({ spacing: 6, maxWidth: "infinity" }, Spacer({ minLength: 0 }), rst(I), Button({ action: "toggle" }, t(I.run ? "Dừng" : I.total > 0 ? "Tiếp" : "Bắt đầu", 15, "semibold", { color: P(INK), background: P(PAPER), clip: "capsule", height: 36, width: 120, textAlign: "center" })));
     if (f === "medium") return over(t(line + " · " + fmtS(I.total) + " / 5g", 15, "semibold", { color: lc, minScale: 0.7, privacy: true, ...LEFT }), face(I, 28, LEFT), Spacer({ minLength: 0 }), act);
-    return over(HStack({ maxWidth: "infinity" }, t("Leo lên đỉnh 5 tiếng", 17, "bold", { padding: { bottom: 8 }, ...LEFT }), t(fmtS(I.total) + " / 5g", 17, "bold", { privacy: true, minScale: 0.7 })), t(line + " · " + left, 15, "semibold", { color: lc, minScale: 0.7, ...LEFT }), face(I, 48, LEFT), Spacer({ minLength: 0 }), HStack({ spacing: 6, maxWidth: "infinity" }, adj("−15", -15), adj("+15", 15), adj("+30", 30), adj("+1g", 60), Spacer({ minLength: 0 })), act);
+    return over(HStack({ maxWidth: "infinity" }, t("Leo lên đỉnh 5 tiếng", 17, "bold", { padding: { bottom: 8 }, ...LEFT }), I.done ? Spacer({ minLength: 0 }) : t(fmtS(I.total) + " / 5g", 17, "bold", { privacy: true, minScale: 0.7 })), t(line + " · " + left, 15, "semibold", { color: lc, minScale: 0.7, ...LEFT }), face(I, 48, LEFT), Spacer({ minLength: 0 }), HStack({ spacing: 6, maxWidth: "infinity" }, adj("−15", -15), adj("+15", 15), adj("+30", 30), adj("+1g", 60), Spacer({ minLength: 0 })), act);
   },
   lockScreen: {
     circular: ctx => { const I = info(ctx); return Gauge({ value: Math.min(I.total, GOAL) / MIN, min: 0, max: 300, valueLabel: fmtS(I.total).replace(" phút", "p"), label: "Hôm nay", style: "circularCapacity" }); },
@@ -101,3 +105,9 @@ widget = {
     async reset(ctx) { const s = ctx.state, day = dayOf(ctx.now, ctx.timeZone), log = s.log || {}; log[day] = 0; s.log = log; s.since = 0; },
   },
 };
+ 
+ 
+ 
+ 
+ 
+ 
