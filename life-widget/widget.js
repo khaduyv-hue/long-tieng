@@ -2,7 +2,7 @@
 const PAPER = "#F4F2EC", INK = "#17181C", SEAL = "#B8332A", GOLD = "#D9A21B", GRAY = "#6B6A66", MUTE = "#B9B6AE";   // luôn giữ giao diện sáng
 const AREAS = [
   { n: "Não", q: "Học ít nhất 30 phút?", at: [84, 46] },
-  { n: "Tim", q: "Nghe lòng mình?", at: [72, 182] },
+  { n: "Tim", q: "Vì mình nhiều hơn?", at: [72, 182] },
   { n: "Tay", q: "Xong việc chính?", at: [134, 140] },
   { n: "Child", q: "Làm việc mình thích?", at: [91, 116] },
 ];
@@ -117,6 +117,7 @@ widget = {
     inline: ctx => { const I = info(ctx); return Text("Cấp " + I.level + " · " + status(I), { lineLimit: 1 }); },
   },
 };
+ 
  
  
  
