@@ -1,6 +1,6 @@
 # Học bá 3D (study with me)
 
-Mở `hoc-ba.blend` bằng Blender 5.3. Có sẵn 4 camera và vòng lặp 8 giây (192 khung, 24 fps).
+Mở `hoc-ba.blend` bằng Blender 5.3. Có sẵn 10 camera và vòng lặp 8 giây (192 khung, 24 fps).
 
 Xuất video bằng card màn hình (cần `pip install bpy` trên Python 3.13):
 

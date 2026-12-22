@@ -65,5 +65,5 @@ def run(sc,rain):
             o.rotation_mode="QUATERNION"; o.rotation_quaternion=m_.to_quaternion(); o.keyframe_insert("rotation_quaternion",frame=f)
         b=max(math.exp(-((f-c)/(1.6 if f<c else 2.6))**2) for c in blink)
         for s_ in "LR": rot("orbicularis03."+s_,((X,24*b if b>.01 else 0),),f)
-        rain.location.z=-3.2*(((f-1)%12)/12); rain.keyframe_insert("location",index=2,frame=f)
+        rain.location.z=-12.8*(((f-1)%48)/48); rain.keyframe_insert("location",index=2,frame=f)
     print("sai so ngoi but (mm)",round(err*1000,3)); sc.frame_set(1)

@@ -94,7 +94,7 @@ hz=J("l-upper-leg")[2]; nz=J("neck")[2]; WR=J("l-hand")
 def wristd(c): d=WR-J("l-elbow"); return (np.array([abs(c[0]),c[1],c[2]])-WR)@(d/np.linalg.norm(d))
 def neckcut(c): return c[2]<nz-.004+(.024 if c[1]>.0 else -.014*min(1,max(0,(-c[1])/.06)))
 sw=cloth("AoLen",lambda c:c[2]>hz-.03 and neckcut(c) and (abs(c[0])<.3 or wristd(c)<-.006) and not(abs(c[0])<.27 and c[2]<hz-.03),lambda P:.010+.007*(np.abs(P[:,0])<.2)); knit_uv(sw)
-tee=cloth("AoThun",lambda c:nz-.032<c[2]<nz+.010+(.024 if c[1]>0 else -.008) and abs(c[0])<.085,.0035); pants=cloth("Quan",lambda c:c[2]<hz+.06 and abs(c[0])<.32 and c[2]>-.40 and not(abs(c[0])>.25 and c[2]>.3),.011); socks=cloth("Tat",lambda c:c[2]<-.30,.004)
+tee=cloth("AoThun",lambda c:nz-.032<c[2]<nz+.010+(.024 if c[1]>0 else -.008) and abs(c[0])<.085,.0035); pants=cloth("Quan",lambda c:c[2]<hz+.17 and abs(c[0])<.32 and c[2]>-.40 and not(abs(c[0])>.25 and c[2]>.3),lambda P:.011-.007*head.ss(P[:,2],hz,hz+.05)); socks=cloth("Tat",lambda c:c[2]<-.30,.004)
 for o in (body,sw,tee,pants,socks): m=o.modifiers.new("Xuong","ARMATURE"); m.object=arm; m.use_deform_preserve_volume=True
 body.modifiers.move(1,0)
 def freeze(o,lv=None):
@@ -147,6 +147,13 @@ for k_ in range(14):    # làm dịu nếp nhăn vụn, giữ nếp gấp lớn
 lc=max(LP,key=lambda l:P[l][:,2].mean()); mc=P[lc].mean(0); u_,s_,vh=np.linalg.svd(P[lc]-mc); nn=vh[2]*np.sign(vh[2][2]); t=(P-mc)@nn; ra=P-mc-t[:,None]*nn; i=(t>-.05)&(np.linalg.norm(ra,axis=1)<.13)
 P[i]-=ra[i]*(.13*head.ss(t[i],-.05,.0))[:,None]      # ôm cổ áo
 sw.data.vertices.foreach_set("co",P.ravel()); sw.data.update(); print("sim bounds",P.min(0),P.max(0))
+# lưng quần nằm hẳn trong áo
+from mathutils.bvhtree import BVHTree
+tb=BVHTree.FromPolygons([V(p) for p in P],[tuple(p.vertices) for p in sw.data.polygons])
+for v in pants.data.vertices:
+    if v.co.z>.50:
+        q_,n_,_,d_=tb.find_nearest(v.co)
+        if d_<.06 and (v.co-q_).dot(n_)>-.007 and v.co.z>P[min(LP,key=lambda l:P[l][:,2].mean())][:,2].mean()-.004: v.co=q_-n_*.007
 # bo cổ / cổ tay / lai áo
 rib=mats.knit("BoLen",(.40,.33,.25,1),(.66,.58,.47,1),rib=True)
 def band(o,l,r,h,push,sc_=1.):

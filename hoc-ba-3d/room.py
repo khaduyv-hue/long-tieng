@@ -56,8 +56,8 @@ for s in (1,-1):
 plane("ThanhPho",[(-4.3,Y-5,-1.1),(4.3,Y-5,-1.1),(4.3,Y-5,4.3),(-4.3,Y-5,4.3)],tex("ThanhPho","thanhpho.png",3.2))
 # mưa
 rm=glow("Mua",(.55,.68,1),.35); vs=[];fs=[]
-for i in range(900): x,y,z=random.uniform(-3,3),Y-random.uniform(.3,3),random.uniform(0,3.2); l=random.uniform(.05,.14); w=.0011; k=len(vs); vs+=[(x-w,y,z),(x+w,y,z),(x+w+.012,y,z+l),(x-w+.012,y,z+l)]; fs.append((k,k+1,k+2,k+3))
-n_=len(vs); fs+=[tuple(j+n_ for j in q) for q in fs]; vs+=[(x,y,z+3.2) for x,y,z in vs]
+for i in range(3600): x,y,z=random.uniform(-3,3),Y-random.uniform(.3,3),random.uniform(0,12.8); l=random.uniform(.05,.14); w=.0011; k=len(vs); vs+=[(x-w,y,z),(x+w,y,z),(x+w+.012,y,z+l),(x-w+.012,y,z+l)]; fs.append((k,k+1,k+2,k+3))
+n_=len(vs); fs+=[tuple(j+n_ for j in q) for q in fs]; vs+=[(x,y,z+12.8) for x,y,z in vs]
 me=bpy.data.meshes.new("Mua"); me.from_pydata(vs,[],fs); o=bpy.data.objects.new("Mua",me); C.objects.link(o); me.materials.append(rm)
 # bàn
 D=.745; box("Ban",(0,-.64,D-.02),(2.0,.80,.04),walnut,.006)
@@ -158,6 +158,9 @@ E_=V(sc["eye"]); fill("DenVien",(-.9,.75,1.9),E_,34,(.50,.66,1),.5); fill("DenPh
 def cam(n,p,t,lens,f,foc):
     c=bpy.data.cameras.new(n); c.lens=lens; c.clip_start=.02; c.dof.use_dof=True; c.dof.aperture_fstop=f; c.dof.focus_distance=(V(foc)-V(p)).length; o=bpy.data.objects.new(n,c); sc.collection.objects.link(o); o.location=p; o.rotation_euler=(V(t)-V(p)).to_track_quat("-Z","Y").to_euler(); return o
 e=V(sc["eye"]); sc.camera=cam("Cam1_ChinhDien",(.80,-1.10,1.22),(-.05,-.22,.985),33,2.5,e); cam("Cam2_CanMat",(.47,-1.02,1.12),(-.03,-.26,1.135),62,2.8,e); cam("Cam3_SauLung",(.10,2.0,1.45),(0,-.7,1.17),27,5.6,(0,-.1,1.0)); cam("Cam4_Tay",(.42,-.70,1.17),(.02,-.44,.80),50,3.2,(.01,-.45,.77))
+cam("Cam5_NghiengNguoi",(-1.35,-.62,1.10),(.05,-.30,1.0),42,2.8,e); cam("Cam6_QuaVai",(.52,.50,1.62),(-.14,-.68,.86),34,3.2,(0,-.45,.78))
+cam("Cam7_CuaSoMua",(.70,-.10,1.24),(.90,-1.2,1.25),38,2.2,(.93,-1.12,1.05)); cam("Cam8_ToanPhong",(2.05,1.55,1.75),(-.15,-.65,.98),24,6.3,(0,-.2,1.0))
+cam("Cam9_TuTrenXuong",(-.02,-.60,2.25),(-.02,-.60,.75),35,4.,(0,-.45,.78)); bpy.data.objects["Cam9_TuTrenXuong"].rotation_euler=(0,0,math.pi); cam("Cam10_NgoaiCuaSo",(1.50,-2.0,1.50),(.30,-.40,1.07),46,3.5,e)
 r=sc.render; r.engine="CYCLES"; sc.cycles.samples=160; sc.cycles.use_denoising=True; sc.cycles.adaptive_threshold=.02; sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=16; sc.cycles.caustics_reflective=sc.cycles.caustics_refractive=False; sc.cycles.sample_clamp_indirect=4; r.resolution_x,r.resolution_y=1920,1080; r.fps=24; sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"
 for i in bpy.data.images:
     if i.filepath and not i.packed_file: i.pack()
