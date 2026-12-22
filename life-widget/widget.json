@@ -1,0 +1,26 @@
+{
+ "skill": "e448275f.3044faad",
+ "harness": "1.1",
+ "name": "Nhân vật cuộc sống",
+ "prompt": "Widget nhân vật hiện đại thông minh, nét mực run tay, theo dõi 4 khía cạnh cuộc sống: Não (học), Tim (tình yêu), Tay (công việc), Miệng cười (niềm vui, làm gì cho bản thân); mỗi ngày tích từng mục, chỉ số lên xuống theo 7 ngày gần nhất",
+ "look": {
+  "level": 3,
+  "style": "Chân dung mực",
+  "idea": "Bốn chỉ số cuộc sống trên một nhân vật, chỗ nào yếu",
+  "hero": "Chân dung với 4 huy hiệu",
+  "palette": "giấy ngà, mực đen, vàng, dấu son đỏ",
+  "type": "default",
+  "archetype": "picture"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

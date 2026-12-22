@@ -1,0 +1,31 @@
+{
+ "skill": "070e2f67.d51f824a",
+ "harness": "1.1",
+ "name": "Đếm giờ 5 tiếng",
+ "prompt": "Máy đếm giờ chạy liên tục, tạm dừng và chạy tiếp, tổng giờ làm hôm nay đếm tăng thật, đầy khi đủ 5 tiếng, cột giờ 7 ngày, làm lại",
+ "look": {
+  "level": 3,
+  "style": "Vòng đỏ đầy dần",
+  "idea": "Hôm nay đã làm được bao nhiêu trên 5 tiếng",
+  "hero": "Vòng đếm ngược và tổng giờ hôm nay",
+  "archetype": "number",
+  "palette": "nền giấy kem, chữ mực đen, đỏ son",
+  "type": "default"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": "second"
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}
