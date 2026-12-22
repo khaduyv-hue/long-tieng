@@ -72,7 +72,11 @@ const gcell = (ctx, i, d, cw, h, size, fs, plain, inv, pending) => {
   const H = HABITS[i];
   if (d > lastOf(ctx, i)) return ZStack({ width: cw, height: h }, Circle({ fill: { color: ink, opacity: 0.1 }, width: size / 2, height: size / 2 }));
   const s = cellState(ctx, i, d), word = s === 1 ? (H.okWord ?? "Xong") : s === 2 ? (H.missWord ?? "Bỏ lỡ") : "Chưa", wait = pending && s === 0 && !H.optional;
+  // 2 ngày liền bỏ lỡ cùng một việc: nối hai vòng son bằng một gạch ngang đỏ (chuỗi ngày không đạt)
+  const gap = (cw - size) / 2 + 1.5, prevMiss = s === 2 && d > colsOf(ctx)[0] && cellState(ctx, i, d - 1) === 2, nextMiss = s === 2 && d < lastOf(ctx) && cellState(ctx, i, d + 1) === 2;
+  const bar = Rectangle({ fill: RED, width: gap, height: 3 }), link = (side, on) => (on ? HStack({ width: cw, height: h, spacing: 0, align: "center" }, ...(side === "leading" ? [bar, Spacer()] : [Spacer(), bar])) : null);
   const body = ZStack({ width: cw, height: h, label: H.name + ", " + wdName(d) + ", " + word },
+    link("leading", prevMiss), link("trailing", nextMiss),
     s === 2 ? (inv ? Circle({ fill: PAPER, width: size, height: size }) : Circle({ stroke: RED, lineWidth: 3, width: size, height: size })) : Circle({ fill: s === 1 ? (inv ? PAPER : ink) : FAINT, width: size, height: size }),
     wait ? Circle({ stroke: RED, lineWidth: 2, dash: [4, 3.5], width: size - 2, height: size - 2 }) : null,
     s && fs ? Icon(s === 1 ? "check" : "x", { font: fs, weight: "bold", color: s === 1 ? (inv ? ink : PAPER) : RED, effect: { value: s } }) : null);
@@ -181,6 +185,8 @@ widget = {
     inline: ctx => Text("Thói quen " + doneToday(ctx) + "/" + N, { lineLimit: 1 }),
   },
 };
+ 
+ 
  
  
  
