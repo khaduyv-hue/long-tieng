@@ -25,17 +25,31 @@ const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: IN
 
 const todayOf = ctx => dayOf(ctx.now, ctx.timeZone);
 const logOf = (ctx, i) => (ctx.state.log ?? [[], [], [], []])[i] ?? [];
-const barsOf = (ctx, i) => { const td = todayOf(ctx); return Math.min(5, logOf(ctx, i).filter(d => d <= td && d > td - 7).length); };
-const doneOf = (ctx, i) => logOf(ctx, i).includes(todayOf(ctx));
+// Tim (đang luyện) tích được nhiều lần mỗi ngày, tối đa TIM_CAP; cứ TIM_PER_BAR lần trong 7 ngày là 1 vạch. Các mục khác: mỗi ngày 1 lần.
+const TIM = 1, TIM_CAP = 5, TIM_PER_BAR = 2;
+const timOf = ctx => ctx.state.tim ?? Object.fromEntries(logOf(ctx, TIM).map(d => [d, 1]));
+const cntOf = (ctx, i) => (i === TIM ? timOf(ctx)[todayOf(ctx)] ?? 0 : logOf(ctx, i).includes(todayOf(ctx)) ? 1 : 0);
+const barsOf = (ctx, i) => {
+  const td = todayOf(ctx);
+  if (i === TIM) return Math.min(5, Math.floor(Object.entries(timOf(ctx)).filter(([d]) => +d <= td && +d > td - 7).reduce((n, [, c]) => n + c, 0) / TIM_PER_BAR));
+  return Math.min(5, logOf(ctx, i).filter(d => d <= td && d > td - 7).length);
+};
+const doneOf = (ctx, i) => cntOf(ctx, i) > 0;
+const setTim = (ctx, c) => {   // ghi số lần Tim hôm nay, giữ log[TIM] (các ngày có tích) cho đồng bộ
+  const td = todayOf(ctx), tim = (ctx.state.tim = { ...timOf(ctx) }), log = (ctx.state.log ??= [[], [], [], []]);
+  if (c > 0) tim[td] = c; else delete tim[td];
+  for (const k of Object.keys(tim)) if (+k < td - 14) delete tim[k];
+  log[TIM] = Object.keys(tim).map(Number).sort((a, b) => a - b);
+};
 const xpOf = ctx => ctx.state.xp ?? (ctx.state.log ?? []).reduce((n, l) => n + l.length, 0);
 const info = ctx => {
   const b = AREAS.map((_, i) => barsOf(ctx, i)), sum = b.reduce((x, y) => x + y, 0), lo = Math.min(...b), hi = Math.max(...b);
   const weak = lo <= 2 && lo < hi ? b.indexOf(lo) : -1;   // chỉ báo đỏ khi một chỉ số tụt hẳn so với các chỉ số khác
-  const done = AREAS.map((_, i) => doneOf(ctx, i));
+  const done = AREAS.map((_, i) => doneOf(ctx, i)), cnt = AREAS.map((_, i) => cntOf(ctx, i));
   const next = done.indexOf(false) < 0 ? -1 : weak >= 0 && !done[weak] ? weak : done.indexOf(false);
   const pose = done[ctx.state.last ?? -1] ? ctx.state.last : -1;   // dáng theo mục vừa tích: Não chạm thái dương, Tim đặt tay lên ngực, Tay giơ ngón cái, Child giơ chữ V
   const xp = xpOf(ctx), level = 1 + Math.floor(xp / LV_STEP), tier = TIERS.filter(v => level >= v).length - 1;
-  return { pose, xp, level, tier, b, sum, weak, done, next, left: done.filter(x => !x).length };
+  return { pose, xp, level, tier, cnt, b, sum, weak, done, next, left: done.filter(x => !x).length };
 };
 const colorOf = (I, i) => (I.weak === i ? SEAL : I.b[i] >= 1 ? GOLD : MUTE);
 const status = I => (I.weak >= 0 ? AREAS[I.weak].n + " yếu" : I.sum === 0 ? "Bắt đầu" : I.left === 0 ? "Đủ hôm nay" : "Còn " + I.left + " mục");
@@ -64,7 +78,7 @@ const nameTag_unused = (I, i, align = "leading") => VStack({ align, spacing: 3 }
 const pill = (I, i, { bare, ...o } = {}) => {
   const d = I.done[i], hot = I.weak === i, fg = d ? PAPER : hot ? SEAL : INK;
   return Button({ action: "tick", args: { i } }, HStack({ spacing: 6, align: "center", clip: "capsule", height: 34, maxWidth: "infinity", padding: { horizontal: 12 }, frameAlign: "center", background: d ? INK : undefined, border: d ? undefined : { color: hot ? SEAL : { color: INK, opacity: 0.3 }, width: 1.4 }, ...o },
-    bare ? null : Icon(d ? "check" : "plus", { font: 17, weight: "bold", color: fg, label: d ? "Đã tích" : "Chưa tích", effect: { value: d ? 1 : 0 } }), t(AREAS[i].n, 15, "bold", { color: fg, label: (d ? "Đã tích " : "Chưa tích ") + AREAS[i].n })));
+    bare ? null : Icon(d ? "check" : "plus", { font: 17, weight: "bold", color: fg, label: d ? "Đã tích" : "Chưa tích", effect: { value: d ? 1 : 0 } }), t(AREAS[i].n + (i === TIM && I.cnt[i] > 0 ? " " + I.cnt[i] : ""), 15, "bold", { color: fg, label: (d ? "Đã tích " : "Chưa tích ") + AREAS[i].n + (i === TIM && I.cnt[i] > 0 ? ", " + I.cnt[i] + " lần" : "") })));
 };
 const header = (I, size = 17) => HStack({ align: "center", padding: { horizontal: 3 } },
   t("Cấp " + I.level, size, "bold", { color: SEAL, contentTransition: "numericText" }), Spacer(), t(status(I), 13, "semibold", { color: I.weak >= 0 ? SEAL : GRAY }));
@@ -92,9 +106,10 @@ const large = (ctx, I) => VStack({ ...root, spacing: 8 }, header(I, 20),
   HStack({ spacing: 12, align: "center" }, portrait(I, 170),
     VStack({ spacing: 12, maxWidth: "infinity" }, [0, 1, 2, 3].map(i => statRow(ctx, I, i)))),
   HStack({ spacing: 8 }, [0, 1, 2, 3].map(i => pill(I, i, { bare: true, padding: { horizontal: 4 } }))));
-const rows = (ctx, I) => VStack({ spacing: 8, maxWidth: "infinity" }, AREAS.map((a, i) => HStack({ spacing: 10, align: "center" },
-  VStack({ width: 100 }, pill(I, i)),
-  VStack({ align: "leading", spacing: 3, maxWidth: "infinity", frameAlign: "leading" }, t(a.q, 15, "semibold"), meter(I.b[i], I.weak === i ? SEAL : INK, 100), hist(ctx, i, 84)))));
+const rows = (ctx, I) => VStack({ spacing: 8, maxWidth: "infinity" }, AREAS.map((a, i) => HStack({ spacing: 8, align: "center" },
+  VStack({ width: 92 }, pill(I, i, { bare: true })),
+  VStack({ align: "leading", spacing: 3, maxWidth: "infinity", frameAlign: "leading" }, t(a.q, 15, "semibold"), meter(I.b[i], I.weak === i ? SEAL : INK, 100), hist(ctx, i, 84)),
+  i === TIM ? Button({ action: "untick" }, ZStack({ width: 32, height: 32, clip: "circle", border: { color: { color: INK, opacity: 0.3 }, width: 1.4 }, hidden: I.cnt[TIM] === 0 }, Icon("minus", { font: 17, weight: "bold", label: "Bớt 1 lần Tim" }))) : null)));
 const extraLarge = (ctx, I) => VStack({ ...root, spacing: 8 }, header(I, 20),
   HStack({ spacing: 0, align: "center" }, VStack({ maxWidth: "infinity" }, portrait(I, 215))),
   rows(ctx, I));
@@ -106,11 +121,19 @@ widget = {
   layout: 2,
   initialState: { log: [[], [], [], []], last: null }, refreshMinutes: 720,
   timeline(ctx) { return midnights(ctx.now); },
-  leftOut: {},
+  leftOut: { small: ["untick"], medium: ["untick"], large: ["untick"] },
   actions: {
-    tick(ctx, a) { const i = a?.i ?? 0, td = todayOf(ctx), log = (ctx.state.log ??= [[], [], [], []]), arr = (log[i] ??= []);
+    tick(ctx, a) { const i = a?.i ?? 0, td = todayOf(ctx);
+      if (i === TIM) {   // Tim: mỗi lần bấm +1 đến TIM_CAP, bấm thêm thì quay về 0 (để sửa nhầm)
+        const c = cntOf(ctx, TIM);
+        if (c >= TIM_CAP) { setTim(ctx, 0); ctx.state.last = null; ctx.state.xp = Math.max(0, xpOf(ctx) - c); } else { setTim(ctx, c + 1); ctx.state.last = TIM; ctx.state.xp = xpOf(ctx) + 1; }
+        return; }
+      const log = (ctx.state.log ??= [[], [], [], []]), arr = (log[i] ??= []);
       const on = !arr.includes(td); log[i] = on ? [...arr.filter(d => d > td - 14), td] : arr.filter(d => d !== td); ctx.state.last = on ? i : null; ctx.state.xp = Math.max(0, xpOf(ctx) + (on ? 1 : -1)); },
-    undo(ctx) { const td = todayOf(ctx), log = (ctx.state.log ??= [[], [], [], []]); for (let i = 3; i >= 0; i--) if ((log[i] ?? []).includes(td)) { log[i] = log[i].filter(d => d !== td); ctx.state.last = null; ctx.state.xp = Math.max(0, xpOf(ctx) - 1); return; } },
+    untick(ctx) { const c = cntOf(ctx, TIM); if (c > 0) { setTim(ctx, c - 1); ctx.state.last = c > 1 ? TIM : null; ctx.state.xp = Math.max(0, xpOf(ctx) - 1); } },
+    undo(ctx) { const td = todayOf(ctx), log = (ctx.state.log ??= [[], [], [], []]);
+      for (let i = 3; i >= 0; i--) { if (i === TIM && cntOf(ctx, TIM) > 0) { widget.actions.untick(ctx); return; }
+        if (i !== TIM && (log[i] ?? []).includes(td)) { log[i] = log[i].filter(d => d !== td); ctx.state.last = null; ctx.state.xp = Math.max(0, xpOf(ctx) - 1); return; } } },
   },
   render(ctx) {
     const I = info(ctx), f = ctx.family;
@@ -128,6 +151,13 @@ widget = {
     inline: ctx => { const I = info(ctx); return Text("Cấp " + I.level + " · " + status(I), { lineLimit: 1 }); },
   },
 };
+ 
+ 
+ 
+ 
+ 
+ 
+ 
  
  
  
