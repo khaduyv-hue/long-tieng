@@ -1,8 +1,8 @@
 {
- "skill": "00a7b874.fc381642",
+ "skill": "00a7b874.ae7401af",
  "harness": "1.1",
  "name": "Nhân vật cuộc sống",
- "prompt": "Widget nhân vật hiện đại thông minh, nét mực run tay, theo dõi 4 khía cạnh cuộc sống: Não (học), Tim (tình yêu), Tay (công việc), Miệng cười (niềm vui, làm gì cho bản thân); mỗi ngày tích từng mục, chỉ số lên xuống theo 7 ngày gần nhất",
+ "prompt": "Widget nhân vật hiện đại thông minh, nét mực run tay, theo dõi 4 khía cạnh cuộc sống: Não (học), Tim (tình yêu), Tay (công việc), Miệng cười (niềm vui, làm gì cho bản thân); mỗi ngày tích từng mục, Tim và Tay tích được nhiều lần một ngày khi làm giỏi hoặc làm thêm giờ, chỉ số lên xuống theo 7 ngày gần nhất",
  "look": {
   "level": 3,
   "style": "Chân dung mực",
