@@ -30,17 +30,33 @@ const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d 
 const streak = (markOf, today) => { if (markOf(today) === false) return 0; let n = 0; for (let day = markOf(today) ? today : today - 1; markOf(day) && n < 3660; day--) n++; return n; };
 const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
 // Giấy + mực + dấu son
-const PAPER = "#F4F2EC", INK = "#17181C";   // luôn giữ giao diện sáng, kể cả khi iPhone bật chế độ tối
-const SEAL = "#B8332A", RED = "#B8332A";   // SEAL: ô hôm nay (chữ trắng); RED: bỏ lỡ
+const PAPER = "#F8F7F4", INK = "#141416";   // luôn giữ giao diện sáng, kể cả khi iPhone bật chế độ tối
+const SEAL = "#B3261E", RED = "#B3261E";   // SEAL: ô hôm nay (chữ trắng); RED: bỏ lỡ
 const ink = INK, accent = SEAL, gray = "#6B6A66";
 const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: ink, lineLimit: 1, ...o });
-const second = (s, font = 15, o = {}) => t(s, font, "regular", { color: gray, ...o });
-const hero = (label, value, font = 34, o = {}) => VStack({ align: "leading", spacing: 2 }, t(label, 15, "regular", { color: gray }), t(value, font, "bold", { contentTransition: "numericText", accentable: true, ...o }));
 const pill = (label, color, o) => HStack({ clip: "capsule", ...o }, t(label, 15, "semibold", { color }));
 const main = (label, action, o = {}) => Button({ action, args: action === "toggle" ? { reset: true } : undefined }, pill(label, PAPER, { height: 40, padding: { horizontal: 16 }, background: ink, ...o }));
-const quiet = (label, action, o = {}) => Button({ action, args: o.args }, pill(label, ink, { height: 32, padding: { horizontal: 12 }, border: { color: { color: ink, opacity: 0.2 }, width: 1 }, ...o }));
 const root = { containerBackground: { linear: [PAPER, PAPER] }, tint: accent, color: INK, lineGap: 3, padding: 4, ...FULL };
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" }, FAINT = { color: ink, opacity: 0.12 };
+
+// ---- Bộ nét cọ dùng chung: mọi hình vẽ là đa giác tính từ điểm, đơn vị pt trong khung w x h
+const rng = s => { let a = (s * 2654435761) >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
+const u01 = v => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+const poly = (p, w, h) => [...p.map(([x, y], i) => [i ? "L" : "M", u01(x / w), u01(y / h)]), ["Z"]];
+const resample = (p, n) => { const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); let j = 0;
+  return Array.from({ length: n }, (_, i) => { const s = L[L.length - 1] * i / (n - 1); while (j < L.length - 2 && L[j + 1] < s) j++; const q = (s - L[j]) / (L[j + 1] - L[j] || 1); return [p[j][0] + (p[j + 1][0] - p[j][0]) * q, p[j][1] + (p[j + 1][1] - p[j][1]) * q]; }); };
+const soft = p => { for (let k = 0; k < 2; k++) p = [p[0], ...p.slice(1).flatMap((q, i) => [0.25, 0.75].map(f => [p[i][0] + (q[0] - p[i][0]) * f, p[i][1] + (q[1] - p[i][1]) * f])), p[p.length - 1]]; return p; };   // bo tròn góc
+// nét cọ: a, b = bề rộng ở đầu và đuôi (so với chỗ đậm nhất tại peak), rough = độ xơ mép
+const brush = (pts, W, { seed = 1, a = 0.7, b = 0.3, rough = 0.06, n = 12, peak = 0.35 } = {}) => { const r = rng(seed), p = resample(pts, n), A = [], B = [];
+  p.forEach(([x, y], i) => { const t = i / (n - 1), [x0, y0] = p[Math.max(0, i - 1)], [x1, y1] = p[Math.min(n - 1, i + 1)], L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
+    const k = (t < peak ? a + (1 - a) * Math.sin(t / peak * Math.PI / 2) : b + (1 - b) * Math.cos((t - peak) / (1 - peak) * Math.PI / 2)) * (i === 0 || i === n - 1 ? 0.45 : 1) * W / 2, h1 = k * (1 + rough * (2 * r() - 1)), h2 = k * (1 + rough * (2 * r() - 1));
+    A.push([x + nx * h1, y + ny * h1]); B.push([x - nx * h2, y - ny * h2]); }); return [...A, ...B.reverse()]; };
+const blob = (cx, cy, R, seed, n = 30) => { const r = rng(seed), hs = [2, 3, 4, 5, 6].map(k => [k, (0.006 + 0.026 * r()) / k ** 0.35, r() * 6.3]); return Array.from({ length: n }, (_, i) => { const a = i * 2 * Math.PI / n, q = R * (1 + hs.reduce((s, [k, m, f]) => s + m * Math.sin(k * a + f), 0)); return [cx + q * Math.cos(a), cy + q * Math.sin(a)]; }); };
+const Ink = (polys, w, h, fill, o = {}) => { const parts = [[]];   // một Path tối đa 200 bước: dài hơn thì chia ra nhiều Path chồng nhau
+  for (const p of polys) { const q = poly(p, w, h); if (parts[parts.length - 1].length + q.length > 195) parts.push([]); parts[parts.length - 1].push(...q); }
+  return parts.length === 1 ? Path({ d: parts[0], fill, width: w, height: h, ...o }) : ZStack({ width: w, height: h, ...o }, ...parts.map(d => Path({ d, fill, width: w, height: h }))); };
+const tickP = (s, c, seed = 1, o = {}) => { const k = s / 14; return Ink([brush([[1.6, 7.6], [5.3, 11.4], [12.6, 2.4]].map(p => p.map(v => v * k)), 2.7 * k, { seed, a: 0.8, b: 0.4, peak: 0.4, n: 14, rough: 0.05 })], s, s, c, o); };
+const crossP = (s, c, seed = 1, o = {}) => { const k = s / 16, S = p => p.map(q => q.map(v => v * k)); return Ink([brush(S([[1.8, 1.8], [8, 7.4], [14.2, 13.8]]), 3.3 * k, { seed, a: 0.9, b: 0.6, n: 9 }), brush(S([[14.2, 2], [8.4, 8], [1.8, 14.4]]), 3.1 * k, { seed: seed + 9, a: 0.9, b: 0.5, n: 9 })], s, s, c, o); };
 
 // state: log4[ngày chấm] = bitmask việc đã xong; miss4[ngày chấm] = bitmask việc bỏ lỡ / đã làm
 const todayOf = ctx => dayOf(ctx.now, ctx.timeZone);
@@ -68,89 +84,88 @@ const cellState = (ctx, i, d) => { const k = keyOf(i, d); return (rawMask(ctx, k
 const wdName = d => DAYS[d - monday(d)];
 // các cột của bảng: T2 đến CN; sáng thứ Hai thêm cột CN của tuần trước ở bên trái để còn tích bù cho hôm qua
 const colsOf = ctx => { const td = todayOf(ctx), mo = monday(td); return td === mo ? [td - 1, ...daysFrom(mo, 7)] : daysFrom(mo, 7); };
-const gcell = (ctx, i, d, cw, h, size, fs, plain, inv, pending) => {
-  const H = HABITS[i];
-  if (d > lastOf(ctx, i)) return ZStack({ width: cw, height: h }, Circle({ fill: { color: ink, opacity: 0.1 }, width: size / 2, height: size / 2 }));
-  const s = cellState(ctx, i, d), word = s === 1 ? (H.okWord ?? "Xong") : s === 2 ? (H.missWord ?? "Bỏ lỡ") : "Chưa", wait = pending && s === 0 && !H.optional;
-  // 2 ngày liền bỏ lỡ cùng một việc: nối hai vòng son bằng một gạch ngang đỏ (chuỗi ngày không đạt)
-  const gap = (cw - size) / 2 + 1.5, prevMiss = s === 2 && d > colsOf(ctx)[0] && cellState(ctx, i, d - 1) === 2, nextMiss = s === 2 && d < lastOf(ctx) && cellState(ctx, i, d + 1) === 2;
-  const bar = Rectangle({ fill: RED, width: gap, height: 3 }), link = (side, on) => (on ? HStack({ width: cw, height: h, spacing: 0, align: "center" }, ...(side === "leading" ? [bar, Spacer()] : [Spacer(), bar])) : null);
-  const body = ZStack({ width: cw, height: h, label: H.name + ", " + wdName(d) + ", " + word },
-    link("leading", prevMiss), link("trailing", nextMiss),
-    s === 2 ? (inv ? Circle({ fill: PAPER, width: size, height: size }) : Circle({ stroke: RED, lineWidth: 3, width: size, height: size })) : Circle({ fill: s === 1 ? (inv ? PAPER : ink) : FAINT, width: size, height: size }),
-    wait ? Circle({ stroke: RED, lineWidth: 2, dash: [4, 3.5], width: size - 2, height: size - 2 }) : null,
-    s && fs ? Icon(s === 1 ? "check" : "x", { font: fs, weight: "bold", color: s === 1 ? (inv ? ink : PAPER) : RED, effect: { value: s } }) : null);
-  return plain ? body : Button({ action: "toggle", args: { i, k: keyOf(i, d) } }, body);
+const pop = v => ({ transition: "scale", animation: { curve: "bouncy", duration: 0.45, value: v } });
+const gcell = (ctx, i, d, cw, h, size, inv) => {
+  const H = HABITS[i], td = todayOf(ctx), box = o => ({ width: cw, height: h, ...o });
+  if (d > td) return ZStack(box(), Circle({ fill: { color: ink, opacity: 0.2 }, width: 4, height: 4 }));
+  const s = cellState(ctx, i, d), word = s === 1 ? (H.okWord ?? "Xong") : s === 2 ? (H.missWord ?? "Bỏ lỡ") : "Chưa", seed = i * 7 + (d % 7) + 1, open = d === td || (d === td - 1 && !H.optional);
+  const face = s === 1 ? (inv ? tickP(size * 0.56, PAPER, seed) : ZStack({ width: size, height: size }, Ink([blob(size / 2, size / 2, size / 2 - 0.8, seed)], size, size, ink), tickP(size * 0.54, PAPER, seed)))
+    : s === 2 ? crossP(size * 0.6, inv ? PAPER : RED, seed)
+    : open ? Circle({ stroke: { color: ink, opacity: H.optional ? 0.35 : d === td ? 0.9 : 0.4 }, lineWidth: 1.4, width: size - 3, height: size - 3 })
+    : Circle({ fill: { color: ink, opacity: 0.28 }, width: 6, height: 6 });
+  return Button({ action: "toggle", args: { i, k: keyOf(i, d) } }, ZStack(box({ label: H.name + ", " + wdName(d) + ", " + word }), ZStack({ width: size, height: size, id: "c" + s, ...pop(s) }, face)));
 };
 
 const widths = (cols, W, nameW) => cols.length === 8 ? [34, 34, ...Array(6).fill((W - nameW - 68) / 6)] : Array(7).fill((W - nameW) / 7);
-const gridHead = (ctx, left, W, nameW, h, cols, fullIdx = []) => { const td = todayOf(ctx), cws = widths(cols, W, nameW);
-  return HStack({ spacing: 0, height: h, width: W }, ZStack({ width: nameW, height: h, align: "leading" }, left),
-    cols.map((d, idx) => { const now = d === td, yest = d < td && d >= monday(td) - 1 && cols.length === 8 && idx === 0, c = now ? "#FFFFFF" : fullIdx.includes(idx) ? PAPER : yest ? SEAL : gray;
-      return ZStack({ width: cws[idx], height: h }, now ? Capsule({ fill: accent, width: Math.min(cws[idx] - 4, 28), height: h }) : null,
-        t(wdName(d), 13, now || yest ? "bold" : "regular", { color: c })); })); };
+const stampBox = (w, h) => { const r = rng(5), j = () => (r() - 0.5) * 1.1; return Ink([[[1, 1], [w / 3, 0.6], [w * 0.7, 1], [w - 1, 0.8], [w - 0.8, h / 2], [w - 1, h - 1], [w * 0.6, h - 0.7], [w * 0.3, h - 1], [1, h - 0.8], [0.8, h / 2]].map(([x, y]) => [x + j(), y + j()])], w, h, accent); };
+const gridHead = (ctx, left, W, nameW, h, cols) => { const td = todayOf(ctx), cws = widths(cols, W, nameW);
+  return HStack({ spacing: 0, height: h, width: W }, HStack({ width: nameW, height: h }, HStack({ ...LEFT, padding: { leading: nameW < 72 ? 4 : 0 } }, left)),
+    cols.map((d, idx) => ZStack({ width: cws[idx], height: h }, d === td ? stampBox(26, Math.min(h, 22)) : null,
+      t(wdName(d), 13, d === td ? "bold" : d < td ? "semibold" : "regular", { color: d === td ? "#FFFFFF" : d < td ? ink : gray })))); };
 
 // ngày nào làm đủ N việc bắt buộc thì cả cột ngày đó thành một thanh mực đen liền, ô và dấu tích đảo sang màu giấy
 const fullDay = (ctx, d, v = 1) => { for (let i = 0; i < N; i++) if (cellState(ctx, i, d) !== v) return false; return true; };   // v = 1: đủ cả N việc; v = 2: bỏ lỡ cả N việc
-const bar = (x, hw, rx, ry) => [["M", x - hw, ry], ["Q", x - hw, 0, x, 0], ["Q", x + hw, 0, x + hw, ry], ["L", x + hw, 1 - ry], ["Q", x + hw, 1, x, 1], ["Q", x - hw, 1, x - hw, 1 - ry], ["Z"]];
-const grid = (ctx, W, rowH, size0, fs, headH, left, only, nameW = 70) => { const td = todayOf(ctx), cols = colsOf(ctx), cws = widths(cols, W, nameW), size = Math.min(size0, 28), xs = cws.map((w, k) => nameW + cws.slice(0, k).reduce((a, b) => a + b, 0)), rows = only ? only.length : HABITS.length, H = headH + rows * rowH, back = cols.length === 8;
-  const kindOf = d => d > td ? 0 : fullDay(ctx, d) ? 1 : fullDay(ctx, d, 2) ? 2 : 0, kinds = cols.map(kindOf), fullIdx = kinds.map((k, idx) => k ? idx : -1).filter(idx => idx >= 0);
-  const bars = fullIdx.map(idx => { const hw = (size / 2 + 5) / W; return Path({ d: bar((xs[idx] + cws[idx] / 2) / W, hw, hw, hw * W / H), fill: kinds[idx] === 2 ? SEAL : ink, width: W, height: H, label: (kinds[idx] === 2 ? "Bỏ lỡ cả ngày " : "Đủ thói quen ngày ") + wdName(cols[idx]) }); });
-  const sep = back ? [Path({ d: [["M", xs[1] / W, (headH + 2) / H], ["L", xs[1] / W, 1]], stroke: { color: ink, opacity: 0.35 }, lineWidth: 1.5, dash: [3, 4], lineCap: "round", width: W, height: H })] : [];
-  const body = VStack({ spacing: 0, width: W },
-    gridHead(ctx, left, W, nameW, headH, cols, fullIdx),
-    HABITS.map((H, i) => only && !only.includes(i) ? null : HStack({ spacing: 0, height: rowH, width: W },
-      HStack({ width: nameW, height: rowH }, t(H.short, 13, "semibold", { color: H.optional ? gray : ink })),
-      cols.map((d, idx) => gcell(ctx, i, d, cws[idx], rowH, d > td ? size0 : size, fs, false, kinds[idx], back && idx === 0)))));
-  return bars.length || sep.length ? ZStack({ width: W, height: H, align: "topLeading" }, ...bars, body, ...sep) : body; };
+// lưới: cột hôm nay có nền mờ, cột đủ N việc là một vệt cọ đen, chuỗi 2+ ngày bỏ lỡ có nét đỏ gạch xuyên các dấu X
+const grid = (ctx, W, rowH, size0, headH, left, only, nameW = 72) => { const td = todayOf(ctx), cols = colsOf(ctx), cws = widths(cols, W, nameW), size = Math.min(size0, 28), idxs = only ?? HABITS.map((_, i) => i), H = headH + idxs.length * rowH, back = cols.length === 8;
+  const cx = k => nameW + cws.slice(0, k).reduce((a, b) => a + b, 0) + cws[k] / 2, cy = r => headH + rowH * (r + 0.5), kinds = cols.map(d => d > td ? 0 : fullDay(ctx, d) ? 1 : fullDay(ctx, d, 2) ? 2 : 0), y0 = cy(0) - size / 2 - 2, y1 = cy(N - 1) + size / 2 + 2;
+  const under = [], now = cols.indexOf(td);
+  if (!kinds[now]) under.push(RoundedRectangle({ radius: 10, fill: { color: ink, opacity: 0.05 }, width: cws[now] - 2, height: idxs.length * rowH, offset: { x: cx(now) - W / 2, y: headH / 2 } }));
+  kinds.forEach((k, c) => k && under.push(Ink([brush([[cx(c) - 0.6, y0], [cx(c) + 0.6, (y0 + y1) / 2], [cx(c), y1]], size + 3, { seed: c + 20, a: 0.88, b: 0.82, rough: 0.05, n: 40, peak: 0.25 })], W, H, k === 2 ? SEAL : ink, { label: (k === 2 ? "Bỏ lỡ cả ngày " : "Đủ thói quen ngày ") + wdName(cols[c]), transition: "opacity" })));
+  const runs = [];
+  idxs.forEach((i, r) => { for (let c = 0; c < cols.length; c++) { let e = c; while (e < cols.length && cols[e] <= td && cellState(ctx, i, cols[e]) === 2) e++; if (e - c >= 2) { const a = cx(c) - 13, b = Math.min(W, cx(e - 1) + 13); runs.push(brush([[a, cy(r) + 1], [(a + b) / 2, cy(r) - 0.8], [b, cy(r) + 0.6]], 4.2, { seed: i * 9 + c + 1, a: 0.5, b: 0.3, rough: 0.12, n: 16 })); } c = Math.max(c, e - 1); } });
+  if (runs.length) under.push(Ink(runs, W, H, RED, { label: "Bỏ lỡ nhiều ngày liền", transition: "opacity" }));
+  if (back) under.push(Path({ d: [["M", (nameW + cws[0]) / W, (headH + 2) / H], ["L", (nameW + cws[0]) / W, 1]], stroke: { color: ink, opacity: 0.35 }, lineWidth: 1.5, dash: [3, 4], lineCap: "round", width: W, height: H }));
+  return ZStack({ width: W, height: H }, ...under, VStack({ spacing: 0, width: W }, gridHead(ctx, left, W, nameW, headH, cols),
+    idxs.map(i => HStack({ spacing: 0, height: rowH, width: W }, t(HABITS[i].short, nameW < 72 ? 13 : 15, "semibold", { color: HABITS[i].optional ? gray : ink, width: nameW, frameAlign: "leading", padding: { leading: nameW < 72 ? 4 : 0 } }),
+      cols.map((d, c) => gcell(ctx, i, d, cws[c], rowH, size, kinds[c] && i < N)))))); };
 
 const history = (ctx, columns, w, h) => { const td = todayOf(ctx);
   return Dots({ data: daysFrom(td - SPAN + 1, SPAN).map(d => { const c = bits(maskOf(ctx, d)); return c ? 0.35 + 0.65 * c / N : 0; }), columns, gap: 0.3, color: ink, today: SPAN - 1, width: w, height: h }); };
 
 // lời nhắc theo tiến độ hôm nay
-const nudge = (n, all) => all ? ["Xong hôm nay.", "Mai leo tiếp."] : n === 0 ? ["Bước đầu tiên.", "Khó nhất là bắt đầu."] : ["Còn " + (N - n) + " bước nữa.", "Đừng nhìn xuống."];
-// dốc mực + samurai leo lên theo số việc xong hôm nay, dấu son ở đỉnh là đích
-const S = a => a.map(c => [c[0], ...c.slice(1).map(v => v / 100)]);
-const SAMURAI = S([["M", 28, 24], ["L", 50, 2], ["L", 72, 24], ["Z"], ["M", 40, 24], ["L", 60, 24], ["L", 60, 36], ["L", 40, 36], ["Z"],
-  ["M", 34, 36], ["L", 66, 36], ["L", 80, 76], ["L", 20, 76], ["Z"], ["M", 26, 76], ["L", 46, 76], ["L", 46, 100], ["L", 36, 100], ["Z"],
-  ["M", 54, 76], ["L", 74, 76], ["L", 84, 98], ["L", 74, 100], ["Z"], ["M", 58, 50], ["L", 100, 34], ["L", 100, 40], ["L", 58, 58], ["Z"]]);
-const climber = (n, w, h, pad = 0) => { const sw = 22, sh = 26, x = 4 + (0.0 + 0.8 * Math.min(n, N) / N) * (w - sw - 8), fc = (x + sw / 2) / w;
-  return ZStack({ width: w, height: h + pad, align: "bottomLeading", label: "Tiến độ hôm nay " + n + " trên " + N },
-    Path({ d: [["M", 0, 1], ["L", 1, 0], ["L", 1, 1], ["Z"]], fill: ink, width: w, height: h }),
-    Path({ d: SAMURAI, fill: ink, width: sw, height: sh, offset: { x, y: -h * fc + 3 }, animation: { curve: "spring", value: n } }),
-    Circle({ fill: accent, width: 10, height: 10, offset: { x: w - 14, y: -h - 4 } })); };
+const nudge = n => (n >= N ? "Tới đỉnh rồi" : n === 0 ? "Bước đầu tiên" : "Còn " + (N - n) + " bước nữa");
+// số viết bằng cọ
+const DG = { 0: [[[10, 2], [4, 6], [2, 16], [4, 26], [10, 29], [16, 25], [18, 15], [15, 5], [9, 2]]], 1: [[[4, 8], [11, 1.5], [11, 15], [10.5, 30]]], 2: [[[2, 8], [5, 2.5], [11, 1.5], [16, 5], [16, 11], [10, 19], [2, 28], [10, 27.4], [19, 28]]], 3: [[[3, 5], [9, 1.5], [15, 4], [14, 9.5], [8, 13.5], [15, 16], [16.5, 22], [12, 27.5], [6, 28.5], [1.5, 25]]], 4: [[[12, 1], [7, 10], [1.5, 20], [10, 19.3], [20, 19]], [[14.5, 10], [14, 20], [13.5, 31]]], "/": [[[14, 0], [8, 16], [2, 32]]] };
+const count = (n, k = 1.2) => { let x = 3; const ps = []; for (const [i, ch] of [...(n + "/" + N)].entries()) { DG[ch].forEach((s, j) => ps.push(brush((s.length > 5 ? soft(s) : s).map(([a, b]) => [(a + x) * k, (b + 2) * k]), (ch === "/" ? 3 : 5) * k, { seed: i * 7 + j + 3, a: 0.75, b: 0.45, n: 22, rough: 0.05 }))); x += ch === "/" ? 19 : 23; }
+  return ZStack({ width: x * k, height: 36 * k, label: "Hôm nay " + n + " trên " + N }, Ink(ps, x * k, 36 * k, ink, { id: "n" + n, transition: "scale", animation: { curve: "bouncy", duration: 0.45, value: n } })); };
+// cảnh nền: sườn núi mực, mặt trời son mọc dần và người đội nón leo lên theo số việc xong (khung tham chiếu 358 x 150)
+const MAN = "140 130 290 20 340 61 430 140 385 149 351 153 282 155 211 147 140 130|250 130 330 130 330 190 307 198 296 200 273 198 250 190 250 130|240 180 340 180 346 190 359 220 368 265 370 313 365 400 320 380 290 420 250 390 210 425 190 380 140 410 150 360 129 366 70 370 93 348 123 316 208 208 227 189 240 180|200 370 250 380 210 450 200 505 150 510 170 460 200 370|290 370 350 370 380 420 370 460 410 510 410 475 335 478 340 430 290 370|10 389 111 347 264 288 315 270 369 257 371 263 322 287 167 342 63 376 10 391|352 246 351 265 343 281 331 295 329 295 330 276 335 258 348 244".split("|").map(s => s.split(" ").reduce((a, v, i) => (i % 2 ? a[a.length - 1].push(v / 10) : a.push([v / 10]), a), []));   // người đội nón, khung 44 x 52, chân ở (28, 46)
+const ridge = x => { const q = Math.max(0, (x - 116) / 242); return 154 - 143 * q ** 0.92 - 4 * Math.sin(q * 5.2); };
+const scene = (n, w) => { const k = w / 358, h = 150 * k, S = p => p.map(([x, y]) => [x * k, y * k]), r = rng(4), top = [], dry = [[], []], spots = [];
+  for (let x = 108; x < 358; x += 2.6) top.push([x, ridge(x) + (r() - 0.5) * 1.8 + 1.1 * Math.sin(x / 6.1)]);
+  for (let i = 0; i < 34; i++) { const x = 140 + r() * 205, y = ridge(x) + 6 + r() * 80, L = 14 + r() * 34; if (y < 150) dry[i % 2].push(brush([[x - L / 2, y + L * 0.25], [x, y + r() - 0.5], [x + L / 2, y - L * 0.25]], 1 + r() * 2.4, { seed: i + 1, a: 0.2, b: 0.1, rough: 0.5, n: 5, peak: 0.5 })); }
+  for (let i = 0; i < 24; i++) { const x = 200 + r() * 150, q = 0.35 + r() * 0.6, y = ridge(x) - 2 - r() * r() * 14; spots.push([[x - q, y], [x, y - q], [x + q, y], [x, y + q]]); }
+  const c = Math.min(n, N), mx = [158, 186, 214, 248, 300][c], sun = [108, 94, 80, 66, 52][c], z = 0.95 * k, mw = 44 * z, mh = 52 * z;
+  return ZStack({ width: w, height: h, align: "topLeading", label: "Đường leo hôm nay " + n + " trên " + N },
+    Ink([blob(28 * k, 28 * k, 26 * k, 12, 48)], 56 * k, 56 * k, accent, { offset: { x: 232 * k, y: (sun - 28) * k }, animation: { curve: "smooth", duration: 0.8, value: n } }),
+    Ink([S([[108, 150], ...top, [358, ridge(358)], [358, 150]])], w, h, { linear: ["#2C2C2E", "#0B0B0C"] }),
+    Ink(dry[0].map(S), w, h, "#454548", { opacity: 0.7 }), Ink(dry[1].map(S), w, h, "#050506", { opacity: 0.8 }), Ink(spots.map(S), w, h, ink),
+    Ink(MAN.map(p => p.map(q => q.map(v => v * z))), mw, mh, ink, { offset: { x: mx * k - 28 * z, y: (ridge(mx) + 1.5) * k - 46 * z }, animation: { curve: "spring", duration: 0.8, value: n } })); };
 
-const topRow = (ctx, n) => HStack({ spacing: 8, align: "bottom", maxWidth: "infinity" }, hero("Thói quen hôm nay", n + "/" + N), Spacer({ minLength: 4 }), bits(rawMask(ctx, todayOf(ctx)) | X(ctx)) >= N ? quiet("Làm lại", "toggle", { args: { reset: true } }) : t(streakText(fullStreak(ctx)), 15, "semibold"));
-
+const streakShort = ctx => { const s = fullStreak(ctx); return s ? "Chuỗi " + s : "Tuần này"; };
+const headLeft = ctx => t(streakShort(ctx), 13, "regular", { color: gray });
 const small = (ctx, n, m) => {
   const all = bits(m | X(ctx)) >= N, next = nextIdx(m, X(ctx));
-  return VStack({ ...root, align: "leading", spacing: 0, design: "rounded" },
-    hero("Thói quen", n + "/" + N, 34, { minScale: 0.8, ...LEFT }),
-    second(all ? streakText(fullStreak(ctx)) : "Tiếp: " + HABITS[next].short, 13, { padding: { top: 4 } }),
+  return VStack({ ...root, align: "leading", spacing: 0 },
+    HStack({ height: 40, ...LEFT }, count(n, 1.05), Spacer()),
+    t(all ? "Đủ rồi" : HABITS[next].short, 20, "bold", { padding: { top: 8 } }),
     Spacer({ minLength: 6 }),
     HStack({ spacing: 8, margin: { horizontal: -4, bottom: -4 } },
       main(all ? "Làm lại" : "Xong", all ? "toggle" : "next", { height: 36, maxWidth: "infinity", padding: { horizontal: 8 } }),
       Button({ action: "undo", hidden: n === 0 }, Icon("arrow-bend-up-left", { label: "Hoàn tác", font: 17, weight: "semibold", color: ink, width: 36, height: 36, border: { color: { color: ink, opacity: 0.4 }, width: 1 }, clip: "circle" }))));
 };
-
-// medium: n/4 + cả tuần (ô 32pt dễ chạm). Hình dốc + samurai chỉ vừa ở Large trở lên
-const medium = (ctx, n) => VStack({ ...root, fullBleed: true, padding: { horizontal: 14, top: 4, bottom: 4 }, align: "leading", spacing: 0, design: "rounded" },
-  grid(ctx, ctx.width - 28, 32, 26, 17, 18, t(n + "/" + N, 15, "bold", { contentTransition: "numericText", accentable: true }), [0, 1, 2, 3]));
-
-const footer = (ctx, n, w) => { const all = n >= N, [a, b] = nudge(n, all);
-  return HStack({ spacing: 0, height: 42, width: w, align: "bottom" }, VStack({ align: "leading", spacing: 8, ...LEFT }, t(a, 15, "semibold", LEFT), second(b, 13, LEFT)), climber(n, 110, 42)); };
-
-const large = (ctx, n) => VStack({ ...root, align: "leading", spacing: 8, design: "rounded" },
-  topRow(ctx, n), grid(ctx, ctx.width - 40, 34, 26, 17, 24, t("Tuần này", 13, "regular", { color: gray })), footer(ctx, n, ctx.width - 40));
-
-const extraLarge = (ctx, n) => VStack({ ...root, align: "leading", spacing: 12, design: "rounded" },
-  topRow(ctx, n), grid(ctx, ctx.width - 40, 48, 32, 17, 24, t("Tuần này", 13, "regular", { color: gray })), footer(ctx, n, ctx.width - 40),
-  t("6 tuần qua", 17, "semibold", LEFT), history(ctx, 21, ctx.width - 40, 64));
-
+// medium: n/4 + cả tuần (ô 32pt dễ chạm). Cảnh leo núi chỉ vừa ở Large trở lên
+const medium = (ctx, n) => VStack({ ...root, fullBleed: true, padding: { horizontal: 14, top: 8, bottom: 8 }, spacing: 0 },
+  grid(ctx, ctx.width - 28, 32, 26, 18, t(n + "/" + N, 15, "bold", { contentTransition: "numericText", accentable: true }), [0, 1, 2, 3], 68));
+const foot = n => VStack({ align: "leading", spacing: 4 }, count(n, 1.2), t(nudge(n), 15, "semibold"));
+const over = (ctx, n, pad, ...kids) => ZStack({ ...root, padding: 0, fullBleed: true, align: "bottom" }, scene(n, ctx.width),
+  VStack({ align: "leading", spacing: 0, padding: { horizontal: pad, top: 16, bottom: 22 }, ...FULL }, ...kids, Spacer({ minLength: 0 }), HStack({ ...LEFT }, foot(n), Spacer())));
+const large = (ctx, n) => over(ctx, n, 18, grid(ctx, ctx.width - 36, Math.min(34, (ctx.height - 158) / 5), 26, 34, headLeft(ctx)));
+const extraLarge = (ctx, n) => over(ctx, n, 20, grid(ctx, ctx.width - 40, 50, 28, 36, headLeft(ctx)), t("6 tuần qua", 15, "semibold", { padding: { top: 14, bottom: 8 } }), history(ctx, 21, ctx.width - 40, 30));
 const extraWide = (ctx, n) => { const w = (ctx.width - 72) / 2;
-  return HStack({ ...root, spacing: 32, align: "top", design: "rounded" },
-    VStack({ align: "leading", spacing: 12, width: w }, topRow(ctx, n), footer(ctx, n, w), t("6 tuần qua", 17, "semibold", LEFT), history(ctx, 10, 300, 150)),
-    VStack({ width: w, maxHeight: "infinity" }, grid(ctx, w, 44, 28, 17, 24, t("Tuần này", 13, "regular", { color: gray })))); };
+  return ZStack({ ...root, padding: 0, fullBleed: true, align: "bottomTrailing" }, scene(n, w + 32),
+    HStack({ spacing: 32, align: "top", padding: { horizontal: 20, top: 20, bottom: 26 }, ...FULL }, grid(ctx, w, 44, 28, 36, headLeft(ctx)),
+      VStack({ align: "leading", spacing: 0, width: w, maxHeight: "infinity" }, t("6 tuần qua", 15, "semibold", { padding: { bottom: 8 } }), history(ctx, 14, w, 70), Spacer(), foot(n)))); };
 
 widget = {
   layout: 2,
@@ -185,27 +200,4 @@ widget = {
     inline: ctx => Text("Thói quen " + doneToday(ctx) + "/" + N, { lineLimit: 1 }),
   },
 };
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
- 
  
