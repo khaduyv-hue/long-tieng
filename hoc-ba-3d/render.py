@@ -1,0 +1,2 @@
+"""render.py canh.blend Cam1_ChinhDien ra.png [%cỡ] [mẫu] [phơi sáng]"""
+import sys,bpy; a=sys.argv; bpy.ops.wm.open_mainfile(filepath=a[1]); s=bpy.context.scene; s.camera=bpy.data.objects[a[2]]; s.render.resolution_percentage=int(a[4]) if len(a)>4 else 100; s.cycles.samples=int(a[5]) if len(a)>5 else 160; s.view_settings.exposure=float(a[6]) if len(a)>6 else 0; s.frame_set(int(a[7]) if len(a)>7 else 1); s.render.filepath=a[3]; bpy.ops.render.render(write_still=True)
