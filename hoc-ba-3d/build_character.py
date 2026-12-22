@@ -3,7 +3,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import warnings; warnings.filterwarnings("ignore")
 import bpy,bmesh,math,numpy as np
 from mathutils import Vector,Matrix,Quaternion
-from human import *; from character import *; import head,mats
+from human import *; from character import *; import head,mats,grip
 OUT=sys.argv[1]; NH=int(sys.argv[2]) if len(sys.argv)>2 else 60000
 V=Vector; R=math.radians
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; vl=bpy.context.view_layer
@@ -59,9 +59,10 @@ def curl(s,k,angs,n,spread=0):
     d=(pb[f"finger{k}-2.{s}"].head-pb[f"finger{k}-1.{s}"].head).normalized(); a=d.cross(n).normalized()
     if spread: rot(f"finger{k}-1.{s}",Quaternion(n,R(spread)))
     for j,g in enumerate(angs): rot(f"finger{k}-{j+1}.{s}",Quaternion(a,R(g)))
+_e=lambda k,v:float(os.environ.get(k,v)); WRZ=_e("WRZ",.825); ROLL=R(_e("ROLL",43)); C1,C2,C3=_e("C1",38),_e("C2",30),_e("C3",16)   # độ cao cổ tay viết: cạnh bàn tay chạm vở
 DESK=.775   # nâng tay cho đầu bút chạm mặt vở (z≈0.757)
-ik("R",(-.125,-.395,DESK+.055),(-1,.55,-.75)); n=hand("R",(.42,-.90,-.02),(.62,.10,-.78))
-curl("R",2,(38,30,16),n); curl("R",3,(44,42,22),n); curl("R",4,(50,54,28),n); curl("R",5,(52,54,28),n)
+ik("R",(-.125,-.395,WRZ),(-1,.55,-.75)); n=hand("R",(.42,-.90,-.04),(math.sin(ROLL)*.95,math.sin(ROLL)*.28,-math.cos(ROLL)))
+curl("R",2,(C1,C2,C3),n); curl("R",3,(C1+6,C2+12,C3+6),n); curl("R",4,(50,54,28),n); curl("R",5,(52,54,28),n)
 def reach(chain,end,goal,it=30):
     for _ in range(it):
         for b in reversed(chain):
@@ -71,8 +72,6 @@ ik("L",(.205,-.400,DESK+.046),(1,.5,-.7)); n2=hand("L",(-.42,-.90,-.09),(-.10,-.
 for k,a,sp in ((2,(12,16,10),3),(3,(14,18,11),0),(4,(17,20,12),-3),(5,(20,20,12),-7)): curl("L",k,a,n2,-sp)
 ax("finger1-1.L",(0,0,1),-10)
 # bút: đi qua điểm chụm ngón cái - ngón trỏ, tựa lên khớp ngón trỏ
-th=tip("finger1-3.R"); g=(it+th)/2; k=pb["finger2-1.R"].head-n*.014+(pb["finger1-1.R"].head-pb["finger2-1.R"].head).normalized()*.014; pd=(k-g).normalized(); tipP=g-pd*.030
-shift=0; print("pen tip",tipP,"thumb",th,"index",it)
 # ---- quần áo từ lưới mẫu
 def cloth(name,cond,off):
     idx=[i for i in G["helper-tights"] if cond(co[[c[0] for c in F[i]]].mean(0))]; o=submesh(name,co,vt,F,idx,W)
@@ -95,7 +94,7 @@ hz=J("l-upper-leg")[2]; nz=J("neck")[2]; WR=J("l-hand")
 def wristd(c): d=WR-J("l-elbow"); return (np.array([abs(c[0]),c[1],c[2]])-WR)@(d/np.linalg.norm(d))
 def neckcut(c): return c[2]<nz-.004+(.024 if c[1]>.0 else -.014*min(1,max(0,(-c[1])/.06)))
 sw=cloth("AoLen",lambda c:c[2]>hz-.03 and neckcut(c) and (abs(c[0])<.3 or wristd(c)<-.006) and not(abs(c[0])<.27 and c[2]<hz-.03),lambda P:.010+.007*(np.abs(P[:,0])<.2)); knit_uv(sw)
-tee=cloth("AoThun",lambda c:nz-.055<c[2]<nz+.010+(.024 if c[1]>0 else -.008) and abs(c[0])<.085,.0035); pants=cloth("Quan",lambda c:c[2]<hz+.06 and abs(c[0])<.32 and c[2]>-.40 and not(abs(c[0])>.25 and c[2]>.3),.011); socks=cloth("Tat",lambda c:c[2]<-.30,.004)
+tee=cloth("AoThun",lambda c:nz-.032<c[2]<nz+.010+(.024 if c[1]>0 else -.008) and abs(c[0])<.085,.0035); pants=cloth("Quan",lambda c:c[2]<hz+.06 and abs(c[0])<.32 and c[2]>-.40 and not(abs(c[0])>.25 and c[2]>.3),.011); socks=cloth("Tat",lambda c:c[2]<-.30,.004)
 for o in (body,sw,tee,pants,socks): m=o.modifiers.new("Xuong","ARMATURE"); m.object=arm; m.use_deform_preserve_volume=True
 body.modifiers.move(1,0)
 def freeze(o,lv=None):
@@ -106,7 +105,13 @@ def freeze_low(o):
     s=[m for m in o.modifiers if m.type=="SUBSURF"]
     for m in s: m.show_viewport=False
     vl.update(); freeze(o)
-freeze_low(body); freeze(tee); freeze(pants); freeze(socks)
+freeze_low(body)
+th=tip("finger1-3.R"); m_=pb["finger2-1.R"].head.copy(); rad=(m_-pb["finger3-1.R"].head).normalized(); tr=grip.hand_bvh(body,(-.25,-.6,.7),(.05,-.33,.9))
+g,pd,gap,cst=min((grip.fit(tr,it,th,m_,m_+rad*a+V((0,0,b)),None,seed=q) for a,b,q in ((.012,.022,1),(.012,.012,2),(.02,.022,3))),key=lambda r:r[3]); tipP=g-pd*((g.z-.7574)/pd.z); print("khe ho but-da",gap,"do lech",cst,"huong",pd)
+hz_=[(v.co.z,tuple(v.co)) for v in body.data.vertices if -.2<v.co.x<.03 and -.6<v.co.y<-.40 and .7<v.co.z<.9]; print("tay thap nhat",min(hz_)); print("KQ",[os.environ.get(k) for k in ("ROLL","WRZ","C1","C2")],"thap",round(min(hz_)[0],4),"khe",round(gap,4),"cost",round(cst,4),"dz",round(pd.z,2),"vuon",round((g-tipP).length,3),"tip",[round(q,3) for q in tipP])
+if "POSE" in os.environ: os._exit(0)
+print("pen tip",tipP,"thumb",th,"index",it)
+freeze(tee); freeze(pants); freeze(socks)
 s=sw.modifiers.new("s","SUBSURF"); s.levels=2; s.subdivision_type="CATMULL_CLARK"; freeze(sw)
 print("sweater verts",len(sw.data.vertices))
 def loops(o):
@@ -185,7 +190,7 @@ def att(o,b):
 for o in hair_objs+gl: att(o,"head")
 for o,b in zip(eyes,("head","head")): att(o,b)
 for o,b in lash: att(o,b)
-for o in pen: att(o,"wrist.R")
+for o in pen: att(o,"finger2-1.R")
 for o,b in bands: att(o,b)
 for o in (body,sw,tee,pants,socks):
     m=o.modifiers.new("Xuong","ARMATURE"); m.object=arm; o.modifiers.move(len(o.modifiers)-1,0); o.parent=arm

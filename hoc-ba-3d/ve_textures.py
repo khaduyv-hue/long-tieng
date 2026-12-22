@@ -28,16 +28,16 @@ def screen():
 def city():
     random.seed(4); W,H=2400,1500; im=Image.new("RGB",(W,H),(20,27,48)); d=ImageDraw.Draw(im)
     for y in range(H): c=y/H; d.line((0,y,W,y),fill=(int(22+44*c),int(30+34*c),int(58+30*c)))
-    for layer,(col,hmin,hmax,p) in enumerate((((26,33,54),500,1000,.30),((30,30,44),300,780,.34),((38,32,38),150,560,.38))):
+    for layer,(col,hmin,hmax,p) in enumerate((((26,33,54),560,1080,.42),((30,30,44),380,860,.5),((38,32,38),220,640,.55))):
         x=-50
         while x<W:
-            w=random.randint(170,360); h=random.randint(hmin,hmax); d.rectangle((x,H-h,x+w,H),fill=tuple(int(k*random.uniform(.8,1.2)) for k in col)); s=26+layer*9
+            w=random.randint(110,250); h=random.randint(hmin,hmax); d.rectangle((x,H-h,x+w,H),fill=tuple(int(k*random.uniform(.8,1.2)) for k in col)); s=13+layer*5
             for yy in range(H-h+24,H,int(s*1.9)):
                 for xx in range(x+16,x+w-s,int(s*1.5)):
                     if random.random()<p*.8:
                         b=random.uniform(.35,1); c=random.choice([(255,190,105),(255,165,80),(255,214,150),(170,200,255)]); d.rectangle((xx,yy,xx+s*.7,yy+s),fill=tuple(int(k*b) for k in c))
             x+=w+random.randint(-10,14)
-    im.filter(ImageFilter.GaussianBlur(3.5)).save(T+"thanhpho.png")
+    im.filter(ImageFilter.GaussianBlur(2.2)).save(T+"thanhpho.png")
 def board():
     random.seed(8); W,H=1500,1100; im=Image.new("RGB",(W,H),(128,88,54)); d=ImageDraw.Draw(im)
     for _ in range(26000): x,y=random.random()*W,random.random()*H; k=random.randint(-26,26); d.ellipse((x,y,x+4,y+3),fill=(128+k,88+k,54+k))

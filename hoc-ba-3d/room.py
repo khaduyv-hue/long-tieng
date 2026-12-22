@@ -153,7 +153,7 @@ w=bpy.data.worlds.new("Dem"); sc.world=w; w.use_nodes=True; w.node_tree.nodes["B
 def fill(n,p,t,e,c,s):   # đèn phụ kiểu phim trường, không thấy trong khung hình
     l=bpy.data.lights.new(n,"AREA"); l.energy=e; l.color=c; l.size=s; o=bpy.data.objects.new(n,l); C.objects.link(o); o.location=p; o.rotation_euler=(V(t)-V(p)).to_track_quat("-Z","Y").to_euler(); o.visible_camera=False; o.visible_transmission=False; o.visible_glossy=n=="DenPhu"
 for nd in bpy.data.materials["Toc"].node_tree.nodes:
-    if nd.type=="BSDF_HAIR_PRINCIPLED": nd.inputs["Melanin"].default_value=.90
+    if nd.type=="BSDF_HAIR_PRINCIPLED": nd.inputs["Melanin"].default_value=.84
 E_=V(sc["eye"]); fill("DenVien",(-.9,.75,1.9),E_,34,(.50,.66,1),.5); fill("DenPhu",(.9,-1.0,1.75),E_,5.5,(.72,.80,1),.7); fill("DenToc",(.7,.9,2.2),E_,26,(1,.72,.48),.5)
 def cam(n,p,t,lens,f,foc):
     c=bpy.data.cameras.new(n); c.lens=lens; c.clip_start=.02; c.dof.use_dof=True; c.dof.aperture_fstop=f; c.dof.focus_distance=(V(foc)-V(p)).length; o=bpy.data.objects.new(n,c); sc.collection.objects.link(o); o.location=p; o.rotation_euler=(V(t)-V(p)).to_track_quat("-Z","Y").to_euler(); return o
