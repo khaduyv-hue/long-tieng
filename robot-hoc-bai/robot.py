@@ -1,7 +1,7 @@
-"""Robot học bài tí hon. python robot.py <canh_phong.blend> <ra.blend> ban|dung    (ban = ngồi học trên bàn, dung = bản thiết kế 3 mặt)"""
-import sys,os,math,random,numpy as np; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","hoc-ba-3d"))
+"""Robot học bài tí hon. python robot.py <canh_phong.blend> <ra.blend> ban|dien|dung    (ban = ngồi học trên bàn, dien = như ban nhưng có cử động 8 giây, dung = bản thiết kế 3 mặt)"""
+import sys,os,math,random,numpy as np; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","hoc-ba-3d"))
 import bpy; from mathutils import Vector as V, Matrix as M; import mats; from mats import new,simple
-SRC,OUT,MODE=sys.argv[1:4]; random.seed(5); pi=math.pi
+SRC,OUT,MODE=sys.argv[1:4]; DIEN=MODE=="dien"; MODE="ban" if DIEN else MODE; G={}; random.seed(5); pi=math.pi
 bpy.ops.wm.open_mainfile(filepath=SRC); sc=bpy.context.scene; PH=bpy.data.collections["Phong"]
 for o in list(bpy.data.objects):
     if o.name not in PH.objects and o.type in("MESH","CURVE","CURVES","ARMATURE"): bpy.data.objects.remove(o)
@@ -76,6 +76,7 @@ def head(cz,tilt=0.,turn=0.,look=(0,0)):
     lathe("Mu",(0,0,.0305),[(0,0),(.0105,0),(.0105,.0018),(.006,.0034),(.0032,.0042),(0,.0042)],brass); tube("Rau",bez((0,0,.034),(0,0,.042),(.002,-.001,.048),(.0045,-.002,.054)),.0008,dkm); B("DenRau",(.0052,-.0023,.0568),(.0036,)*3,glow("R_DenRau",(1.,.30,.05),2.2) if "R_DenRau" not in bpy.data.materials else bpy.data.materials["R_DenRau"])
     for a in range(5): box("Khe",(-.010+a*.005,-.0337,-.004),(.0022,.0012,.016),dkm,.0003)
     X=M.Translation((0,0,cz))@M.Rotation(turn,4,"Z")@M.Rotation(tilt,4,"X")
+    if DIEN: G["dau"]=set(C.objects)-n0; G["cz"]=cz; return
     for o in set(C.objects)-n0: o.data.transform(X)
 def body(z0,lit=8):
     sup("Than",(0,0,z0),(.0300,.0255,.0335),teal,2.9,2.5); f=lambda x,p:math.copysign(abs(x)**(2/p),x); tube("Dai",[V((.0302*f(math.cos(a),2.9),.0257*f(math.sin(a),2.9),z0-.012)) for a in np.linspace(0,2*pi,121)[:-1]],.0011,brass,True,K=12)
@@ -125,10 +126,11 @@ def lighthouse(x,y,done=.62):
     cr=.017; lathe("Mai",(x+.052,y+.052,.0),[(cr,0),(cr*1.02,.0015),(.0025,.019),(.0025,.022),(0,.023)],red); sup("Mai",(x+.052,y+.052,.0245),(.0028,)*3,brass,K=24,J=16)
 def rig(pose):
     if pose=="ngoi":
-        zb=.071; body(zb); neckscarf(zb+.0365); head(zb+.0755,-.24,.10,(-.0008,-.0032)); tz=.0605
+        zb=.071; body(zb); neckscarf(zb+.0365); head(zb+.0755,-.24,.10,(0,0) if DIEN else (-.0008,-.0032)); tz=.0605
         for s in (1,-1): hose(bez((s*.0135,.010,.044),(s*.016,.040,.050),(s*.020,.066,.050),(s*.0215,.066,.016)),.0056); foot(s*.0215,.068,0,-s*.12)
-        tip=V((.0095,.0890,tz+.0031)); d=V((.40,-.50,.95)).normalized(); pencil(tip,d); g=tip+d*.0165; h=V((.0285,.0745,tz+.0135)); hose(bez((.0325,.001,zb+.0165),(.060,.006,zb+.006),(.060,.040,tz+.006),h+V((.011,-.0085,.0020))),.0050); hand(h,(-.75,.60,-.1))
+        tip=V((.0095,.0890,tz+.0031)); d=V((.40,-.50,.95)).normalized(); n1=set(C.objects); pencil(tip,d); g=tip+d*.0165; h=V((.0285,.0745,tz+.0135)); hose(bez((.0325,.001,zb+.0165),(.060,.006,zb+.006),(.060,.040,tz+.006),h+V((.011,-.0085,.0020))),.0050); G["ong"]=[o for o in set(C.objects)-n1 if o.name.startswith("Ong")][0]; hand(h,(-.75,.60,-.1))
         finger(h+V((-.004,.0055,.002)),h+V((-.0075,.0105,.0032)),g+V((-.0006,.0050,-.0012))); finger(h+V((-.0045,.006,-.0035)),h+V((-.010,.0110,-.0035)),g-d*.004+V((-.0020,.0046,-.002))); finger(h+V((-.006,-.0035,.002)),h+V((-.0130,-.0045,.0040)),g+V((-.0044,-.0022,.0008)))
+        G["tay"]=set(C.objects)-n1-{G["ong"]}; G["tip"]=tip
         h=V((-.0300,.0800,tz+.0085)); hose(bez((-.0325,.001,zb+.0165),(-.060,.008,zb+.004),(-.056,.050,tz+.012),h+V((-.0085,-.0105,.0010))),.0050); hand(h,(.55,.8,-.1))
         for a,q in ((-.30,.0165),(.22,.0180),(.95,.0135)): e=V((math.sin(a+.35),math.cos(a+.35),0)); finger(h+e*.006,h+e*.0115+V((0,0,.0008)),h+e*q+V((0,0,-.0032)))
     else:
@@ -156,7 +158,7 @@ if MODE=="ban":
     B=bpy.data.materials; tz=.0605
     for s in (1,-1): spool((s*.066,.085,0),.0450,.0155,thr[0] if s>0 else thr[2])
     box("BanSach",(0,.0865,.0462),(.178,.084,.0022),red,.0008); box("BanSach",(0,.0865,.0592),(.178,.084,.0022),red,.0008); box("BanSach",(0,.0880,.0527),(.172,.0785,.0110),paper,.0003); box("BanSach",(0,.0445,.0527),(.178,.0024,.0152),red,.0009)
-    for s,mn in ((1,"Vo1"),(-1,"Vo2")):
+    for s,mn in ((1,"R_Giay" if DIEN else "Vo1"),(-1,"Vo2")):
         vs=[];uv=[];n_=14
         for i in range(n_+1): u=i/n_; x=s*u*.031; z=tz+.0008+.0024*math.sin(pi*min(1,u*1.15))**.7*(1-.35*u); vs+=[(x-.002,.068,z),(x-.002,.110,z)]; uv+=[u if s>0 else 1-u]*2
         o=mesh("VoNho",vs,[(2*i,2*i+2,2*i+3,2*i+1) if s>0 else (2*i,2*i+1,2*i+3,2*i+2) for i in range(n_)],B[mn]); l=o.data.uv_layers.new()
@@ -179,12 +181,13 @@ if MODE=="ban":
         k={"DenPhu":0,"DenToc":.10,"DenVien":.10,"TroiDem":.42,"TroiDem.001":.4,"DenTuong":.7}.get(o.name); 
         if k is not None: o.data.energy*=k; o.hide_render=k==0
     L=lambda p:W+V(p); l=light("DeNho",L(hc+ax*.014),L((.0,.090,tz)),.80,(1.,.60,.28),.005,"SPOT"); light("Chinh",L((-.42,.34,.36)),L((0,.03,.12)),1.25,(1.,.70,.42),.14); light("ChongToi",L((.30,.42,.22)),L((0,.03,.12)),.35,(.62,.74,1.),.30); light("Vien",L((.26,-.34,.34)),L((0,0,.12)),2.6,(.42,.62,1.),.14); light("DenHdL",L((-.142,-.030,.185)),L((0,0,0)),.10,(1.,.62,.28),.006,"POINT")
-    f=L((0,.04,.146)); cam("R1_Chinh",L((-.185,.585,.140)),L((-.040,.0,.103)),48,5.,f); cam("R2_CanMat",L((-.17,.36,.150)),L((-.012,.0,.125)),70,5.6,f); cam("R3_TuTren",L((.26,.36,.44)),L((-.04,.03,.06)),45,6.,f); cam("R4_SauLung",L((.23,-.42,.24)),L((-.03,.02,.10)),42,5.,L((0,-.03,.12)))
+    f=L((0,.04,.146)); cam("R1_Chinh",L((-.185,.585,.140)),L((-.040,.0,.103)),48,9. if DIEN else 5.,f); cam("R2_CanMat",L((-.17,.36,.150)),L((-.012,.0,.125)),70,5.6,f); cam("R3_TuTren",L((.26,.36,.44)),L((-.04,.03,.06)),45,6.,f); cam("R4_SauLung",L((.23,-.42,.24)),L((-.03,.02,.10)),42,5.,L((0,-.03,.12)))
 else:
     for o in list(PH.objects): bpy.data.objects.remove(o)
     for o in [o for o in bpy.data.objects if o.type=="LIGHT"]: bpy.data.objects.remove(o)
     bg=simple("R_Phong",(.30,.235,.18),.85); ROOT[0]=None; P=[(-1.2,.7,0),(-1.2,-.28,0)]+[(-1.2,-.28-.2*math.sin(a),.2-.2*math.cos(a)) for a in np.linspace(.2,pi/2,10)]+[(-1.2,-.48,1.4)]; vs=[V((x,p[1],p[2])) for p in P for x in (-1.2,1.2)]; mesh("Nen",vs,[(2*i,2*i+1,2*i+3,2*i+2) for i in range(len(P)-1)],bg)
     for x,r in ((.155,-.42),(0.012,-pi/2-.12),(-.135,pi-.40)): root((x,0,0),r); rig("dung")
     light("a",(-.5,.7,.75),(0,0,.09),9.,(1.,.82,.62),.4); light("b",(.7,.5,.4),(0,0,.09),2.6,(.70,.82,1.),.5); light("c",(.35,-.32,.6),(0,0,.1),5.,(.62,.78,1.),.25); cam("T_BaMat",(0,1.0,.145),(0.015,0,.094),70,0,(0,0,.1))
+if DIEN: import cu_dong; cu_dong.run(sc,C,G,tube)
 w=sc.world.node_tree.nodes["Background"]; w.inputs[1].default_value*=(.6 if MODE=="ban" else 1)
 sc.camera=next(o for o in bpy.data.objects if o.type=="CAMERA" and o.name[1:3] in("1_","_B")); sc.cycles.samples=64; sc.cycles.use_denoising=True; bpy.ops.wm.save_as_mainfile(filepath=OUT,compress=True); print("XONG",MODE,len(C.objects))
