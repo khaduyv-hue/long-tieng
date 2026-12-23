@@ -41,7 +41,7 @@ def run(sc,rain,C,cam,fill,glow):
     for p in pb: p.rotation_mode="QUATERNION"
     # ghế và cốc gắn vào điểm neo để di chuyển
     def anchor(n,at,obs): e=bpy.data.objects.new(n,None); C.objects.link(e); e.location=at; bpy.context.view_layer.update(); [(setattr(o,"parent",e),setattr(o,"matrix_parent_inverse",e.matrix_world.inverted())) for o in obs]; e.rotation_mode="QUATERNION"; return e
-    ch=anchor("NeoGhe",(0,.03,0),[o for o in C.objects if o.name.split(".")[0] in("Ghe","LungGhe","Banh")]); mg=[o for o in C.objects if o.name.split(".")[0] in("Coc","CaPhe") or (o.name.startswith("Torus") and abs(o.location.x-.465)<.01)]; print("coc gom",[o.name for o in mg]); m0=V((.42,-.60,.745+.045)); cup=anchor("NeoCoc",m0,mg)
+    ch=anchor("NeoGhe",(0,.03,0),[o for o in C.objects if o.name.split(".")[0] in("Ghe","LungGhe","Banh")]); mg=[o for o in C.objects if o.name.split(".")[0] in("Coc","CaPhe","QuaiCoc")]; print("coc gom",[o.name for o in mg]); m0=V((.42,-.60,.745+.045)); cup=anchor("NeoCoc",m0,mg)
     char=[o for o in bpy.data.objects if o.name not in C.objects and o.type in("MESH","CURVES","CURVE")]; cams=[]
     # bút nằm trên vở, hơi nước trên cốc
     bk,gd=(next(m for m in bpy.data.materials if m.name.startswith(n)) for n in ("Den","KimLoai")); a,b=V((-.03,-.50,.7625)),V((.085,-.44,.7625)); d=(b-a).normalized()
@@ -74,7 +74,7 @@ def run(sc,rain,C,cam,fill,glow):
         s_=sg[k]; keep={b:m.copy() for b,m in R.D.items()}; out=[]; sh=R.p("upperarm01."+k)
         for a in range(0,360,12):
             for p_ in range(-10,101,10):
-                pole=V((s_*math.sin(rad(p_)),.15,-math.cos(rad(p_)))); R.D=dict(keep); be,tw,er=grab(k,C_,U,rad(a),pole,True); el=R.p("lowerarm01."+k); c=(be/16)**2+(max(0,abs(tw)-35)/25)**2+(max(0,el.z-sh.z+.12)/.07)**2+(max(0,.25-abs(el.x))/.02)**2*(el.y>-.18)+(er/.004)**2+(p_/70)**2; out.append((c,rad(a),p_,be,tw,el-sh))
+                pole=V((s_*math.sin(rad(p_)),.15,-math.cos(rad(p_)))); R.D=dict(keep); be,tw,er=grab(k,C_,U,rad(a),pole,True); el=R.p("lowerarm01."+k); c=(be/16)**2+(max(0,abs(tw)-35)/25)**2+(max(0,el.z-sh.z+.12)/.07)**2+(max(0,.25-abs(el.x))/.02)**2*(el.y>-.18)+(er/.004)**2+(p_/70)**2; c+=(.0 if C_.z<1.0 else 0.); out.append((c,rad(a),p_,be,tw,el-sh))
         R.D=keep; o=min(out,key=lambda q:q[0]); print("tay cam coc",key,"cost",round(o[0],2),"huong",round(math.degrees(o[1])),"khuyu",o[2],"gap co tay",round(o[3]),"xoan",round(o[4]),"khuyu so vai",[round(q,2) for q in o[5]]); best[key]=o; return o
     def hold(k,ce,tilt,keys,mixu=0.):
         a,b=keys; d=(b[1]-a[1]+math.pi)%(2*math.pi)-math.pi; psi=a[1]+d*mixu; p_=a[2]*(1-mixu)+b[2]*mixu; return grab(k,V(ce),Quaternion(X,rad(-tilt))@Z,psi,V((sg[k]*math.sin(rad(p_)),.15,-math.cos(rad(p_)))))
@@ -86,7 +86,7 @@ def run(sc,rain,C,cam,fill,glow):
         if shot==0:
             up=ss(t,.25,1.55)*(1-ss(t,3.0,4.3)); c=.14; root=Matrix.Translation((0,c,0)); chair=(c,0); R.spine(9-19*up+br*.5); R.spine(3*math.sin(t*1.5)*up,Y); R.head(9-22*up,4*up*math.sin(t*1.1))
             for k in "LR":
-                s=sg[k]; R.app("clavicle."+k,Matrix.Translation((-s*.008*up,0,.034*up))); R.ax("clavicle."+k,Y,-s*24*up); R.ax("shoulder01."+k,Y,-s*24*up); w0=V((s*.20,-.38-c,.815)); mid=V((s*.44,-.34,1.15)); w1=V((s*(.21+.01*math.sin(t*2)),-.02+.02*math.sin(t*2),1.60)); W=w0*(1-up)**2+mid*2*up*(1-up)+w1*up*up; R.ik("upperarm01."+k,"lowerarm01."+k,"wrist."+k,W,(s*1,-.25+.35*up,-.7*(1-up)))
+                s=sg[k]; R.app("clavicle."+k,Matrix.Translation((-s*.010*up,0,.016*up))); R.ax("clavicle."+k,Y,-s*20*up); R.ax("shoulder01."+k,Y,-s*14*up); w0=V((s*.20,-.38-c,.815)); mid=V((s*.44,-.34,1.15)); w1=V((s*(.21+.01*math.sin(t*2)),-.02+.02*math.sin(t*2),1.60)); W=w0*(1-up)**2+mid*2*up*(1-up)+w1*up*up; R.ik("upperarm01."+k,"lowerarm01."+k,"wrist."+k,W,(s*1,-.25+.35*up,-.7*(1-up)))
                 fo=(R.p("wrist."+k)-R.p("lowerarm01."+k)).normalized(); R.hand(k,mix((-s*.42,-.9,-.09),fo+V((s*.10,.12,.10)),up),mix((0,-.05,-1),(-s*.75,-.65,0),up)); relax(k,up)
                 for i in (2,3,4,5): R.curl(k,i,((-12+i*2)*up,(-10+i*3)*up,-4*up))
                 R.foot(k,V((s*.14,-.42-c*.6+(.03 if k=="L" else -.04),ANK[k].z-SOLE)))
@@ -104,12 +104,12 @@ def run(sc,rain,C,cam,fill,glow):
                 if q<sf: pit=-15*(1-ss(q,0,.10)) if q<.12 else 40*ss(q,.40,sf+.02); px=ba; lz=0
                 else: w=(q-sf)/(1-sf); px=ba+st_*ss(w,-.05,1.02); pit=40*(1-ss(w,0,.6))-15*ss(w,.55,1); lz=.05*math.sin(math.pi*w)
                 pv=V((0,-.135,-.095)) if pit>0 else V((0,.045,-.095)); q_=Quaternion(X,rad(pit)); off=pv+q_@(-pv); base=V((px,y0,0))+Matrix.Rotation(rad(90),3,"Z")@(V((s*.085,0,.095+lz))+off); R.foot(k,inv@base,pit)
-            a_=15*math.cos(2*math.pi*u); R.ax("upperarm01.L",X,-a_+2); R.ax("lowerarm01.L",X,-10-.45*max(0,a_)); relax('L'); C0=V((-.13,-.31,.80)); o_=choose('di','R',C0,Z); cupM=hold('R',C0+V((0,0,.004*math.cos(4*math.pi*u))),0,(o_,o_))
+            a_=-15*math.cos(2*math.pi*u); R.ax("upperarm01.R",X,-a_+2); R.ax("lowerarm01.R",X,-10-.45*max(0,a_)); relax('R'); C0=V((.10,-.31,.80)); o_=choose('di','L',C0,Z); cupM=hold('L',C0+V((0,0,.004*math.cos(4*math.pi*u))),0,(o_,o_))
         elif shot==3:
             sp_=ss(t,.7,1.65)*(1-ss(t,2.65,3.7)); tl=34*ss(t,1.35,1.95)*(1-ss(t,2.35,2.95)); yw=-24; root=Matrix.Translation((1.33,-.56,UP-.010))@Matrix.Rotation(rad(yw),4,"Z"); chair=(.52,24); sw=.006*math.sin(t*1.3); R.spine(2-2*sp_+br); R.head(2-7*ss(t,1.3,2)*(1-ss(t,2.4,3)),-6+5*math.sin(t*.7)); E=(2,-3)
             for k in "LR": R.foot(k,V((ANK[k].x*1.05+sg[k]*.01,ANK[k].y+(.03 if k=="L" else -.02),ANK[k].z+.010)),0,sg[k]*9)
-            R.ax("upperarm01.R",X,-2+br); relax("R"); mo=R.D["head"]@mouth; rim=lambda a_:mo-Quaternion(X,rad(-a_))@V((0,.037,.043)); c0=V((.12,-.30,.86)); ka=choose("cam","L",c0,Z); kb=choose("uong","L",rim(30),Quaternion(X,rad(-30))@Z)
-            cupM=hold("L",mix(c0+V((0,0,.004*br)),rim(tl),sp_)+V((0,-.045*math.sin(math.pi*sp_),0)),tl,(ka,kb),sp_)
+            R.ax("upperarm01.L",X,-2+br); relax("L"); mo=R.D["head"]@mouth; rim=lambda a_:mo-Quaternion(X,rad(-a_))@V((0,.037,.043)); c0=V((-.10,-.31,.87)); ka=choose("cam","R",c0,Z); kb=choose("uong","R",rim(30),Quaternion(X,rad(-30))@Z)
+            cupM=hold("R",mix(c0+V((0,0,.004*br)),rim(tl),sp_)+V((0,-.045*math.sin(math.pi*sp_),0)),tl,(ka,kb),sp_)
         else: chair=(.42,38)
         for b in R.D: R.D[b]=root@R.D[b]
         return root,(root@cupM if cupM else None),chair,E
@@ -136,7 +136,17 @@ def run(sc,rain,C,cam,fill,glow):
             steam.hide_render=(k in (2,3)); kf(steam,F,"hide_render")
             e_=(D["head"]@eye) if k<4 else V((0,-.2,1.15))
             for n_ in ("DenVien","DenPhu","DenToc"): o=bpy.data.objects[n_]; o["p0"]=o.get("p0",list(o.location-eye)); o.location=e_+V(o["p0"]); kf(o,F,"location")
-    sw=bpy.data.objects["AoLen"]; m=sw.modifiers.new("DiuVai","CORRECTIVE_SMOOTH"); m.factor=.6; m.iterations=22; m.smooth_type="LENGTH_WEIGHTED"; m.rest_source="ORCO"; m.use_only_smooth=False; sw.modifiers.move(len(sw.modifiers)-1,1); print("ao:",[q.type for q in sw.modifiers])
+    sw=bpy.data.objects["AoLen"]; zt=max(v.co.z for v in sw.data.vertices); vg_=sw.vertex_groups.new(name="DiuVai")
+    from collections import Counter
+    from mathutils.kdtree import KDTree
+    ec=Counter(k for p in sw.data.polygons for k in p.edge_keys); rim=[i for i in {v for e,n_ in ec.items() if n_==1 for v in e} if sw.data.vertices[i].co.z>zt-.10 and abs(sw.data.vertices[i].co.x)<.12]; kd=KDTree(len(rim)); [kd.insert(sw.data.vertices[i].co,n_) for n_,i in enumerate(rim)]; kd.balance(); g1=sw.vertex_groups["spine01"]; print("vien co",len(rim))
+    for v in sw.data.vertices:          # viền cổ áo đi cứng theo bo cổ để không hở
+        d=kd.find(v.co)[2]; k_=1-ss(d,.012,.070); vg_.add([v.index],1-k_,"REPLACE")
+        if k_>0:
+            old=[(g.group,g.weight) for g in v.groups if g.group!=vg_.index]; tot=sum(w for _,w in old) or 1
+            for g,w in old: sw.vertex_groups[g].add([v.index],w/tot*(1-k_),"REPLACE")
+            g1.add([v.index],k_,"ADD")
+    m=sw.modifiers.new("DiuVai","CORRECTIVE_SMOOTH"); m.factor=.6; m.iterations=22; m.smooth_type="LENGTH_WEIGHTED"; m.rest_source="ORCO"; m.use_only_smooth=False; m.vertex_group="DiuVai"; sw.modifiers.move(len(sw.modifiers)-1,1); print("ao:",[q.type for q in sw.modifiers])
     acts=[o.animation_data.action for o in char+[steam] if o.animation_data and o.animation_data.action]
     cam("Nghi1_VuonVai",(1.42,-1.0,1.36),(-.04,.02,1.20),25,4.,(0,-.1,1.2)); cam("Nghi1_Sau",(1.05,1.75,1.50),(-.02,-.1,1.12),34,4.,(0,.1,1.1)); cam("Nghi2_DungDay",(2.05,1.45,1.55),(-.05,-.05,.98),25,5.6,(0,.1,1.1)); cam("Nghi3_DiLayNuoc",(.05,2.48,1.38),(.05,0,1.17),25,4.,(0,.62,1.4)); cam("Nghi4_UongNuoc",(-.30,.10,1.56),(1.12,-.72,1.44),40,2.8,(1.25,-.6,1.6)); cam("Nghi5_GheTrong",(1.30,1.75,1.50),(.02,-.30,.86),27,4.,(.1,-.3,.9))
     sc.frame_start,sc.frame_end=1,200*4+LEN; sc.frame_set(1)

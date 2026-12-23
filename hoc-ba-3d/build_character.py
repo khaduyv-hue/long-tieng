@@ -177,6 +177,12 @@ def drape(P):
     fold=.0035*np.sin(P[:,2]*62+5*np.sin(an/TH*2*math.pi*2+1))*np.exp(-((P[:,2]-(bot+.13))/.07)**2)          # vài nếp mềm gần thắt lưng
     k=(1-head.ss(arw,.05,.5))*(1-head.ss(P[:,2],top-.05,top+.03)); up=np.clip(tg-r0,0,.09)*.88+fold; Q=P.copy(); Q[:,:2]+=rel/r0[:,None]*(up*k)[:,None]; print("ao noi them (mm) max",round((up*k).max()*1000,1)); return Q
 P=drape(P)
+if DUNG:                        # tay áo và bắp vai gọn lại (nhân vật đứng có cảnh giơ tay)
+    for s in "LR":
+        a=np.array(pb["upperarm01."+s].head); b_=np.array(pb["lowerarm01."+s].head); c_=np.array(pb["wrist."+s].head); d1=(b_-a)/np.linalg.norm(b_-a); d2=(c_-b_)/np.linalg.norm(c_-b_); L1,L2=np.linalg.norm(b_-a),np.linalg.norm(c_-b_)
+        sd_=P[:,0]*(1 if s=="L" else -1)>0; t1=np.clip((P-a)@d1,0,L1); t2=np.clip((P-b_)@d2,0,L2); q1=a+t1[:,None]*d1; q2=b_+t2[:,None]*d2; e1=np.linalg.norm(P-q1,axis=1); e2=np.linalg.norm(P-q2,axis=1); up_=e1<e2; q_=np.where(up_[:,None],q1,q2); rd=np.minimum(e1,e2)
+        gi={g.index:g.name for g in sw.vertex_groups}; w_=np.array([min(1,sum(g.weight for g in v.groups if any(k in gi[g.group] for k in ("upperarm","lowerarm")))) for v in sw.data.vertices]); w_=head.ss(w_,.25,.95)*sd_
+        k_=.80+.14*head.ss(np.where(up_,0,t2/L2),.35,.95); P=q_+(P-q_)*(1-(1-k_)*w_)[:,None]
 ms=(np.abs(P[:,0])<.10)&(P[:,1]>P[:,1].max()-.16)&(P[:,2]<P[:,2].min()+.24); mw_=(ms*(1-head.ss(np.abs(P[:,0]),.05,.10)))[:,None]
 for k_ in range(90): q_=np.zeros_like(P); np.add.at(q_,ei[:,0],P[ei[:,1]]); np.add.at(q_,ei[:,1],P[ei[:,0]]); P+=mw_*.6*(q_/nb-P)      # xoá vệt hằn giữa lưng
 for k_ in range(6): q_=np.zeros_like(P); np.add.at(q_,ei[:,0],P[ei[:,1]]); np.add.at(q_,ei[:,1],P[ei[:,0]]); P+=fx*(.5 if k_%2==0 else -.3)*(q_/nb-P)

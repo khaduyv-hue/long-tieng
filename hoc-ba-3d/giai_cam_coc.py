@@ -1,4 +1,4 @@
-"""Giải thế ôm cốc: ngón và lòng bàn tay áp vào thành cốc, không xuyên. python giai_cam_coc.py hand.pkl cam_coc.json"""
+"""Giải thế cầm quai cốc: ngón trỏ + ngón giữa luồn quai, ngón cái đè trên, áp út đỡ dưới. python giai_cam_coc.py hand.pkl cam_coc.json <hạt giống>"""
 import pickle,json,sys,numpy as np; from scipy.optimize import least_squares; from scipy.spatial.transform import Rotation as Ro
 D=pickle.load(open(sys.argv[1],'rb')); R0=D['rest']; par=D['par']; co=np.array(D['co']); inv=np.linalg.inv; W0=R0['wrist.R']; r=.0402
 wt={}
@@ -17,7 +17,7 @@ def deform(x):
         for s in sub: G[s]=T@G[s]
     for i,k in enumerate((2,3,4,5)):
         B=[f'finger{k}-{j}.R' for j in (1,2,3)]; a1,a2,sp=x[3*i:3*i+3]; rot(B[0],n,sp*8,B)
-        for j,a in enumerate((45+a1*20,38+a2*18,22+a2*10)):
+        for j,a in enumerate((52+a1*24,62+a2*24,30+a2*13)):
             d=G[B[j]][:3,:3]@(H(B[1])-H(B[0])); d/=np.linalg.norm(d); ax=np.cross(d,G[B[0]][:3,:3]@n if j==0 else np.cross(ax0,d)); ax/=np.linalg.norm(ax)
             if j==0: ax0=ax
             rot(B[j],ax0,a,B[j:])
@@ -25,24 +25,28 @@ def deform(x):
     for j,a in ((1,t[3]),(2,t[4])):
         d=G[B[j]][:3,:3]@(H(B[2])-H(B[1])); d/=np.linalg.norm(d); ax=np.cross(d,n+f*.3); ax/=np.linalg.norm(ax); rot(B[j],ax,(14+a*16),B[j:])
     return G
+L3={k:D['len'][f'finger{k}-3.R'] for k in range(1,6)}; TL={k:H(f'finger{k}-3.R')+R0[f'finger{k}-3.R'][:3,1]*L3[k] for k in L3}
+th=np.linspace(-np.pi/2,np.pi/2,25); HX,HU,TR=.038+.034*np.cos(th),.030*np.sin(th),.0054       # quai: nửa hình bầu dục, khớp với room.py
 def cup(x):
-    c=w+f*(.080+.02*x[17])+n*(.058+.012*x[18])+la*(.012+.012*x[19]); u=la+f*x[20]*.35+n*x[21]*.25; return c,u/np.linalg.norm(u)
+    al=np.radians(AL+25*x[17]); h0=-(n*np.cos(al)+f*np.sin(al)); q=Ro.from_rotvec(np.array([x[18]*.3,x[19]*.3,x[20]*.3])).as_matrix(); h=q@h0; u=q@la; bar=w+f*(.105+.02*x[21])+n*(.030+.015*x[22])+la*(.008+.012*x[23]); return bar-h*.056,h,u
 def res(x,full=False):
-    G=deform(x); M=np.array([G[b] for b in HB]); sk=np.einsum('vb,bij,vj->vi',WM,M[:,:3,:],H1); c,u=cup(x); v=sk-c; s=v@u; rr=v-s[:,None]*u; dd=np.linalg.norm(rr,axis=1); e=[]; ins=(s<.045)&(s>-.047)
-    p=np.clip(r-dd,0,None)*ins; e.append(np.sqrt((p**2).sum())/.0025); info={}
-    for k in (1,2,3,4,5):
-        for j in ((2,3) if k>1 else (3,)):
-            q=seg[f'finger{k}-{j}.R']; g=np.sort(dd[q])[:6].mean()-r; e.append((g-.0002)/(.0018 if j==3 else .004)); info[(k,j)]=round(g*1000,1)
-    g=np.sort(dd[palm])[:10].mean()-r; e.append(g/.003); info['long ban tay']=round(g*1000,1)
-    c3={k:rr[seg[f'finger{k}-3.R']].mean(0) for k in (1,2,3,4,5)}; h={k:s[seg[f'finger{k}-3.R']] for k in c3}; uv={k:q/np.linalg.norm(q) for k,q in c3.items()}
-    e.append(max(0,uv[1]@uv[3]+.35)/.15); e.append(max(0,h[1].max()-.026)/.004); e.append(max(0,h[2].max()-.028)/.004); e.append(max(0,-.046-h[5].min())/.004)
-    for a,b in ((2,3),(3,4),(4,5)):                        # các ngón xếp khít, không lún
-        for j in (2,3): dm=np.linalg.norm(sk[seg[f'finger{a}-{j}.R']].mean(0)-sk[seg[f'finger{b}-{j}.R']].mean(0)); e.append((dm-.0175)/.004)
-    e+=list(x*.22); info['ngon cai cao']=round(h[1].max()*1000); info['goc cai-giua']=round(np.degrees(np.arccos(uv[1]@uv[3]))); info['xuyen']=round(p.max()*1000,1)
-    return (np.array(e),G,c,u,info) if full else np.array(e)
-rng=np.random.default_rng(int(sys.argv[3]) if len(sys.argv)>3 else 0); best=None
-for t in range(7):
-    o=least_squares(res,rng.normal(0,.6 if t else .01,22),max_nfev=25)
-    if best is None or o.cost<best.cost: best=o
-e,G,c,u,info=res(best.x,True); print('cost',round(best.cost,2),info)
-json.dump(dict(cost=best.cost,G={b:G[b].tolist() for b in FB},c=c.tolist(),u=u.tolist(),n=n.tolist(),f=f.tolist(),rest={b:np.array(R0[b]).tolist() for b in R0 if 'finger' in b or 'wrist' in b}),open(sys.argv[2],'w'))
+    G=deform(x); M=np.array([G[b] for b in HB]); sk=np.einsum('vb,bij,vj->vi',WM,M[:,:3,:],H1); c,h,u=cup(x); B=np.stack([h,np.cross(u,h),u]); q=(sk-c)@B.T; e=[]     # toạ độ cốc: h (quai), t, u (trục)
+    dc=np.hypot(q[:,0],q[:,1]); ins=abs(q[:,2])<.045; p1=np.clip(r-dc,0,None)*ins
+    dt=np.sqrt((q[:,None,0]-HX)**2+q[:,None,1]**2+(q[:,None,2]-HU)**2).min(1)-TR; p2=np.clip(-dt,0,None); e+=[np.sqrt((p1**2).sum())/.002,np.sqrt((p2**2).sum())/.002]
+    pt=lambda k,j,a:B@((G[f'finger{k}-{j}.R']@np.r_[H(f'finger{k}-{j}.R')*(1-a)+(H(f'finger{k}-{j+1}.R') if j<3 else TL[k])*a,1])[:3]-c); info={}
+    for k,z in ((2,.0105),(3,-.0085)):
+        a=pt(k,2,.6); e+=[(a[0]-.0545)/.0025,a[1]/.005,(a[2]-z)/.0025]; i=np.r_[seg[f'finger{k}-2.R'],seg[f'finger{k}-3.R']]; g=np.sort(dt[i])[:5].mean(); e.append(g/.0015); info[f'ngon{k}']=round(g*1000,1)
+    i=seg['finger1-3.R']; a=q[i].mean(0); g=np.sort(dt[i])[:5].mean(); e+=[(a[0]-.053)/.007,a[1]/.007,(a[2]-.041)/.004,g/.0012]; info['cai']=round(g*1000,1)
+    i=np.r_[seg['finger4-2.R'],seg['finger4-3.R']]; g=np.sort(np.minimum(dt,np.where(ins,dc-r,1))[i])[:5].mean(); e.append(g/.003); info['aput']=round(g*1000,1)
+    m={(k,j):sk[seg[f'finger{k}-{j}.R']].mean(0) for k in (1,2,3,4,5) for j in (2,3)}
+    for a_,b_,lo,hi in ((2,3,.017,.021),(3,4,.017,.034),(4,5,.0165,.021)):
+        for j in (2,3): dm=np.linalg.norm(m[a_,j]-m[b_,j]); e.append((max(0,lo-dm)+max(0,dm-hi))/.0025)
+    dm=np.linalg.norm(sk[seg['finger1-3.R']][:,None]-sk[np.r_[seg['finger2-2.R'],seg['finger2-1.R']]][None],axis=2).min(); e.append(max(0,.003-dm)/.0015)
+    for k in range(4): e.append(max(0,abs(x[3*k])-1.5)); e.append(max(0,x[3*k+1]-1.3)*2)
+    e+=list(x*.22); info['xuyen']=(round(p1.max()*1000,1),round(p2.max()*1000,1)); return (np.array(e),G,c,h,u,info) if full else np.array(e)
+rng=np.random.default_rng(int(sys.argv[3])); best=None
+for t in range(6):
+    AL=(25,50,75)[t%3]; o=least_squares(res,rng.normal(0,.5 if t>2 else .05,24),max_nfev=30)
+    if best is None or o.cost<best[0].cost: best=(o,AL)
+o,AL=best; e,G,c,h,u,info=res(o.x,True); print('cost',round(o.cost,2),AL,{k:(float(v) if not isinstance(v,tuple) else [float(z) for z in v]) for k,v in info.items()})
+json.dump(dict(cost=o.cost,G={b:G[b].tolist() for b in FB},c=c.tolist(),u=u.tolist(),n=h.tolist(),f=f.tolist(),rest={b:np.array(R0[b]).tolist() for b in R0 if 'finger' in b or 'wrist' in b}),open(sys.argv[2],'w'))

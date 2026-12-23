@@ -134,7 +134,13 @@ bpy.ops.mesh.primitive_uv_sphere_add(radius=.022,location=c+dr*.06); o=put(bpy.c
 l=bpy.data.lights.new("DenBan","SPOT"); l.energy=26; l.color=(1,.78,.55); l.spot_size=R(118); l.spot_blend=.7; l.shadow_soft_size=.035; q=bpy.data.objects.new("DenBan",l); C.objects.link(q); q.location=c+dr*.085; q.rotation_euler=dr.to_track_quat("-Z","Y").to_euler()
 # cốc, tai nghe, cây, ống bút
 mug=simple("Coc",(.62,.56,.47),.35); lathe("Coc",(.42,-.60,D),[(0,.002),(.034,.002),(.039,.008),(.040,.088),(.0375,.088),(.036,.012),(0,.012)],mug); lathe("CaPhe",(.42,-.60,D),[(0,.075),(.0375,.075)],simple("CaPhe",(.03,.012,.006),.08))
-bpy.ops.mesh.primitive_torus_add(major_radius=.024,minor_radius=.0048,location=(.465,-.60,D+.046),rotation=(R(90),0,0)); o=put(bpy.context.object); bpy.ops.object.shade_smooth(); o.data.materials.append(mug)
+def quai(c,mat):          # quai cốc nửa bầu dục, đủ chỗ luồn hai ngón
+    K,Q=28,12; vs=[]
+    for i in range(K+1):
+        a=-math.pi/2+math.pi*i/K; p=V((.038+.034*math.cos(a),0,.030*math.sin(a))); n_=V((math.cos(a)/.034,0,math.sin(a)/.030)).normalized()
+        for j in range(Q): b=2*math.pi*j/Q; q=p+n_*.0044*math.cos(b)+V((0,.0062*math.sin(b),0)); vs.append(tuple(q))
+    me=bpy.data.meshes.new("QuaiCoc"); me.from_pydata(vs,[],[(i*Q+j,i*Q+(j+1)%Q,(i+1)*Q+(j+1)%Q,(i+1)*Q+j) for i in range(K) for j in range(Q)]); me.polygons.foreach_set("use_smooth",[True]*len(me.polygons)); o=bpy.data.objects.new("QuaiCoc",me); C.objects.link(o); o.location=c; me.materials.append(mat); return o
+quai((.42,-.60,D+.045),mug)
 lathe("OngBut",(-.02,-.93,D),[(0,.003),(.036,.003),(.036,.10),(.033,.10),(.033,.01)],simple("Ong",(.10,.13,.12),.5))
 for i in range(6): a=random.uniform(0,6.3); cyl("ButChi",(-.02+.01*math.cos(a),-.93+.01*math.sin(a),D+.01),(-.02+.034*math.cos(a),-.93+.034*math.sin(a),D+.165+random.uniform(-.02,.02)),.0036,random.choice(bm+[gold]),v=8)
 lathe("Chau",(.96,Y+.06,z0),[(0,.0),(.045,0),(.062,.10),(.056,.10),(.052,.085),(0,.085)],simple("Dat",(.36,.15,.08),.8)); lf=simple("La",(.05,.14,.045),.4)
