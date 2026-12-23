@@ -134,8 +134,8 @@ def run(sc,rain,C,cam,fill,glow):
         if f==1:
             for o in char: o.hide_render=(k==4); kf(o,F,"hide_render")
             steam.hide_render=(k in (2,3)); kf(steam,F,"hide_render")
-            e_=(D["head"]@eye) if k<4 else V((0,-.2,1.15))
-            for n_ in ("DenVien","DenPhu","DenToc"): o=bpy.data.objects[n_]; o["p0"]=o.get("p0",list(o.location-eye)); o.location=e_+V(o["p0"]); kf(o,F,"location")
+            D_=next(q[2] for q in allk if q[0]==k and q[1]==56); e_=(D_["head"]@eye) if k<4 else V((0,-.2,1.15))
+            for n_ in ("DenVien","DenPhu","DenToc"): o=bpy.data.objects[n_]; o["p0"]=o.get("p0",list(o.location-eye)); o.location=e_+V(o["p0"]); o.visible_glossy=False; kf(o,F,"location"); [kf(o,F+LEN-1+d_,"location") for d_ in (0,50)]
     sw=bpy.data.objects["AoLen"]; zt=max(v.co.z for v in sw.data.vertices); vg_=sw.vertex_groups.new(name="DiuVai")
     from collections import Counter
     from mathutils.kdtree import KDTree
