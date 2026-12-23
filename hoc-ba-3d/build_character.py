@@ -18,7 +18,8 @@ head.skin_attrs(body,E,ear); body.data.materials.append(mats.skin())
 sub=body.modifiers.new("Min","SUBSURF"); sub.levels=1; sub.render_levels=2
 H=np.array  # tóc và mặt dựng khi đầu còn thẳng
 hm=mats.hair("Toc"); bm=mats.hair("LongMay",.86,.4)
-LID,GAZE=R(-1),R(12)
+DUNG="DUNG" in os.environ      # DUNG=1: nhân vật đứng, dùng cho cảnh nghỉ
+LID,GAZE=(R(-3),R(3)) if DUNG else (R(-1),R(12))
 hair_objs=[head.main_hair(body,E,ep,hm,n=NH,thick=(60000/NH)**.5),head.brows(body,E,bm)]
 co2=co.copy()
 for s in "lr":
@@ -33,11 +34,11 @@ def rot(b,q,at=None):
     p=pb[b]; at=at or p.head.copy(); p.matrix=Matrix.Translation(at)@q.to_matrix().to_4x4()@Matrix.Translation(-at)@p.matrix; vl.update()
 def ax(b,a,deg): rot(b,Quaternion(V(a),R(deg)))
 def aim(b,end,d): rot(b,(pb[end].head-pb[b].head).rotation_difference(V(d)))
-for b,d in (("spine05",3),("spine04",4),("spine03",3),("spine02",3),("spine01",2)): ax(b,(1,0,0),d)
-for b,d in (("neck01",3),("neck02",2),("neck03",2),("head",2)): ax(b,(1,0,0),d)
-ax("head",(0,0,1),-5); ax("neck02",(0,1,0),-3)
+for b,d in (("spine05",3),("spine04",4),("spine03",3),("spine02",3),("spine01",2)) if not DUNG else (("spine03",1),("spine01",2)): ax(b,(1,0,0),d)
+for b,d in (("neck01",3),("neck02",2),("neck03",2),("head",2)) if not DUNG else (("neck01",1),("head",1)): ax(b,(1,0,0),d)
+if not DUNG: ax("head",(0,0,1),-5); ax("neck02",(0,1,0),-3)
 for s,sg in (("L",1),("R",-1)):
-    aim("upperleg01."+s,"lowerleg01."+s,(sg*.13,-1,-.03)); aim("lowerleg01."+s,"foot."+s,(sg*.02,.10 if s=="L" else -.12,-1))
+    aim("upperleg01."+s,"lowerleg01."+s,(sg*.13,-1,-.03) if not DUNG else (sg*.035,-.03,-1)); aim("lowerleg01."+s,"foot."+s,(sg*.02,.10 if s=="L" else -.12,-1) if not DUNG else (sg*.02,.05,-1))
     aim("foot."+s,"toe2-1."+s,(sg*.12,-1,-.38)); ax("orbicularis03."+s,(1,0,0),math.degrees(LID))
     ax("clavicle."+s,(0,1,0),sg*3)
 def tip(b): return pb[b].tail.copy()
@@ -62,15 +63,25 @@ def curl(s,k,angs,n,spread=0):
 _e=lambda k,v:float(os.environ.get(k,v)); WRZ=_e("WRZ",.825); ROLL=R(_e("ROLL",43)); C1,C2,C3=_e("C1",38),_e("C2",30),_e("C3",16)   # độ cao cổ tay viết: cạnh bàn tay chạm vở
 DESK=.775   # nâng tay cho đầu bút chạm mặt vở (z≈0.757)
 ik("R",(-.125,-.395,WRZ),(-1,.55,-.75)); n=hand("R",(.42,-.90,-.04),(math.sin(ROLL)*.95,math.sin(ROLL)*.28,-math.cos(ROLL)))
-curl("R",2,(C1,C2,C3),n); curl("R",3,(C1+6,C2+12,C3+6),n); curl("R",4,(50,54,28),n); curl("R",5,(52,54,28),n)
+if "DUMP" in os.environ:
+    import pickle; pickle.dump(dict(rest={b.name:np.array(b.matrix_local) for b in arm.data.bones},par={b.name:(b.parent.name if b.parent else None) for b in arm.data.bones},len={b.name:b.length for b in arm.data.bones},wrist=np.array(pb["wrist.R"].matrix),n=np.array(n),co=co[:13380],faces=[[c[0] for c in F[i]] for i in G["body"]],vt=[[c[1] for c in F[i]] for i in G["body"]],uv=vt,W={k:v for k,v in W.items() if k.endswith(".R") and ("finger" in k or "wrist" in k or "metacarpal" in k)}),open(os.environ["DUMP"],"wb")); os._exit(0)
+import json; GR=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"cam_but.json")))     # thế cầm bút ba ngón, giải sẵn
+if not DUNG:
+    ik("R",GR["wrist"],(-1,.55,-.75)); n=hand("R",GR["fwd"],GR["palm"])
+    for b_,q_ in GR["rot"].items(): pb[b_].matrix_basis=Quaternion(q_).to_matrix().to_4x4()
+    vl.update(); mw=pb["wrist.R"].matrix.copy(); tipP=mw@V(GR["tip"]); pd=(mw.to_3x3()@V(GR["dir"])).normalized(); print("ngoi but",tipP,"huong",pd)
 def reach(chain,end,goal,it=30):
     for _ in range(it):
         for b in reversed(chain):
             h=pb[b].head.copy(); q=(tip(end)-h).rotation_difference(goal-h); a,g=q.to_axis_angle(); rot(b,Quaternion(a,max(-.12,min(.12,g))))
-it=tip("finger2-3.R"); mt=tip("finger3-3.R"); reach(["finger1-1.R","finger1-2.R","finger1-3.R"],"finger1-3.R",it+n*.006+V((.008,.010,.002)))
-ik("L",(.205,-.400,DESK+.046),(1,.5,-.7)); n2=hand("L",(-.42,-.90,-.09),(-.10,-.06,-1))
-for k,a,sp in ((2,(12,16,10),3),(3,(14,18,11),0),(4,(17,20,12),-3),(5,(20,20,12),-7)): curl("L",k,a,n2,-sp)
-ax("finger1-1.L",(0,0,1),-10)
+if not DUNG:
+    ik("L",(.205,-.400,DESK+.046),(1,.5,-.7)); n2=hand("L",(-.42,-.90,-.09),(-.10,-.06,-1))
+    for k,a,sp in ((2,(12,16,10),3),(3,(14,18,11),0),(4,(17,20,12),-3),(5,(20,20,12),-7)): curl("L",k,a,n2,-sp)
+    ax("finger1-1.L",(0,0,1),-10)
+else:
+    for s,sg in (("L",1),("R",-1)):         # tay buông tự nhiên
+        aim("upperarm01."+s,"lowerarm01."+s,(sg*.26,.03,-1)); aim("lowerarm01."+s,"wrist."+s,(sg*.12,-.26,-1)); n_=hand(s,(sg*.05,-.20,-1),(-sg*1,.25,0))
+        for k,a in ((2,(14,20,12)),(3,(18,24,14)),(4,(22,28,16)),(5,(24,30,16))): curl(s,k,a,n_)
 # bút: đi qua điểm chụm ngón cái - ngón trỏ, tựa lên khớp ngón trỏ
 # ---- quần áo từ lưới mẫu
 def cloth(name,cond,off):
@@ -106,11 +117,9 @@ def freeze_low(o):
     for m in s: m.show_viewport=False
     vl.update(); freeze(o)
 freeze_low(body)
-th=tip("finger1-3.R"); m_=pb["finger2-1.R"].head.copy(); rad=(m_-pb["finger3-1.R"].head).normalized(); tr=grip.hand_bvh(body,(-.25,-.6,.7),(.05,-.33,.9))
-g,pd,gap,cst=min((grip.fit(tr,it,th,m_,m_+rad*a+V((0,0,b)),None,seed=q) for a,b,q in ((.012,.022,1),(.012,.012,2),(.02,.022,3))),key=lambda r:r[3]); tipP=g-pd*((g.z-.7574)/pd.z); print("khe ho but-da",gap,"do lech",cst,"huong",pd)
-hz_=[(v.co.z,tuple(v.co)) for v in body.data.vertices if -.2<v.co.x<.03 and -.6<v.co.y<-.40 and .7<v.co.z<.9]; print("tay thap nhat",min(hz_)); print("KQ",[os.environ.get(k) for k in ("ROLL","WRZ","C1","C2")],"thap",round(min(hz_)[0],4),"khe",round(gap,4),"cost",round(cst,4),"dz",round(pd.z,2),"vuon",round((g-tipP).length,3),"tip",[round(q,3) for q in tipP])
+if not DUNG: hz_=[(v.co.z,tuple(v.co)) for v in body.data.vertices if -.2<v.co.x<.03 and -.6<v.co.y<-.40 and .7<v.co.z<.9]; print("tay thap nhat",min(hz_)); print("KQ",[os.environ.get(k) for k in ("ROLL","WRZ","C1","C2")],"thap",round(min(hz_)[0],4),"dz",round(pd.z,2),"tip",[round(q,3) for q in tipP])
 if "POSE" in os.environ: os._exit(0)
-print("pen tip",tipP,"thumb",th,"index",it)
+pass
 freeze(tee); freeze(pants); freeze(socks)
 s=sw.modifiers.new("s","SUBSURF"); s.levels=2; s.subdivision_type="CATMULL_CLARK"; freeze(sw)
 print("sweater verts",len(sw.data.vertices))
@@ -147,6 +156,31 @@ for k_ in range(14):    # làm dịu nếp nhăn vụn, giữ nếp gấp lớn
 lc=max(LP,key=lambda l:P[l][:,2].mean()); mc=P[lc].mean(0); u_,s_,vh=np.linalg.svd(P[lc]-mc); nn=vh[2]*np.sign(vh[2][2]); t=(P-mc)@nn; ra=P-mc-t[:,None]*nn; i=(t>-.05)&(np.linalg.norm(ra,axis=1)<.13)
 P[i]-=ra[i]*(.13*head.ss(t[i],-.05,.0))[:,None]      # ôm cổ áo
 sw.data.vertices.foreach_set("co",P.ravel()); sw.data.update(); print("sim bounds",P.min(0),P.max(0))
+# áo rơi thẳng kiểu nam: vải căng qua chỗ lõm (eo, rãnh lưng, khe mông), không bó theo người
+def drape(P):
+    gi={g.index:g.name for g in sw.vertex_groups}; arw=np.array([min(1,sum(g.weight for g in v.groups if any(k in gi[g.group] for k in ("upperarm","lowerarm","wrist","finger","shoulder01")))) for v in sw.data.vertices])
+    tz=arw<.5; top=P[tz][:,2].max()-.13; bot=P[tz][:,2].min(); nb_=int((top-bot)/.015)+1; zz=np.linspace(bot,top,nb_); TH=72; th=np.linspace(-math.pi,math.pi,TH,endpoint=False); rr=[];cc=[]
+    for z in zz:
+        q=P[tz&(abs(P[:,2]-z)<.011)][:,:2]; cc.append((np.percentile(q,3,0)+np.percentile(q,97,0))/2)
+    cf=[np.polyfit(zz,np.array(cc)[:,k],2) for k in (0,1)]; C=lambda z:np.stack([np.polyval(c,z) for c in cf],-1)
+    for z in zz:
+        q=P[tz&(abs(P[:,2]-z)<.011)][:,:2]-C(z); q_=q@np.array([np.cos(th),np.sin(th)]); sup=q_.max(0)            # hàm tựa của bao lồi
+        rr.append((sup[None,:]/np.clip(np.cos(th[:,None]-th[None,:]),.05,None)+1e3*(np.cos(th[:,None]-th[None,:])<.06)).min(1))
+    R_=np.array(rr)
+    E=R_.copy()                                                     # bao lõm theo chiều cao: chỗ eo thắt được kéo thẳng
+    for a in range(nb_):
+        for b in range(a+2,nb_): u=np.linspace(0,1,b-a+1)[:,None]; E[a:b+1]=np.maximum(E[a:b+1],R_[a]*(1-u)+R_[b]*u)
+    T=R_+(E-R_)*.8
+    for _ in range(3): T=(np.roll(T,1,1)+2*T+np.roll(T,-1,1))/4; T[1:-1]=(T[:-2]+2*T[1:-1]+T[2:])/4
+    rel=P[:,:2]-C(P[:,2]); r0=np.linalg.norm(rel,axis=1); an=(np.arctan2(rel[:,1],rel[:,0])+math.pi)/(2*math.pi)*TH; zi=np.clip((P[:,2]-bot)/(top-bot)*(nb_-1),0,nb_-1.001)
+    a0=np.floor(an).astype(int)%TH; fa=an-np.floor(an); z0=zi.astype(int); fz=zi-z0; bl=lambda z:T[z,a0]*(1-fa)+T[z,(a0+1)%TH]*fa; tg=bl(z0)*(1-fz)+bl(z0+1)*fz
+    fold=.0035*np.sin(P[:,2]*62+5*np.sin(an/TH*2*math.pi*2+1))*np.exp(-((P[:,2]-(bot+.13))/.07)**2)          # vài nếp mềm gần thắt lưng
+    k=(1-head.ss(arw,.05,.5))*(1-head.ss(P[:,2],top-.05,top+.03)); up=np.clip(tg-r0,0,.09)*.88+fold; Q=P.copy(); Q[:,:2]+=rel/r0[:,None]*(up*k)[:,None]; print("ao noi them (mm) max",round((up*k).max()*1000,1)); return Q
+P=drape(P)
+ms=(np.abs(P[:,0])<.10)&(P[:,1]>P[:,1].max()-.16)&(P[:,2]<P[:,2].min()+.24); mw_=(ms*(1-head.ss(np.abs(P[:,0]),.05,.10)))[:,None]
+for k_ in range(90): q_=np.zeros_like(P); np.add.at(q_,ei[:,0],P[ei[:,1]]); np.add.at(q_,ei[:,1],P[ei[:,0]]); P+=mw_*.6*(q_/nb-P)      # xoá vệt hằn giữa lưng
+for k_ in range(6): q_=np.zeros_like(P); np.add.at(q_,ei[:,0],P[ei[:,1]]); np.add.at(q_,ei[:,1],P[ei[:,0]]); P+=fx*(.5 if k_%2==0 else -.3)*(q_/nb-P)
+sw.data.vertices.foreach_set("co",P.ravel()); sw.data.update()
 # lưng quần nằm hẳn trong áo
 from mathutils.bvhtree import BVHTree
 tb=BVHTree.FromPolygons([V(p) for p in P],[tuple(p.vertices) for p in sw.data.polygons])
@@ -158,7 +192,7 @@ for v in pants.data.vertices:
 rib=mats.knit("BoLen",(.40,.33,.25,1),(.66,.58,.47,1),rib=True)
 def band(o,l,r,h,push,sc_=1.):
     C=P[l]; C=C.mean(0)+(C-C.mean(0))*sc_
-    for _ in range(45 if h<.015 else 10): C=(np.roll(C,1,0)+2*C+np.roll(C,-1,0))/4
+    for _ in range(45 if h<.015 else 90 if h>.02 else 10): C=(np.roll(C,1,0)+2*C+np.roll(C,-1,0))/4
     m=C.mean(0); u,s_,vh=np.linalg.svd(C-m); nn=vh[2]; nn=nn*np.sign(nn@push); n=len(C); K=12; vs=[];fs=[];seg=np.linalg.norm(C-np.roll(C,1,0),axis=1).cumsum(); uvv=[]
     for i in range(n):
         o_=C[i]-m; o_-=nn*(o_@nn); o_/=np.linalg.norm(o_)
@@ -173,7 +207,7 @@ bands=[]
 for l in LP:
     m=P[l].mean(0); print("loop",len(l),m.round(3))
     if m[2]>1.0: bands.append((band(sw,l,.0060,.0125,np.array([0,-.2,1.])),"spine01"))
-    elif abs(m[0])>.05 and m[1]<-.2: s="L" if m[0]>0 else "R"; bands.append((band(sw,l,.0045,.017,np.array(pb["wrist."+s].head-pb["lowerarm02."+s].head)),"lowerarm02."+s))
+    elif abs(m[0])>.05 and (DUNG or m[1]<-.2): s="L" if m[0]>0 else "R"; bands.append((band(sw,l,.0045,.017,np.array(pb["wrist."+s].head-pb["lowerarm02."+s].head)),"lowerarm02."+s))
     else: bands.append((band(sw,l,.006,.022,np.array([0,0,-1.])),"root"))
 sw.data.materials.clear(); sw.data.materials.append(mats.knit("Len",(.40,.33,.25,1),(.66,.58,.47,1)))
 tee.data.materials.append(mats.fabric("Thun",(.75,.75,.74))); pants.data.materials.append(mats.fabric("QuanMat",(.045,.05,.065))); socks.data.materials.append(mats.fabric("TatMat",(.55,.53,.5)))
@@ -186,8 +220,10 @@ mk=body.modifiers.new("GiauDa","MASK"); mk.vertex_group="hien"; body.modifiers.m
 # bút
 def cyl(name,a,b,r1,r2,mat):
     a,b=V(a),V(b); bpy.ops.mesh.primitive_cone_add(vertices=32,radius1=r1,radius2=r2,depth=(b-a).length,location=(a+b)/2,rotation=(b-a).to_track_quat("Z","Y").to_euler()); o=bpy.context.object; o.name=name; bpy.ops.object.shade_smooth_by_angle(); o.data.materials.append(mat); return o
-bk=mats.simple("ButDen",(.015,.016,.02),.22); gd=mats.simple("ButVang",(.85,.6,.25),.22,1.)
-pen=[cyl("But",tipP,tipP+pd*.010,.0004,.0026,gd),cyl("But",tipP+pd*.010,tipP+pd*.026,.0026,.0043,gd),cyl("But",tipP+pd*.026,tipP+pd*.138,.0044,.0044,bk),cyl("But",tipP+pd*.088,tipP+pd*.091,.0047,.0047,gd)]
+pen=[]
+if not DUNG:
+    bk=mats.simple("ButDen",(.015,.016,.02),.22); gd=mats.simple("ButVang",(.85,.6,.25),.22,1.)
+    pen=[cyl("But",tipP,tipP+pd*.010,.0004,.0026,gd),cyl("But",tipP+pd*.010,tipP+pd*.026,.0026,.0043,gd),cyl("But",tipP+pd*.026,tipP+pd*.138,.0044,.0044,bk),cyl("But",tipP+pd*.088,tipP+pd*.091,.0047,.0047,gd)]
 # ---- gắn đồ trên đầu theo xương đầu, rồi lấy tư thế ngồi làm tư thế gốc
 D=pb["head"].matrix@arm.data.bones["head"].matrix_local.inverted()
 for o in hair_objs+eyes+gl+[l[0] for l in lash]: o.matrix_world=D@o.matrix_world
@@ -201,7 +237,13 @@ for o in pen: att(o,"finger2-1.R")
 for o,b in bands: att(o,b)
 for o in (body,sw,tee,pants,socks):
     m=o.modifiers.new("Xuong","ARMATURE"); m.object=arm; o.modifiers.move(len(o.modifiers)-1,0); o.parent=arm
-sc["pen_tip"]=list(tipP); sc["eye"]=list((eyes[0].matrix_world.translation+eyes[1].matrix_world.translation)/2)
+sc["dung"]=DUNG
+if not DUNG: sc["pen_tip"]=list(tipP)
+mo_=[k for k in vg if "mouth" in k]; print("mieng",mo_); mu_=co[vg["joint-mouth"]].mean(0) if "joint-mouth" in vg else E+np.array([-E[0],-.03,-.07]); sc["mouth"]=list(D@V(mu_))
+sc["sole"]=float(min((v.co.z for v in socks.data.vertices)))
+sc["hip"]=[float(x) for x in arm.data.bones["upperleg01.L"].head_local]
+print("san",sc["sole"],"hong",list(sc["hip"]),"mieng",list(sc["mouth"]))
+sc["eye"]=list((eyes[0].matrix_world.translation+eyes[1].matrix_world.translation)/2)
 print("eye",list(sc["eye"]))
 for i in bpy.data.images: 
     if i.filepath: i.pack()

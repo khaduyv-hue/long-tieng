@@ -24,6 +24,23 @@ def path(seed=11):
         if an[i] is None: j=max(q for q in range(len(ii)) if ii[q]<i); u=(i-ii[j])/(ii[j+1]-ii[j]); u=u*u*(3-2*u); an[i]=vv[j]*(1-u)+vv[j+1]*u
     a=np.array([adv,sx,sy,up,an]).T; f=lambda q:(np.roll(q,1,0)+2*q+np.roll(q,-1,0))/4
     a[:,3]=f(f(a[:,3])); a[:,0]=f(f(a[:,0])); a[:,4]=f(f(a[:,4])); a[:,1:3]=.7*a[:,1:3]+.3*f(a[:,1:3]); return a,m,m+think,x
+def ink(sc,a,L,tip,k=8,w=.00021):
+    """Nét mực hiện dần đúng chỗ ngòi bút vừa đi qua (mặt phẳng nhỏ, bộ sửa Build hiện theo khung hình)."""
+    from mathutils.bvhtree import BVHTree
+    pages=[BVHTree.FromPolygons([o.matrix_world@v.co for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons]) for o in bpy.data.objects if o.name.startswith("Vo") and o.type=="MESH"]
+    def zp(x,y):
+        h=[t.ray_cast(V((x,y,1.)),V((0,0,-1)))[0] for t in pages]; h=[q.z for q in h if q]; return max(h) if h else tip.z
+    X=tip.x+L*.55-a[:,0]-a[:,1]; Y=tip.y-a[:,2]; up=a[:,3]; vs=[];fs=[]
+    def cr(q,i,u):                      # Catmull-Rom
+        p0,p1,p2,p3=(q[min(N-1,max(0,i+j))] for j in (-1,0,1,2)); return .5*(2*p1+(p2-p0)*u+(2*p0-5*p1+4*p2-p3)*u*u+(3*p1-p0-3*p2+p3)*u**3)
+    for i in range(N-1):
+        for j in range(k):
+            A=V((cr(X,i,j/k),cr(Y,i,j/k),0)); B=V((cr(X,i,(j+1)/k),cr(Y,i,(j+1)/k),0)); d=(B-A); on=max(up[i],up[i+1])<.0004 and d.length>1e-6; e=V((-d.y,d.x,0)).normalized()*w if on else V((0,0,0)); d=d.normalized()*w*.5 if on else V((0,0,0))
+            n=len(vs)
+            for q in ((A-e-d),(B-e+d),(B+e+d),(A+e-d)): vs.append((q.x,q.y,zp(q.x,q.y)+.00022) if on else (A.x,A.y,.70))
+            fs.append((n,n+1,n+2,n+3))
+    me=bpy.data.meshes.new("Muc"); me.from_pydata(vs,[],fs); o=bpy.data.objects.new("Muc",me); sc.collection.objects.link(o); m=bpy.data.materials.new("Muc"); m.use_nodes=True; b=m.node_tree.nodes["Principled BSDF"]; b.inputs["Base Color"].default_value=(.012,.016,.05,1); b.inputs["Roughness"].default_value=.5; me.materials.append(m)
+    q=o.modifiers.new("Hien","BUILD"); q.frame_start=1; q.frame_duration=N-1; print("mat giay duoi ngoi but",round(zp(tip.x,tip.y),5),"ngoi but",round(tip.z,5))
 def run(sc,rain):
     sc.frame_start,sc.frame_end=1,N; arm=bpy.data.objects["Xuong"]; pb=arm.pose.bones; B=arm.data.bones; tau=2*math.pi
     for p in pb: p.rotation_mode="QUATERNION"
@@ -40,7 +57,7 @@ def run(sc,rain):
     w=np.exp(-((co[:,2]-.90)/.13)**2-(co[:,0]/.17)**2); k.data.foreach_set("co",(co+no*(.0055*w)[:,None]+np.array([0,0,.0028])*w[:,None]).ravel())
     H=lambda b:B[b].head_local.copy(); tip=V(sc["pen_tip"]); S0,E0,W0,M0=H("upperarm01.R"),H("lowerarm01.R"),H("wrist.R"),H("finger2-1.R"); la,lb=(E0-S0).length,(W0-E0).length
     fw=tip-W0; fw.z=0; fw.normalize(); sd=V((-fw.y,fw.x,0)); flexax=fw.cross(Z).normalized(); lev=(M0.z-tip.z); arml=V((tip.x-W0.x,tip.y-W0.y)).length
-    a,wr_end,th_end,L=path(); blink=(58,th_end+3); err=0; eyes=[o for o in bpy.data.objects if o.name in("Mat.L","Mat.R")]; ey0=[(o,o.matrix_world.copy(),o.matrix_basis.copy()) for o in eyes]
+    a,wr_end,th_end,L=path(); blink=(th_end+3,); err=0; eyes=[o for o in bpy.data.objects if o.name in("Mat.L","Mat.R")]; ey0=[(o,o.matrix_world.copy(),o.matrix_basis.copy()) for o in eyes]
     print("dong",round(L,4),"viet den khung",wr_end,"nghi den",th_end)
     pulse=lambda f,a_,b_:max(0.,min(1.,(f-a_)/9,(b_-f)/9)); sm=lambda u:u*u*(3-2*u)
     for f in range(1,N+2):
@@ -66,4 +83,5 @@ def run(sc,rain):
         b=max(math.exp(-((f-c)/(1.6 if f<c else 2.6))**2) for c in blink)
         for s_ in "LR": rot("orbicularis03."+s_,((X,24*b if b>.01 else 0),),f)
         rain.location.z=-12.8*(((f-1)%48)/48); rain.keyframe_insert("location",index=2,frame=f)
+    ink(sc,a,L,tip)
     print("sai so ngoi but (mm)",round(err*1000,3)); sc.frame_set(1)

@@ -148,7 +148,7 @@ for i in range(5): a=i*2*math.pi/5+.3; q=(.30*math.cos(a),.03+.30*math.sin(a),.0
 bpy.ops.mesh.primitive_grid_add(size=1,location=(0,.5,.006)); o=put(bpy.context.object); o.scale=(2.4,2.2,1); o.data.materials.append(mats.fabric("Tham",(.20,.09,.07),300))
 # ánh sáng xanh ngoài cửa sổ + đèn nền rất nhẹ
 for s in (1,-1): l=bpy.data.lights.new("TroiDem","AREA"); l.shape="RECTANGLE"; l.size=ww; l.size_y=1.2; l.energy=62; l.color=(.45,.62,1); q=bpy.data.objects.new("TroiDem",l); C.objects.link(q); q.location=(s*wx,Y-.12,1.6); q.rotation_euler=(R(-90)+math.pi,0,0) if False else (R(90),0,math.pi) ; q.visible_camera=False
-import animate; animate.run(sc,bpy.data.objects["Mua"])
+if not sc.get("dung"): import animate; animate.run(sc,bpy.data.objects["Mua"])
 w=bpy.data.worlds.new("Dem"); sc.world=w; w.use_nodes=True; w.node_tree.nodes["Background"].inputs[0].default_value=(.10,.13,.22,1); w.node_tree.nodes["Background"].inputs[1].default_value=.6
 def fill(n,p,t,e,c,s):   # đèn phụ kiểu phim trường, không thấy trong khung hình
     l=bpy.data.lights.new(n,"AREA"); l.energy=e; l.color=c; l.size=s; o=bpy.data.objects.new(n,l); C.objects.link(o); o.location=p; o.rotation_euler=(V(t)-V(p)).to_track_quat("-Z","Y").to_euler(); o.visible_camera=False; o.visible_transmission=False; o.visible_glossy=n=="DenPhu"
@@ -161,6 +161,7 @@ e=V(sc["eye"]); sc.camera=cam("Cam1_ChinhDien",(.80,-1.10,1.22),(-.05,-.22,.985)
 cam("Cam5_NghiengNguoi",(-1.35,-.62,1.10),(.05,-.30,1.0),42,2.8,e); cam("Cam6_QuaVai",(.52,.50,1.62),(-.14,-.68,.86),34,3.2,(0,-.45,.78))
 cam("Cam7_CuaSoMua",(.70,-.10,1.24),(.90,-1.2,1.25),38,2.2,(.93,-1.12,1.05)); cam("Cam8_ToanPhong",(2.05,1.55,1.75),(-.15,-.65,.98),24,6.3,(0,-.2,1.0))
 cam("Cam9_TuTrenXuong",(-.02,-.60,2.25),(-.02,-.60,.75),35,4.,(0,-.45,.78)); bpy.data.objects["Cam9_TuTrenXuong"].rotation_euler=(0,0,math.pi); cam("Cam10_NgoaiCuaSo",(1.50,-2.0,1.50),(.30,-.40,1.07),46,3.5,e)
+if sc.get("dung"): import nghi; nghi.run(sc,bpy.data.objects["Mua"],C,cam,fill,glow)
 r=sc.render; r.engine="CYCLES"; sc.cycles.samples=160; sc.cycles.use_denoising=True; sc.cycles.adaptive_threshold=.02; sc.cycles.max_bounces=8; sc.cycles.transparent_max_bounces=16; sc.cycles.caustics_reflective=sc.cycles.caustics_refractive=False; sc.cycles.sample_clamp_indirect=4; r.resolution_x,r.resolution_y=1920,1080; r.fps=24; sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"
 for i in bpy.data.images:
     if i.filepath and not i.packed_file: i.pack()

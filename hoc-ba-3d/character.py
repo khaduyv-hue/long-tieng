@@ -16,5 +16,6 @@ FACE = {
  "eyebrows/eyebrows-trans-down": .05, "eyebrows/eyebrows-trans-forward": .15,
  "mouth/mouth-angles-up": .5, "mouth/mouth-scale-horiz-decr": .12, "mouth/mouth-cupidsbow-incr": .3,
  "mouth/mouth-lowerlip-volume-decr": .2, "mouth/mouth-upperlip-volume-decr": .2, "mouth/mouth-lowerlip-height-decr": .2,
- "torso/measure-shoulder-dist-decr": .35, "torso/torso-scale-horiz-decr": .2,
+ "torso/measure-shoulder-dist-incr": .25, "torso/torso-vshape-incr": .45, "torso/torso-muscle-dorsi-incr": .25, "torso/measure-waist-circ-incr": .15,
+ "torso/measure-hips-circ-decr": .45, "hip/hip-scale-horiz-decr": .35, "buttocks/buttocks-volume-decr": .7,
 }
