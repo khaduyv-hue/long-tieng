@@ -18,12 +18,10 @@ def creak(d,r0,r1,p=1.):      # kẽo kẹt kiểu bám - trượt
 def boing(f=230,d=.55): t=T(d); return np.sin(2*np.pi*np.cumsum(f*(1+.22*np.exp(-t*4)*np.sin(2*np.pi*13*t)))/SR)*np.exp(-t*7)*(1-np.exp(-t/.003))
 def chime(m,v=1.): f=440*2**((m-69)/12); t=T(1.8); return v*(np.sin(2*np.pi*f*t)*np.exp(-t*3)+.25*np.sin(2*np.pi*3.01*f*t)*np.exp(-t*8))*(1-np.exp(-t/.002))
 t=np.arange(N)/SR; lf=.65+.35*np.sin(2*np.pi*t/8-1)+.12*np.sin(2*np.pi*3*t/8); wd=1.7 if K=="N_ngamtuyet" else 1.
-for c in (0,1): o[:,c]+=band(N,140,520)*lf*.0062*wd+band(N,70,190)*.0022+band(N,900,1500)*lf**3*.0016*wd      # gió tuyết ngoài kính
-for s in range(8): put(modal([1750 if s%2 else 2050,4200],[.006,.003],[1,.4],.04),s+.5,.010,-.6)            # đồng hồ tích tắc xa
-if LOOP:
-    # không có tiếng viết (chủ kênh yêu cầu bỏ)
-    put(servo(.55,150,235),97/24,.010,.1); put(servo(.60,230,145),150/24,.010,.1); put(creak(.30,34,58,1.3),112/24,.018,.1); put(chime(86,.8),118/24,.022,.2); put(chime(93,.7),122/24,.020,.3)
-    for b in (38,104,128,133,168): put(click(1.3),b/24,.007,.1)
+for c in (0,1): o[:,c]+=band(N,140,520)*lf*.0062*wd+band(N,70,190)*.0022+(0 if LOOP else band(N,900,1500)*lf**3*.0016*wd)      # gió tuyết ngoài kính
+for s in range(0 if LOOP else 8): put(modal([1750 if s%2 else 2050,4200],[.006,.003],[1,.4],.04),s+.5,.010,-.6)            # đồng hồ tích tắc xa
+if LOOP:      # cảnh ngồi viết: chỉ có tiếng xung quanh (gió tuyết trầm ngoài kính, lò sưởi rì rầm), không tiếng bút, không tiếng lách cách
+    for c in (0,1): o[:,c]+=band(N,90,260)*.0040*(1+.25*np.sin(2*np.pi*2*t/8+c))
 for b in ev.get("chop",[]): put(click(1.3),b,.008)
 if K=="N_vuonvai":
     put(servo(1.2,140,310),.95,.014); put(creak(1.3,22,60,.9),1.1,.050); 
