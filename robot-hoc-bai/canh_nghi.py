@@ -77,7 +77,7 @@ def run(name,g):
             q=o.shape_key_add(name=str(k)); q.data.foreach_set("co",P.astype("f").ravel()); q.value=0; q.keyframe_insert("value",frame=L[i-1][0]); q.value=1; q.keyframe_insert("value",frame=k)
             if i+1<len(L): q.value=0; q.keyframe_insert("value",frame=L[i+1][0])
     c=g["cam"]; Lc=lambda p:V(W)+V(p)
-    if name in("vuonvai","daycot"): f0=Lc((-.045,.19,.13)); cm=c("N_"+name,Lc((-.20,.70,.150)),Lc((-.050,.10,.106)),46,7.,f0)
+    if name in("vuonvai","daycot"): f0=Lc((-.045,.19,.13)); cm=c("N_"+name,Lc((-.20,.70,.150)),Lc((-.044,.10,.106)),43,7.,f0)
     if name=="ngamtuyet": cm=c("N_"+name,Lc((.045,.30,.335)),Lc((.190,-.30,.218)),42,7.,Lc((.205,-.14,.25)))
     if name=="dibo": cm=c("N_"+name,Lc((-.05,.86,.150)),Lc((-.02,.12,.088)),42,7.,Lc((0,.215,.1)))
     json.dump(ev,open(g["OUT"].replace(".blend",".json"),"w")); return cm

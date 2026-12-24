@@ -174,7 +174,7 @@ if MODE=="ban":
     for o in PH.objects:
         n=o.name.split(".")[0]
         if n in("Vo","BiaVo","Muc"): o.hide_render=True
-        if n in("Coc","CaPhe","QuaiCoc"): o.location+=V((.425,-.09,0))
+        if n in("Coc","CaPhe","QuaiCoc"): o.location+=V((.425,-.022,0))
         if n in("Sach","Ruot") and o.location.z<1. and o.location.x>.5: o.location+=V((.06,-.05,0))
         if n in("La","Chau"): o.location.x+=.17
     for o in bpy.data.objects:
@@ -182,7 +182,7 @@ if MODE=="ban":
         k={"DenPhu":0,"DenToc":.10,"DenVien":.10,"TroiDem":.42,"TroiDem.001":.4,"DenTuong":.7}.get(o.name); 
         if k is not None: o.data.energy*=k; o.hide_render=k==0
     L=lambda p:W+V(p); l=light("DeNho",L(hc+ax*.014),L((.0,.090,tz)),.80,(1.,.60,.28),.005,"SPOT"); light("Chinh",L((-.42,.34,.36)),L((0,.03,.12)),1.25,(1.,.70,.42),.14); light("ChongToi",L((.30,.42,.22)),L((0,.03,.12)),.35,(.62,.74,1.),.30); light("Vien",L((.26,-.34,.34)),L((0,0,.12)),2.6,(.42,.62,1.),.14); light("DenHdL",L((-.142,-.030,.185)),L((0,0,0)),.10,(1.,.62,.28),.006,"POINT")
-    f=L((0,.04,.146)); cam("R1_Chinh",L((-.185,.585,.140)),L((-.040,.0,.103)),48,9. if DIEN else 5.,f); cam("R2_CanMat",L((-.17,.40,.128)),L((-.014,.0,.132)),62,8.,f); cam("R3_TuTren",L((-.13,.325,.325)),L((.004,.030,.088)),37,9.,L((.01,.08,.07))); cam("R4_SauLung",L((.18,-.32,.200)),L((-.014,.03,.112)),34,8.,L((0,-.03,.12)))["phoi_sang"]=.8
+    f=L((0,.04,.146)); cam("R1_Chinh",L((-.185,.585,.140)),L((-.012,.0,.103)),41,9. if DIEN else 5.,f); cam("R2_CanMat",L((-.17,.40,.128)),L((-.014,.0,.132)),62,8.,f); cam("R3_TuTren",L((-.13,.325,.325)),L((.004,.030,.088)),37,9.,L((.01,.08,.07))); cam("R4_SauLung",L((.18,-.32,.200)),L((-.014,.03,.112)),34,8.,L((0,-.03,.12)))["phoi_sang"]=.8
 else:
     for o in list(PH.objects): bpy.data.objects.remove(o)
     for o in [o for o in bpy.data.objects if o.type=="LIGHT"]: bpy.data.objects.remove(o)
