@@ -42,6 +42,8 @@ def run(name,g):
         w=ss(t,2.1,2.7)*(1-ss(t,4.6,5.0)); roll=spring(.17*np.sin(2*pi*(t-2.1)/2.6)*w,1.4,.7); bob=.0065*np.clip(u,0,1.2)*w-.006*bump(5.45,.22); pitch=-.07*u
         for s in (1,-1): fpitch[s]=-.30*w
         tl=.20*w-.16*bump(5.5,.3)-.04; rl=-.25*roll+.05*np.sin(2*pi*t/4); sh=ss(t,5.9,6.1)*(1-ss(t,6.7,7.2)); tn=.30*np.sin(2*pi*3.1*(t-5.9))*sh; bl=.93*ss(t,2.0,2.3)*(1-ss(t,4.9,5.1))+.9*sh; blinks=[.6,7.5]; ev={"ket":[1.0,2.3,3.4,4.5],"tha":[5.2],"lac":[6.0]}
+    if name=="vaytay":      # tư thế chụp avatar: nghiêng đầu, một tay vẫy
+        base[:]=(-.045,.190,0); rz[:]=.22; a=2.55; R=.058; hp[-1][:]=(-(.0325+R*math.sin(a)),.022,.087-R*math.cos(a)); hr[-1][:,1]=2.75; hp[1][:]=(.052,.012,.050); rl[:]=.17; tn[:]=-.06; tl[:]=-.03; roll[:]=-.05; blinks=[]; glow[:]=.5
     if name=="daycot":
         base[:]=(-.045,.190,0); rz[:]=.34+2.05; go=ss(t,.5,1.2)*(1-ss(t,5.9,6.5)); tw=[1.35+.86*i for i in range(5)]; ph=np.zeros(T); key=np.zeros(T)
         for c in tw: q=ss(t,c,c+.42); key-=1.9*q; ph-=1.9*q-1.9*ss(t,c+.46,c+.80)
@@ -77,7 +79,7 @@ def run(name,g):
             q=o.shape_key_add(name=str(k)); q.data.foreach_set("co",P.astype("f").ravel()); q.value=0; q.keyframe_insert("value",frame=L[i-1][0]); q.value=1; q.keyframe_insert("value",frame=k)
             if i+1<len(L): q.value=0; q.keyframe_insert("value",frame=L[i+1][0])
     c=g["cam"]; Lc=lambda p:V(W)+V(p)
-    if name in("vuonvai","daycot"): f0=Lc((-.045,.19,.13)); cm=c("N_"+name,Lc((-.20,.70,.150)),Lc((-.044,.10,.106)),43,7.,f0)
+    if name in("vuonvai","daycot","vaytay"): f0=Lc((-.045,.19,.13)); cm=c("N_"+name,Lc((-.20,.70,.150)),Lc((-.044,.10,.106)),43,7.,f0)
     if name=="ngamtuyet": cm=c("N_"+name,Lc((.045,.30,.335)),Lc((.190,-.30,.218)),42,7.,Lc((.205,-.14,.25)))
     if name=="dibo": cm=c("N_"+name,Lc((-.05,.86,.150)),Lc((-.02,.12,.088)),42,7.,Lc((0,.215,.1)))
     json.dump(ev,open(g["OUT"].replace(".blend",".json"),"w")); return cm
