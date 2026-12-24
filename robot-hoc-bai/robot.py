@@ -54,7 +54,7 @@ def enamel(n,col,chip=.655,met=(.30,.27,.23)):          # sơn men cũ: xước 
 def metal(n,col,r=.3):
     m=new(n); p=m.n("ShaderNodeTexCoord").outputs["Object"]; d=m.noise(p,120,6,.65); m.P(Base_Color=m.mix(m.rng(d,.38,.7,0,.8),(*col,1),(*[x*.38 for x in col],1)),Metallic=1.,Roughness=m.rng(d,.3,.7,r-.06,r+.18)); return bpy.data.materials[n]
 def glow(n,col,e): return simple(n,(0,0,0),.4,0,Emission_Color=(*col,1),Emission_Strength=e)
-cream=enamel("R_Kem",(.74,.60,.41)); teal=enamel("R_Xanh",(.075,.19,.17),.665); red=enamel("R_Do",(.42,.075,.045),.67); brass=metal("R_Dong",(.72,.46,.18)); dkm=metal("R_Toi",(.10,.10,.11),.38); rub=simple("R_CaoSu",(.025,.024,.026),.62)
+cream=enamel("R_Kem",(.74,.60,.41)); hcream=simple("R_KemTay",(.70,.565,.385),.5); teal=enamel("R_Xanh",(.075,.19,.17),.665); red=enamel("R_Do",(.42,.075,.045),.67); brass=metal("R_Dong",(.72,.46,.18)); dkm=metal("R_Toi",(.10,.10,.11),.38); rub=simple("R_CaoSu",(.025,.024,.026),.62)
 vis=simple("R_KinhMat",(.006,.007,.010),.06,0,Coat_Weight=1.,Coat_Roughness=.03); eye=glow("R_Mat",(1.,.36,.05),1.0); core=glow("R_MatTam",(1.,.50,.12),2.0); gauge=glow("R_Gio",(1.,.42,.08),1.6); off=simple("R_GioTat",(.05,.045,.04),.5); wire=metal("R_Gong",(.95,.66,.28),.2)
 scarf=mats.knit("R_Khan",(.23,.028,.016,1),(.50,.085,.045,1),520.); yel=simple("R_But",(.80,.44,.07),.38); woodt=simple("R_GoNhat",(.62,.43,.25),.62); lead=simple("R_Chi",(.03,.03,.035),.35); pink=simple("R_Tay",(.70,.27,.24),.7); paper=simple("R_Giay",(.78,.72,.60),.8); wht=enamel("R_Trang",(.76,.72,.63),.69)
 thr=[mats.fabric("R_Chi%d"%i,c,2600) for i,c in enumerate(((.42,.09,.05),(.07,.20,.21),(.62,.40,.12)))]
@@ -62,7 +62,7 @@ def hose(P,r,n=None):            # tay chân ống ruột gà
     L=sum((V(a)-V(b)).length for a,b in zip(P,P[1:])); k=int(n or L/(r*.62)); d=np.cumsum([0]+[(V(a)-V(b)).length for a,b in zip(P,P[1:])]); A=np.array([list(p) for p in P]); K=k*6; s=np.linspace(0,d[-1],K+1); Q=[V([np.interp(x,d,A[:,i]) for i in range(3)]) for x in s]
     tube("Ong",Q,[r*(1.-.20*(.5+.5*math.cos(2*pi*i/6))**2) for i in range(K+1)],dkm)
 def cap(a,b,r,mat,r2=None): a,b=V(a),V(b); r2=r2 or r; sup("K",a,(r,)*3,mat,K=24,J=16); sup("K",b,(r2,)*3,mat,K=24,J=16); d=(b-a); tube("K",[a+d*i/6 for i in range(7)],[r+(r2-r)*i/6 for i in range(7)],mat,K=24)
-def finger(a,m_,b): cap(a,m_,.0026,cream,.0024); cap(m_,b,.0024,cream,.0021); sup("Khop",m_,(.0028,)*3,brass,K=24,J=16)
+def finger(a,m_,b): cap(a,m_,.0026,hcream,.0024); cap(m_,b,.0024,hcream,.0021); sup("Khop",m_,(.0028,)*3,brass,K=24,J=16)
 def head(cz,tilt=0.,turn=0.,look=(0,0)):
     n0=set(C.objects); B=sup
     B("Dau",(0,0,0),(.0415,.0335,.0315),cream,4.2,3.6); ring("Vien",(0,.0318,-.001),.0243,.0011,brass,rx=1.36,e=4.); B("Kinh",(0,.0062,-.001),(.0335,.0290,.0240),vis,4.4,4.)
@@ -92,7 +92,7 @@ def neckscarf(z):
     for d,l in ((-.004,.030),(.0035,.024)): tube("Khan",bez((-.0135+d*.4,.0225,z-.001),(-.015+d,.0290,z-.008),(-.0165+d*1.4,.0295,z-l*.6),(-.0175+d*1.8,.0290,z-l)),[.0040+.0014*min(1,i/8) for i in range(25)],scarf,uv=True,K=24,flat=.42,up=(0,1,.2))
 def spool(c,h,r,th): lathe("Cuon",c,[(0,0),(r,0),(r,h*.13),(r*.62,h*.22),(r*.62,h*.78),(r,h*.87),(r,h),(0,h)],woodt); lathe("Cuon",c,[(r*.6,h*.2),(r*.80,h*.24),(r*.84,h*.5),(r*.80,h*.76),(r*.6,h*.8)],th)
 def foot(x,y,z,rz=0.): R=M.Rotation(rz,3,"Z"); sup("Chan",(x,y+.004,z+.0062),(.0122,.0178,.0082),cream,2.6,2.3,R); sup("De",(x,y+.004,z+.0022),(.0128,.0186,.0024),rub,2.6,3,R); sup("MatCa",(x,y-.002,z+.0140),(.0060,)*3,brass,K=28,J=18)
-def hand(p,d,mat=cream): p,d=V(p),V(d).normalized(); cyl("CoTay",p-d*.0125,p-d*.0055,.0062,brass,.0068); sup("Ban",p,(.0078,.0078,.0066),mat,2.4)
+def hand(p,d,mat=hcream): p,d=V(p),V(d).normalized(); cyl("CoTay",p-d*.0125,p-d*.0055,.0062,brass,.0068); sup("Ban",p,(.0078,.0078,.0066),mat,2.4)
 def pencil(tip,d,L=.058,r=.0030):
     tip,d=V(tip),V(d).normalized(); at=lambda t:tip+d*t; cyl("BC",tip,at(.0022),.0002,lead,.0009); cyl("BC",at(.0022),at(.0085),.0009,woodt,r); q=d.to_track_quat("Z","Y").to_matrix(); lathe("BC",at(.0085),[(r,0),(r,L-.0165)],yel,6,q).data.set_sharp_from_angle(angle=.3); cyl("BC",at(L-.008),at(L-.004),r*1.06,brass); cyl("BC",at(L-.004),at(L),r*.95,pink)
 def gear(c,r,th,mat,k=12,rot=None):
