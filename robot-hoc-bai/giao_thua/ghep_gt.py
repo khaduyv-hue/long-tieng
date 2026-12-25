@@ -1,10 +1,10 @@
 """Ghép tập Giao thừa. Nền + vùng Cót (dung_canh.py) rồi vẽ tuyết, nến, kim đồng hồ, pháo hoa, chữ (lop_2d.py, dong_ho.py).
 THU = thư mục các cảnh. python ghep_gt.py THU gop <cảnh> | anh ra.png giây,... | hinh ra.mp4 t0,dài
-Mốc: 0 mở đầu, 56 tên kênh, 62 phiên 1 (22:00 trên tháp), mỗi phiên 1800 giây, 7262 = đúng nửa đêm, 7334 hết."""
+Mốc: 0 mở đầu, 56 tên kênh, 62 phiên 1 (22:00 trên tháp), mỗi phiên 1800 giây, 7262 = đúng nửa đêm, 7342 hết."""
 import sys,os,glob,json,subprocess,functools,math,numpy as np,cv2; from PIL import Image,ImageDraw
 O=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[O,os.path.dirname(O)]
 import ghep_dai as g, dong_ho as D, lop_2d as l2, lich_phao
-THU=sys.argv[1]; W,H,FPS=1920,1080,24; S0,HOC,NGHI=62,1500,300; TM=S0+4*(HOC+NGHI); HET=TM+72; PH=lich_phao.lich(62); em=g.em
+THU=sys.argv[1]; W,H,FPS=1920,1080,24; S0,HOC,NGHI=62,1500,300; TM=S0+4*(HOC+NGHI); HET=TM+80; PH=lich_phao.lich(70); em=g.em
 GOC=[["G1","G3","G2","G5","G4","G1","G2","G3","G5","G4"],["G2","G4","G5","G1","G3","G2","G5","G1","G4","G3"],["G4","G2","G3","G1","G5","G4","G3","G2","G1","G5"],["G1","G5","G4","G2","G3","G5","G1","G4","G2","G1"]]
 VIEC=["N_daycot","N_nguoituyet","N_vuonvai","N_phaobong"]; CO={"G2":1.45,"G3":1.3,"G5":1.4,"N_daycot":1.2,"N_nguoituyet":1.2,"N_vuonvai":1.2,"N_phaobong":1.2}
 def ds():
@@ -117,7 +117,7 @@ def khung(n):
         if e<7.5: z=g.hien(e,.25,7.3,.8); r=g.Dich(300,300,1320,480); A=int(255*z); chu(r,640,285,"Happy New Year",D.F("Fredoka",92,650),CAM,A); chu(r,640,400,"2027",D.F("Fredoka",124,650),KEM,A); g2(r,300,300)
         z=g.hien(e,24.8,31.4,.7)
         if z>.003: r=g.Dich(300,820,1320,220); A=int(255*z); chu(r,640,610,"You finished 4 rounds. I'm proud of you!",D.F("Fredoka",40,600),KEM,A); g2(r,300,820)
-        z=em((e-60)/1.)
+        z=em((e-68)/1.)
         if z>.003: g.toi(f,.32*z); r=g.Dich(300,340,1320,360); A=int(255*z); chu(r,640,305,"Thank you for studying with me",D.F("Fredoka",62,650),CAM,A); chu(r,640,385,"See you next year  ·  Study with Cott",D.F("Nunito",30,700),KEM,A); g2(r,300,340)
         if HET-t<2.6: g.toi(f,1-em((HET-t-.1)/2.5))
     return f
