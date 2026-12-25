@@ -1,6 +1,6 @@
 """Hiệu ứng âm thanh tự tổng hợp cho từng cảnh 8 giây. python am_thanh.py <cảnh> ra.wav [su_kien.json]"""
 import sys,json,numpy as np; from scipy.signal import butter,sosfilt; from scipy.io import wavfile
-SR=48000; N=8*SR; K=sys.argv[1]; rg=np.random.default_rng(sum(map(ord,K))); o=np.zeros((N,2)); LOOP=K.startswith("R"); ev=json.load(open(sys.argv[3])) if len(sys.argv)>3 else {}
+SR=48000; N=8*SR; K=sys.argv[1]; rg=np.random.default_rng(sum(map(ord,K))); o=np.zeros((N,2)); LOOP=K.startswith("R") or K=="N_nhintuyet"; ev=json.load(open(sys.argv[3])) if len(sys.argv)>3 else {}
 def band(n,a,b): F=np.fft.rfft(rg.standard_normal(n)); f=np.fft.rfftfreq(n,1/SR); F*=1/(1+(a/np.maximum(f,1))**4)/(1+(f/b)**4); x=np.fft.irfft(F,n); return x/np.sqrt((x**2).mean())
 def put(x,t,g,pan=0.):
     i=int(t*SR); s=np.column_stack([x*np.cos((pan+1)*np.pi/4),x*np.sin((pan+1)*np.pi/4)])*g

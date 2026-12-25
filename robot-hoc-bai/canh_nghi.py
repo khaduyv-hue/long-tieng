@@ -2,9 +2,10 @@
 import bpy,math,json,numpy as np; from mathutils import Vector as V, Euler, Matrix as M
 T=192; FPS=24; fr=np.arange(T); t=fr/FPS; pi=math.pi
 ss=lambda x,a,b:(lambda q:q*q*(3-2*q))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
+LP=False     # cảnh lặp vòng: lò xo chạy trước 2 vòng để khung cuối nối êm vào khung đầu
 def spring(tg,f,z):
     tg=np.broadcast_to(np.asarray(tg,float),(T,)); w=2*pi*f; x=tg[0]; v=0.; o=np.zeros(T)
-    for k in range(T*8): i=k//8; a=w*w*(tg[i]-x)-2*z*w*v; v+=a/(FPS*8); x+=v/(FPS*8); o[i]=x
+    for k in range(T*8*(3 if LP else 1)): i=k//8%T; a=w*w*(tg[i]-x)-2*z*w*v; v+=a/(FPS*8); x+=v/(FPS*8); o[i]=x
     return o
 def bump(c,w): return ss(t,c-w,c)*(1-ss(t,c,c+w))
 def hv(a,b,c,d,r,k=18,m=20):
@@ -12,6 +13,7 @@ def hv(a,b,c,d,r,k=18,m=20):
     for i in range(K+1): n=n-Tn[i]*(n@Tn[i]); n/=np.linalg.norm(n); q=np.cross(Tn[i],n); rr=r*(1-.20*(.5+.5*math.cos(2*pi*i/6))**2); o.append(Q[i]+rr*(np.cos(an)[:,None]*n+np.sin(an)[:,None]*q))
     return np.vstack(o)
 def run(name,g):
+    global LP; LP=name=="nhintuyet"
     sc,C,ROOT,G=g["sc"],g["C"],g["ROOT"],g["G"]; root=ROOT[0]; sc.frame_start=1; sc.frame_end=T; sc.render.fps=FPS; bpy.context.preferences.edit.keyframe_new_interpolation_type="LINEAR"; W=np.array(root.location); ev={}
     def emp(n,p,par): e=bpy.data.objects.new(n,None); C.objects.link(e); e.parent=par; e.location=p; return e
     def grab(fn,e,off):
@@ -53,12 +55,15 @@ def run(name,g):
         lift=.011*hop; bob=-.0016*jolt-.003*(bump(6.52,.1)+bump(7.02,.1)); roll=spring(.05*jolt-.02*go,2.2,.4); tn=-1.42*ss(t,.3,1.0)+.10*np.sin(2*pi*t/3); tl=-.10*go+.10*ss(t,6.2,6.6); rl=.10*go+.06*jolt; glow=sum(ss(t,c+.2,c+.5) for c in tw)/5; ez=-.002*go; ex=.0015*go; hp[-1][:,2]+=.006*hop; hp[-1][:,0]-=.012*hop; hp[1][:,0]+=.012*hop; blinks=[.9,3.0,5.6]; ev={"cot":tw,"nhay":[6.93,7.43]}
     if name=="ngamtuyet":
         base[:]=(.205,-.140,.1062); rz[:]=pi+.12; roll=.045*np.sin(2*pi*t/4); tl=spring(.26-.34*ss(t,1.0,3.0)+.30*ss(t,3.4,4.2)-.05*np.sin(2*pi*t/4),1.2,.8); tn=spring(.30*np.sin(2*pi*(t+.4)/5.5)+.18*ss(t,3.4,4.4),1.1,.8); rl=.13*np.sin(2*pi*t/4+.6); up=spring(ss(t,3.2,4.1)*(1-ss(t,6.2,7.0)),1.6,.6); s=-1; a=.34+1.75*up; R=.044+.022*up; hp[s]=np.column_stack([s*(.0325+R*np.sin(a)*(1-.35*up)),.004+.040*up,.087-R*np.cos(a)]); hr[s][:,0]=.7*up; hr[s][:,1]=1.75*up+.35*np.sin(2*pi*2.2*t)*up*ss(t,4.0,4.4); bob=.0008*np.sin(2*pi*t/2); glow=.35*up; ev={"ket":[3.3,6.3]}
+    if name=="nhintuyet":      # đứng trên bệ cửa nhìn ra xóm tuyết, lặp vòng 8 giây; chìa khoá sau lưng quay chậm nửa vòng
+        base[:]=(.24,-.53,.1788); rz[:]=pi; w1=2*pi*t/8; roll=.030*np.sin(2*w1); bob=.0012*np.sin(4*w1); key=-pi*t/8; up=spring(ss(t,2.2,3.2)*(1-ss(t,5.8,6.8)),1.3,.8); tl=-.13+.05*np.sin(w1+.5)+.05*up; tn=.24*np.sin(w1)+.05*np.sin(2*w1+1); rl=.09*np.sin(w1+1.2); s=-1
+        hp[s]=np.column_stack([s*(.047-.006*up+.016*np.sin(pi*np.clip(up,0,1))),.004+.058*up,.047+.047*up]); hr[s][:,0]=2.5*up; glow=.30*up; hp[1][:,1]+=.004*np.sin(2*w1); blinks=[1.6,5.2]; ev={}
     if name=="dibo":
         ST=.50; ln=.0405; x0=.330; base[:,0]=x0-ln/ST*t; base[:,1]=.215; rz[:]=pi/2; roll=.085*np.sin(pi*t/ST+pi/2); bob=.0032*np.abs(np.sin(pi*t/ST))-.0015; pitch=np.full(T,-.05); rl=-.05*np.sin(pi*t/ST+pi/2); lk=ss(t,3.0,3.6)*(1-ss(t,5.0,5.7)); tl=spring(-.03+.02*np.sin(2*pi*t/ST)+.05*lk,2,.6); tn=spring(-1.0*lk+.05*np.sin(pi*t/ST),1.5,.7); steps=[]
         for s in (1,-1):
             ph=t/(2*ST)+(0 if s>0 else .5); n=np.floor(ph); q=ph-n; sw=ss(q,.5,1.); cx=x0-ln*2*(n-(0 if s>0 else .5))-ln*.5; foot[s]=np.column_stack([cx-2*ln*sw+ln*.5,base[:,1]-(-s)*.0165*-1,.0125*np.sin(pi*np.clip((q-.5)*2,0,1))]); fpitch[s]=.35*np.sin(2*pi*np.clip((q-.5)*2,0,1)); hp[s]=np.column_stack([np.full(T,s*.049),.004+s*.020*np.sin(pi*t/ST+pi/2),.049+.004*np.abs(np.sin(pi*t/ST))]); hr[s][:,0]=s*.5*np.sin(pi*t/ST+pi/2); steps+=[(k+1-(0 if s>0 else .5))*2*ST for k in range(9)]
         ev={"buoc":sorted(x for x in steps if 0<x<8)}; blinks=[1.5,4.2,6.4]
-    tl,tn,rl=spring(tl,2.4,.62),spring(tn,2.6,.7),spring(rl,2.2,.6); acc=lambda x:np.gradient(np.gradient(x))*FPS*FPS; ax=np.clip(spring(-acc(tl)*.006-acc(bob+lift)*.35-acc(pitch)*.01,2.8,.12),-.4,.4); ay=np.clip(spring(acc(rl+roll)*.010+acc(tn)*.003,2.5,.12),-.4,.4)
+    tl,tn,rl=spring(tl,2.4,.62),spring(tn,2.6,.7),spring(rl,2.2,.6); acc=lambda x:(np.roll(x,1)+np.roll(x,-1)-2*x if LP else np.gradient(np.gradient(x)))*FPS*FPS; ax=np.clip(spring(-acc(tl)*.006-acc(bob+lift)*.35-acc(pitch)*.01,2.8,.12),-.4,.4); ay=np.clip(spring(acc(rl+roll)*.010+acc(tn)*.003,2.5,.12),-.4,.4)
     for b in blinks: d=(t-b)*24; bl=np.maximum(bl,ss(d,-2.5,0)*(1-ss(d,1.5,5)))
     ev["chop"]=blinks; ps=g["bpy"].data.materials["R_DenRau"].node_tree.nodes; an=next(x for x in ps if x.type=="BSDF_PRINCIPLED").inputs["Emission Strength"]; hoses={}
     for f in range(T):
@@ -82,4 +87,5 @@ def run(name,g):
     if name in("vuonvai","daycot","vaytay"): f0=Lc((-.045,.19,.13)); cm=c("N_"+name,Lc((-.20,.70,.150)),Lc((-.044,.10,.106)),43,7.,f0)
     if name=="ngamtuyet": cm=c("N_"+name,Lc((.045,.30,.335)),Lc((.190,-.30,.218)),42,7.,Lc((.205,-.14,.25)))
     if name=="dibo": cm=c("N_"+name,Lc((-.05,.86,.150)),Lc((-.02,.12,.088)),42,7.,Lc((0,.215,.1)))
+    if name=="nhintuyet": cm=c("N_"+name,V((.85,-.46,1.24)),V((.84,-1.24,1.15)),30,5.6,V((.86,-1.24,1.0)))
     json.dump(ev,open(g["OUT"].replace(".blend",".json"),"w")); return cm

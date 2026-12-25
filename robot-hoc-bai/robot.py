@@ -1,7 +1,7 @@
 """Robot học bài tí hon. python robot.py <canh_phong.blend> <ra.blend> ban|dien|dung|vuonvai|daycot|ngamtuyet|dibo    (ban = ngồi học trên bàn, dien = như ban nhưng có cử động 8 giây, dung = bản thiết kế 3 mặt)"""
 import sys,os,math,random,numpy as np; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","hoc-ba-3d"))
 import bpy; from mathutils import Vector as V, Matrix as M; import mats; from mats import new,simple
-SRC,OUT,MODE=sys.argv[1:4]; NGHI=MODE if MODE in("vuonvai","daycot","ngamtuyet","dibo","vaytay") else None; DIEN=MODE=="dien" or bool(NGHI); MODE="ban" if DIEN else MODE; G={}; random.seed(5); pi=math.pi
+SRC,OUT,MODE=sys.argv[1:4]; NGHI=MODE if MODE in("vuonvai","daycot","ngamtuyet","dibo","vaytay","nhintuyet") else None; DIEN=MODE=="dien" or bool(NGHI); MODE="ban" if DIEN else MODE; G={}; random.seed(5); pi=math.pi
 bpy.ops.wm.open_mainfile(filepath=SRC); sc=bpy.context.scene; PH=bpy.data.collections["Phong"]
 for o in list(bpy.data.objects):
     if o.name not in PH.objects and o.type in("MESH","CURVE","CURVES","ARMATURE"): bpy.data.objects.remove(o)
@@ -191,6 +191,7 @@ else:
     light("a",(-.5,.7,.75),(0,0,.09),9.,(1.,.82,.62),.4); light("b",(.7,.5,.4),(0,0,.09),2.6,(.70,.82,1.),.5); light("c",(.35,-.32,.6),(0,0,.1),5.,(.62,.78,1.),.25); cam("T_BaMat",(0,1.0,.145),(0.015,0,.094),70,0,(0,0,.1))
 if MODE=="ban": import mua_dong; mua_dong.run(sc,PH)
 if NGHI: import canh_nghi; pencil(V((-.022,.074,.0660)),(1,.38,.0)); CN=canh_nghi.run(NGHI,globals())
+if NGHI=="nhintuyet": import cua_so; cua_so.run(sc,CN)
 elif DIEN:
     import cu_dong; cu_dong.run(sc,C,G,tube)
     cam("R5_CanTay",L((-.105,.245,.178)),L((.014,.082,.066)),60,9.,L((.012,.088,.066)))
