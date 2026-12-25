@@ -2,7 +2,7 @@
 import bpy,math,random
 from mathutils import Vector as V
 DX=.74; MD=V((-.45,.55,.70)).normalized(); DEN=[(.33,-2.0,1.05),(-.83,-2.6,1.10)]; pi=math.pi
-def run(sc,cam):
+def run(sc,cam,trang=(-1.10,-6.0,1.95)):
     rg=random.Random(5); col=bpy.data.collections.new("Ngoai"); sc.collection.children.link(col)
     for o in list(bpy.data.objects):
         if o.name.startswith("ThanhPho"): o.hide_render=True
@@ -70,7 +70,7 @@ def run(sc,cam):
                 q=(p0+(f-1)/192)%1; o.location=(x+DX-.16*q**1.4+.012*math.sin(2*pi*q*2+j),y+.02+i*.002,z+.34*q); s=.016+.075*q**.8; o.scale=(s,s,s); o.color=(1,1,1,.42*min(1,q/.10)*(1-q)**1.5)
                 for w in ("location","scale","color"): o.keyframe_insert(w,frame=f)
     # trời, trăng có quầng, sao
-    m,t,L=nt("troi"); P=node(t,L,"ShaderNodeNewGeometry").outputs["Position"]; s=node(t,L,"ShaderNodeSeparateXYZ",{0:P}); cr=node(t,L,"ShaderNodeValToRGB",{0:node(t,L,"ShaderNodeMapRange",{0:s.outputs["Z"],1:.8,2:2.4}).outputs[0]}); E=cr.color_ramp.elements; E[0].color=(.17,.18,.37,1); E[1].color=(.007,.013,.055,1); E.new(.3).color=(.06,.09,.23,1); tr=(-1.10+DX,-6.0,1.95)
+    m,t,L=nt("troi"); P=node(t,L,"ShaderNodeNewGeometry").outputs["Position"]; s=node(t,L,"ShaderNodeSeparateXYZ",{0:P}); cr=node(t,L,"ShaderNodeValToRGB",{0:node(t,L,"ShaderNodeMapRange",{0:s.outputs["Z"],1:.8,2:2.4}).outputs[0]}); E=cr.color_ramp.elements; E[0].color=(.17,.18,.37,1); E[1].color=(.007,.013,.055,1); E.new(.3).color=(.06,.09,.23,1); tr=(trang[0]+DX,trang[1],trang[2])
     r=node(t,L,"ShaderNodeVectorMath",{0:P,1:tr},operation="DISTANCE").outputs["Value"]; h=mt(t,L,"MULTIPLY",mt(t,L,"POWER",mt(t,L,"MAXIMUM",mt(t,L,"SUBTRACT",1.,mt(t,L,"DIVIDE",r,1.1)),0.),3.),.45); ad=node(t,L,"ShaderNodeAddShader",{0:node(t,L,"ShaderNodeEmission",{0:cr.outputs[0]}).outputs[0],1:node(t,L,"ShaderNodeEmission",{0:(1,.80,.52,1),1:h}).outputs[0]}); node(t,L,"ShaderNodeOutputMaterial",{0:ad.outputs[0]}); mesh("troi",[(-6,-6.1,-1),(6,-6.1,-1),(6,-6.1,5),(-6,-6.1,5)],[(0,1,2,3)],m)
     def ball(x,y,z,r,m,n=32,k=16): mesh("c",[(x+r*math.sin(pi*j/k)*math.cos(2*pi*i/n),y+r*math.sin(pi*j/k)*math.sin(2*pi*i/n),z+r*math.cos(pi*j/k)) for j in range(k+1) for i in range(n)],[(j*n+i,(j+1)*n+i,(j+1)*n+(i+1)%n,j*n+(i+1)%n) for j in range(k) for i in range(n)],m)
     ball(tr[0]-DX,tr[1],tr[2],.17,sang("trang",(1,.86,.55),2.0)); star=sang("sao",(.8,.88,1),1.6)
