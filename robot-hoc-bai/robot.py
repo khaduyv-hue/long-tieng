@@ -192,6 +192,7 @@ else:
 if MODE=="ban": import mua_dong; mua_dong.run(sc,PH)
 if NGHI: import canh_nghi; pencil(V((-.022,.074,.0660)),(1,.38,.0)); CN=canh_nghi.run(NGHI,globals())
 if NGHI=="nhintuyet": import cua_so; cua_so.run(sc,CN)
+if NGHI: pass
 elif DIEN:
     import cu_dong; cu_dong.run(sc,C,G,tube)
     cam("R5_CanTay",L((-.105,.245,.178)),L((.014,.082,.066)),60,9.,L((.012,.088,.066)))

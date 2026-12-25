@@ -36,8 +36,8 @@ def goc(d,con,tong,che,phien,a,nhip):      # đồng hồ nhỏ góc phải trê
     vong(d,1041,73,32,5.5,p,mau,A); khoa(d,1041,73,17,nhip*(1 if che=="hoc" else -3),mau,A)
     so(d,1086,63,mmss(con),F("Fredoka",41,600),KEM,A)
     d.text((1089*Q,97*Q),"FOCUS" if che=="hoc" else "BREAK",font=F("Fredoka",16,600),fill=mau+(A,),anchor="lm")
-    for i in range(3):
-        x,y,r=1175+i*20,97,5.4; b=[(x-r)*Q,(y-r)*Q,(x+r)*Q,(y+r)*Q]
+    for i in range(4):
+        x,y,r=1171+i*19,97,5.4; b=[(x-r)*Q,(y-r)*Q,(x+r)*Q,(y+r)*Q]
         if i<phien-1 or (i==phien-1 and che!="hoc"): d.ellipse(b,fill=CAM+(A,))
         elif i==phien-1: d.ellipse(b,outline=CAM+(A,),width=2*Q)
         else: d.ellipse(b,outline=KEM+(int(A*.4),),width=int(1.5*Q))

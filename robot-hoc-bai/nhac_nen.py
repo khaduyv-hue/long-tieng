@@ -1,6 +1,6 @@
-"""Nhạc nền mùa đông để học, tự soạn và tự tổng hợp (không mẫu có bản quyền), nối vòng được. python nhac_nen.py ra.wav"""
+"""Nhạc nền mùa đông để học, tự soạn và tự tổng hợp (không mẫu có bản quyền), nối vòng được. python nhac_nen.py ra.wav [số bài 0..7]  (0 = bài gốc)"""
 import sys,numpy as np; from scipy.signal import fftconvolve,butter,sosfilt,sosfiltfilt; from scipy.io import wavfile
-SR=44100; BPM=70; BT=60/BPM; BARS=54; N=int(BARS*4*BT*SR); rg=np.random.default_rng(12); TL=int(6*SR); dry=np.zeros((N+TL,2)); wet=np.zeros((N+TL,2)); hz=lambda m:440*2**((m-69)/12)
+BAI=int(sys.argv[2]) if len(sys.argv)>2 else 0; SR=44100; BPM=[70,66,72,64,68,71,65,69][BAI]; DICH=[0,-2,3,-4,1,-5,2,-1][BAI]; BT=60/BPM; BARS=54; N=int(BARS*4*BT*SR); rg=np.random.default_rng(12+BAI*7); TL=int(6*SR); dry=np.zeros((N+TL,2)); wet=np.zeros((N+TL,2)); hz=lambda m:440*2**((m+DICH-69)/12)
 def lp(x,f,o=2): return sosfilt(butter(o,f,"low",fs=SR,output="sos"),x,axis=0)
 def put(x,t,pan=0.,g=1.,rev=.35):
     i=int(max(0,t)*SR); x=x[:len(dry)-i]; st=np.column_stack([x*np.cos((pan+1)*np.pi/4),x*np.sin((pan+1)*np.pi/4)])*g; dry[i:i+len(x)]+=st; wet[i:i+len(x)]+=st*rev
@@ -29,6 +29,21 @@ ch={"D":(38,[57,61,64,66]),"Bm":(35,[57,62,64,66]),"G":(43,[59,62,66,69]),"A":(4
 A=["D","Bm","G","A","D","F#m","G","Gm"]; B=["Em","As","F#m","Bm","Em","Gm","D","As"]
 MA=[[(78,0,1.5),(81,1.5,.5),(76,2,2)],[(74,0,1),(76,1,.5),(78,1.5,2.5)],[(74,0,1.5),(71,1.5,.5),(69,2,2)],[(71,0,1),(73,1,1),(76,2,2)],[(78,0,1.5),(81,1.5,.5),(83,2,1),(81,3,1)],[(76,0,1.5),(73,1.5,.5),(69,2,2)],[(71,0,1),(74,1,1),(78,2,1),(76,3,1)],[(74,0,3.5)]]
 MB=[[(79,0,2),(78,2,1),(76,3,1)],[(74,0,1.5),(76,1.5,.5),(74,2,2)],[(76,0,1),(73,1,1),(69,2,2)],[(74,0,1),(78,1,1),(81,2,2)],[(83,0,1.5),(81,1.5,.5),(79,2,1),(78,3,1)],[(76,0,2),(74,2,1),(70,3,1)],[(69,0,1),(74,1,1),(78,2,2)],[(76,0,4)]]
+if BAI:      # bài mới: vòng hợp âm khác, giai điệu đặt theo nốt hợp âm, đi liền bậc, có câu hỏi - câu đáp
+    VA=[["G","D","Bm","A","G","D","Em","As"],["Bm","G","D","A","Bm","F#m","G","Gm"],["D","G","Bm","G","D","Em","G","As"],["Em","G","D","A","Em","Bm","Gm","As"]]; VB=[["Bm","F#m","G","D","Em","Bm","Gm","As"],["Em","As","D","Bm","G","A","Gm","D"],["F#m","Bm","Em","A","G","F#m","Em","As"]]
+    A=VA[(BAI-1)%4]; B=VB[(BAI-1)%3]; r2=np.random.default_rng(100+BAI);
+    THANG=[m for m in range(66,86) if (m-2)%12 in (0,2,4,7,9,11)]; NH=[[(0,1.5),(1.5,.5),(2,2)],[(0,1),(1,1),(2,2)],[(0,2),(2,1),(3,1)],[(0,1),(1,.5),(1.5,2.5)]]
+    def giai(cs,giua):
+        L=[]; m=giua; y=[r2.integers(4) for _ in range(2)]
+        for i,c in enumerate(cs):
+            chd=[q for q in range(66,86) if q%12 in {x%12 for x in ch[c][1]}]; nh=NH[y[i%2]] if i not in(3,7) else ([(0,4)] if i==7 else [(0,1),(1,3)]); o=[]
+            dich=giua+[0,3,1,-3,2,5,0,-4][i]
+            for k,(b,d) in enumerate(nh):
+                U=chd if k%2==0 or c in("Gm",) else [q for q in THANG if abs(q-m)<=4]
+                U=[q for q in U if q!=m] or U; w=np.array([abs(q-m)*.8+abs(q-dich)*.6+r2.uniform(0,1.2) for q in U]); m=U[int(w.argmin())]; o.append((m,b,d))
+            L.append(o)
+        return L
+    MA=giai(A,74); MB=giai(B,77); print([[n for n,_,_ in x] for x in MA])
 form=[("intro",A[:4],None)]+[("A",A,MA),("A2",A,MA),("B",B,MB),("A3",A,MA),("cau",["Em","F#m","G","Gm","D","As"],None),("A4",A,MA),("ket",["G","Gm","D","As"],None)]
 bar=0
 for name,cs,mel in form:
@@ -55,4 +70,4 @@ for name,cs,mel in form:
         bar+=1
 L=int(3.6*SR); e=np.arange(L)/SR; ir=np.column_stack([lp(rg.standard_normal(L),4200)*np.exp(-e*1.75)*(1-np.exp(-e/.012)) for _ in (0,1)]); ir/=np.sqrt((ir**2).sum(0)); w=np.column_stack([fftconvolve(wet[:,c],ir[:,c])[:N+TL] for c in (0,1)]); mix=dry+w*.55
 o=mix[:N].copy(); o[:TL]+=mix[N:N+TL]                      # đuôi vang gập về đầu: nối vòng không hở
-o=sosfiltfilt(butter(1,7800,"low",fs=SR,output="sos"),o,axis=0); o=sosfiltfilt(butter(2,48,"high",fs=SR,output="sos"),o,axis=0); o/=np.abs(o).max(); o=np.tanh(o*1.5)/np.tanh(1.5)*.80; wavfile.write(sys.argv[1],SR,(o*32767).astype(np.int16)); print("dai",round(N/SR,1),"giay | RMS dB",round(20*np.log10(np.sqrt((o**2).mean())),1),"| cho noi",np.abs(o[0]-o[-1]).max().round(4),"| buoc nhay lon nhat",np.abs(np.diff(o[:,0])).max().round(3))
+o=sosfiltfilt(butter(1,7800,"low",fs=SR,output="sos"),o,axis=0); o=sosfiltfilt(butter(2,48,"high",fs=SR,output="sos"),o,axis=0); o/=np.abs(o).max(); o=np.tanh(o*1.5)/np.tanh(1.5)*.80; wavfile.write(sys.argv[1],SR,(o*32767).astype(np.int16)); print(BAI,"dai",round(N/SR,1),"giay | RMS dB",round(20*np.log10(np.sqrt((o**2).mean())),1),"| cho noi",np.abs(o[0]-o[-1]).max().round(4),"| buoc nhay lon nhat",np.abs(np.diff(o[:,0])).max().round(3))

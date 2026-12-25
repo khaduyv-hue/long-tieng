@@ -44,8 +44,9 @@ def run(name,g):
         w=ss(t,2.1,2.7)*(1-ss(t,4.6,5.0)); roll=spring(.17*np.sin(2*pi*(t-2.1)/2.6)*w,1.4,.7); bob=.0065*np.clip(u,0,1.2)*w-.006*bump(5.45,.22); pitch=-.07*u
         for s in (1,-1): fpitch[s]=-.30*w
         tl=.20*w-.16*bump(5.5,.3)-.04; rl=-.25*roll+.05*np.sin(2*pi*t/4); sh=ss(t,5.9,6.1)*(1-ss(t,6.7,7.2)); tn=.30*np.sin(2*pi*3.1*(t-5.9))*sh; bl=.93*ss(t,2.0,2.3)*(1-ss(t,4.9,5.1))+.9*sh; blinks=[.6,7.5]; ev={"ket":[1.0,2.3,3.4,4.5],"tha":[5.2],"lac":[6.0]}
-    if name=="vaytay":      # tư thế chụp avatar: nghiêng đầu, một tay vẫy
-        base[:]=(-.045,.190,0); rz[:]=.22; a=2.55; R=.058; hp[-1][:]=(-(.0325+R*math.sin(a)),.022,.087-R*math.cos(a)); hr[-1][:,1]=2.75; hp[1][:]=(.052,.012,.050); rl[:]=.17; tn[:]=-.06; tl[:]=-.03; roll[:]=-.05; blinks=[]; glow[:]=.5
+    if name=="vaytay":      # chào tạm biệt: nhìn thẳng, giơ tay vẫy, nghiêng đầu, hạ tay
+        base[:]=(-.045,.190,0); rz[:]=.22; s=-1; up=spring(ss(t,.9,1.8)*(1-ss(t,5.9,6.8)),1.7,.62); vay=np.sin(2*pi*1.35*(t-1.9))*ss(t,1.8,2.3)*(1-ss(t,5.3,5.9)); a=.34+2.21*up+.17*vay; R=.044+.014*up
+        hp[s]=np.column_stack([s*(.0325+R*np.sin(a)),.004+.018*up,.087-R*np.cos(a)]); hr[s][:,1]=2.75*up+.42*vay; rl=.17*up+.035*np.sin(2*pi*t/4); tn=-.06*up+.05*np.sin(2*pi*t/8); tl=-.03*up+.02*np.sin(2*pi*t/4+1); roll=-.05*up+.012*vay; bob=.0010*np.sin(2*pi*t/2); glow=.5*up; blinks=[1.1,3.6,6.6]; ev={"vay":[1.0,6.0]}
     if name=="daycot":
         base[:]=(-.045,.190,0); rz[:]=.34+2.05; go=ss(t,.5,1.2)*(1-ss(t,5.9,6.5)); tw=[1.35+.86*i for i in range(5)]; ph=np.zeros(T); key=np.zeros(T)
         for c in tw: q=ss(t,c,c+.42); key-=1.9*q; ph-=1.9*q-1.9*ss(t,c+.46,c+.80)
@@ -56,7 +57,7 @@ def run(name,g):
     if name=="ngamtuyet":
         base[:]=(.205,-.140,.1062); rz[:]=pi+.12; roll=.045*np.sin(2*pi*t/4); tl=spring(.26-.34*ss(t,1.0,3.0)+.30*ss(t,3.4,4.2)-.05*np.sin(2*pi*t/4),1.2,.8); tn=spring(.30*np.sin(2*pi*(t+.4)/5.5)+.18*ss(t,3.4,4.4),1.1,.8); rl=.13*np.sin(2*pi*t/4+.6); up=spring(ss(t,3.2,4.1)*(1-ss(t,6.2,7.0)),1.6,.6); s=-1; a=.34+1.75*up; R=.044+.022*up; hp[s]=np.column_stack([s*(.0325+R*np.sin(a)*(1-.35*up)),.004+.040*up,.087-R*np.cos(a)]); hr[s][:,0]=.7*up; hr[s][:,1]=1.75*up+.35*np.sin(2*pi*2.2*t)*up*ss(t,4.0,4.4); bob=.0008*np.sin(2*pi*t/2); glow=.35*up; ev={"ket":[3.3,6.3]}
     if name=="nhintuyet":      # đứng trên bệ cửa nhìn ra xóm tuyết, lặp vòng 8 giây; chìa khoá sau lưng quay chậm nửa vòng
-        base[:]=(.24,-.53,.1788); rz[:]=pi; w1=2*pi*t/8; roll=.030*np.sin(2*w1); bob=.0012*np.sin(4*w1); key=-pi*t/8; up=spring(ss(t,2.2,3.2)*(1-ss(t,5.8,6.8)),1.3,.8); tl=-.13+.05*np.sin(w1+.5)+.05*up; tn=.24*np.sin(w1)+.05*np.sin(2*w1+1); rl=.09*np.sin(w1+1.2); s=-1
+        base[:]=(.24,-.53,.1788); rz[:]=pi; w1=2*pi*t/8; roll=.030*np.sin(2*w1); bob=.0012*np.sin(4*w1); key=-pi*t/8; up=spring(ss(t,2.2,3.2)*(1-ss(t,5.8,6.8)),1.3,.8)*(0 if __import__("os").environ.get("DUNGYEN") else 1); tl=-.13+.05*np.sin(w1+.5)+.05*up; tn=.24*np.sin(w1)+.05*np.sin(2*w1+1); rl=.09*np.sin(w1+1.2); s=-1
         hp[s]=np.column_stack([s*(.047-.006*up+.016*np.sin(pi*np.clip(up,0,1))),.004+.058*up,.047+.047*up]); hr[s][:,0]=2.5*up; glow=.30*up; hp[1][:,1]+=.004*np.sin(2*w1); blinks=[1.6,5.2]; ev={}
     if name=="dibo":
         ST=.50; ln=.0405; x0=.330; base[:,0]=x0-ln/ST*t; base[:,1]=.215; rz[:]=pi/2; roll=.085*np.sin(pi*t/ST+pi/2); bob=.0032*np.abs(np.sin(pi*t/ST))-.0015; pitch=np.full(T,-.05); rl=-.05*np.sin(pi*t/ST+pi/2); lk=ss(t,3.0,3.6)*(1-ss(t,5.0,5.7)); tl=spring(-.03+.02*np.sin(2*pi*t/ST)+.05*lk,2,.6); tn=spring(-1.0*lk+.05*np.sin(pi*t/ST),1.5,.7); steps=[]
