@@ -58,6 +58,7 @@ def dan(f,L,x,y):
 def toi(f,k):
     if k<.003: return
     t=np.arange(256); f[:H]=cv2.LUT(f[:H],np.clip(16+(t-16)*(1-k)+.5,0,255).astype(np.uint8)); f[H:]=cv2.LUT(f[H:],np.clip(128+(t-128)*(1-k)+.5,0,255).astype(np.uint8))
+ma_hoa=lambda ra: ["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","yuv420p","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-c:v","libx264","-crf","20","-preset","veryfast","-g","120","-maxrate","8M","-bufsize","16M","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-color_range","tv","-video_track_timescale","24000",ra]
 nho={}
 def khung(p,n):
     t=n/FPS; k,x=canh(p,t); u=t-x[0]; dai=x[1]-x[0]; che=x[3]; f=hinh(x,u).copy(); q=None; M=.8
@@ -88,15 +89,15 @@ def khung(p,n):
     elif che=="ket":
         z=em((u-.5)/.8); toi(f,.35*z)
         if z>.003: r=Dich(420,240,1080,280); D.the(r,"Well done today","See you tomorrow  ·  Study with Cott",z,y=235); dan(f,mau(r.im,1080,280),420,240)
-    if p==0 and t<1: toi(f,1-em(t))
     if p==3 and DAI[3]-t<2.5: toi(f,1-em((DAI[3]-t-.1)/2.4))
     return f
 def _k(a): cv2.setNumThreads(1); return khung(*a).tobytes()
 # ---------------- tiếng
 SR=48000
-def tieng(ra,nhac=True):
+def tieng(ra,nhac=True,cat=None):                                  # có đoạn mở đầu của intro.py nằm trước phiên 1
+    import intro; LE=intro.DAI; DAU=[LE+x for x in globals()['DAU']]
     from scipy.io import wavfile
-    N=int(DAU[4]*SR); y=np.memmap(THU+"/_t.f32",np.float32,"w+",shape=(N,2)); rg=np.random.default_rng(2026)
+    N=int(min(DAU[4],cat or 1e9)*SR); y=np.memmap(THU+"/_t.f32",np.float32,"w+",shape=(N,2)); rg=np.random.default_rng(2026)
     def band(n,a,b): F=np.fft.rfft(rg.standard_normal(n)); f=np.fft.rfftfreq(n,1/SR); F*=1/(1+(a/np.maximum(f,1))**4)/(1+(f/b)**4); z=np.fft.irfft(F,n); return z/np.sqrt((z**2).mean())
     B,X=120*SR,4*SR; r=np.sqrt(np.linspace(0,1,X))                    # gió + lò sưởi liền mạch, không lặp
     for s in range(0,N,B):
@@ -108,18 +109,29 @@ def tieng(ra,nhac=True):
         for i,f in enumerate(ns):
             v=sum(a*np.sin(2*np.pi*f*q*t)*np.exp(-t*b) for q,a,b in((1,1,1.8),(2.,.25,3),(4.1,.12,8)))*np.minimum(1,t/.004)*np.exp(-t*.3); s=int(i*.24*SR); g=.5+.12*(-1)**i; o[s:,0]+=v[:len(t)-s]*g; o[s:,1]+=v[:len(t)-s]*(1-g)
         return o*np.clip((4-t)/.5,0,1)[:,None]*.13
-    def cong(z,t): a=int(t*SR); e=min(N,a+len(z)); y[a:e]+=z[:e-a].astype(np.float32)
+    def cong(z,t):
+        a=int(t*SR)
+        if a>=N: return
+        e=min(N,a+len(z)); y[a:e]+=z[:e-a].astype(np.float32)
+    def hieu_ung(c,t,L):
+        if t>=N/SR: return
+        w=wavfile.read(f"{G}/am-thanh/{c}.wav")[1][:int(L*SR)]/32768; h=int(.4*SR); g=np.ones(len(w)); g[:h]=np.linspace(0,1,h); g[-h:]=np.linspace(1,0,h); a=int(t*SR); b=min(N,a+len(w)); y[a:b]*=np.sqrt(1-.75*g[:b-a])[:,None].astype(np.float32); cong(w*g[:,None],t)
+    for a,b,c in intro.CANH:
+        if c.startswith("N_"): hieu_ung(c,a,b-a)
+    for i,(a,b,L) in enumerate(intro.LOI):                            # tiếng 'bụp' nhẹ khi bong bóng hiện, hai nốt nhỏ khi ra chữ
+        q=np.arange(int(.5*SR))/SR; pop=np.sin(2*np.pi*np.cumsum(420+380*np.minimum(1,q/.05))/SR)*np.exp(-q*38)*np.minimum(1,q/.002)*.05; cong(np.column_stack([pop*1.1,pop*.8]),a)
+        for k,m in enumerate(((79,83),(76,81),(83,86),(74,79),(79,83),(76,81),(83,88))[i]): v=np.sin(2*np.pi*440*2**((m-69)/12)*q)*np.exp(-q*11)*np.minimum(1,q/.004)*.028; cong(np.column_stack([v*1.1,v*.8]),a+.9+.11*k)
     for p in range(4):
         for x in DS[p]:
             t=DAU[p]+x[0]
             if x[3]=="hoc" and x[2]==GOC[p][0] and x is next(q for q in DS[p] if q[3]=="hoc"): cong(chuong([783.99,659.25,783.99]),t)
             if x[3]=="nghi":
-                cong(chuong([523.25,659.25,783.99,1046.5]),t); w=wavfile.read(f"{G}/am-thanh/{x[2]}.wav")[1][:int((x[1]-x[0])*SR)]/32768; h=int(.4*SR); g=np.ones(len(w)); g[:h]=np.linspace(0,1,h); g[-h:]=np.linspace(1,0,h); a=int(t*SR); y[a:a+len(w)]*=np.sqrt(1-.75*g)[:,None].astype(np.float32); cong(w*g[:,None],t)
+                cong(chuong([523.25,659.25,783.99,1046.5]),t); hieu_ung(x[2],t,x[1]-x[0])
             if x[3]=="ket": cong(chuong([523.25,659.25,783.99,1318.5]),t)
     if nhac:
         bai={i:np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",f"{THU}/../nhac/{i}.wav","-f","f32le","-ar",str(SR),"-"],stdout=-1,check=True).stdout,np.float32).reshape(-1,2) for i in range(8)}
         th=[0,3,1,6,4,2,7,5]; t=1.; k=0
-        while t<DAU[4]:
+        while t<N/SR:
             if k%8==0 and k: th=th[3:]+th[:3]
             z=bai[th[k%8]].copy(); h=4*SR; z[:h]*=np.linspace(0,1,h)[:,None]**.5; z[-h:]*=np.linspace(1,0,h)[:,None]**.5; cong(z*.55,t); t+=len(z)/SR-4; k+=1
         print("so luot bai nhac",k)
@@ -129,14 +141,14 @@ def tieng(ra,nhac=True):
     w(ra,SR,o)
 if __name__=="__main__":
     v=sys.argv[2]
-    if v=="tieng": tieng(sys.argv[3],"khong_nhac" not in sys.argv)
+    if v=="tieng": tieng(sys.argv[3],"khong_nhac" not in sys.argv,next((float(q[4:]) for q in sys.argv if q.startswith("cat=")),None))
     if v=="anh":
         L=[cv2.cvtColor(khung(int(a.split(":")[0]),round(float(a.split(":")[1])*FPS)),cv2.COLOR_YUV2BGR_I420) for a in sys.argv[4].split(",")]; L+=[L[0]*0]*(-len(L)%3); L=[cv2.resize(i,(960,540),interpolation=cv2.INTER_AREA) for i in L]; cv2.imwrite(sys.argv[3],np.vstack([np.hstack(L[i:i+3]) for i in range(0,len(L),3)]))
     if v=="hinh":
         from multiprocessing import Pool
         p=int(sys.argv[3]); a,b=0,round(DAI[p]*FPS)
         if len(sys.argv)>5: a,b=[round(float(q)*FPS) for q in sys.argv[5].split(",")]; b+=a
-        f=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","yuv420p","-s",f"{W}x{H}","-r",str(FPS),"-i","-","-c:v","libx264","-crf","20","-preset","veryfast","-g","120","-maxrate","8M","-bufsize","16M","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-color_range","tv","-video_track_timescale","24000",sys.argv[4]],stdin=-1)
+        f=subprocess.Popen(ma_hoa(sys.argv[4]),stdin=-1)
         with Pool(3) as po:
             for o in po.imap(_k,((p,n) for n in range(a,b)),16): f.stdin.write(o)
         f.stdin.close(); print("xong phien",p,b-a,f.wait())
