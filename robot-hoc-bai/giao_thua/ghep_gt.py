@@ -13,6 +13,7 @@ def ds():
         a=S0+p*1800; L+=[(a+k*152,min(a+HOC,a+(k+1)*152),c,"hoc",p) for k,c in enumerate(GOC[p])]; a+=HOC; L+=[(a,a+8,VIEC[p],"nghi",p),(a+8,a+NGHI,"T","trang",p)]
     return L+[(TM,TM+24,"T","phao",3),(TM+24,TM+32,"N_vaytay","phao",3),(TM+32,HET,"T","phao",3)]
 DS=ds()
+MUC={"G1":(855,826,912,843),"G2":(660,903,770,928),"G3":(752,702,825,742),"G4":(1010,932,1065,955)}                                                              # khung trang giấy bên trái (điểm ảnh 1080p) của từng góc học
 LOI=[(1.5,7.6,["It's the last night of the year,","and the village is covered in snow."]),(8.2,14.6,["Let's spend it together,","one page at a time."]),(15.6,22.6,["Hi, I'm Cott!","I put on my warmest hat for this."]),(23.6,30.6,["One moment, please.","Let me wind myself up first."]),
 (31.6,38.8,["Tonight: 2 hours, 4 rounds.","25 minutes of focus,","then a 5-minute break."]),(39.4,46.4,["See the clock tower?","When it strikes midnight,","we're done for the year."]),(47.2,55.2,["Put your phone away","and start with one small thing.","Ready? Let's begin!"])]
 # ---------------- gộp cảnh: nền float + các mảnh vùng Cót đã chỉnh màu
@@ -38,13 +39,15 @@ def gop(c):
         for i,v in enumerate(A):
             a=goc.copy(); q=a[y0-Y0:y1-Y0,x0-X0:x1-X0]; q[:]=q*(1-fe)+v.astype(np.float32)/255*fe; o[i]=(np.clip(quang(a)*VC,0,1)*255+.5).astype(np.uint8)
         o.flush(); return len(F)
-    def muc(A):                                                     # nét chữ mới viết mờ dần trước khi lặp vòng
-        a,b=A[0].astype(np.float32),A[-1].astype(np.float32); d=(b-a); y=d.mean(2); sang=a.min(2)>105; on=np.stack([q.mean(2) for q in A[180:192:2]]).std(0)<2.5; m=((y<-6)&sang&on).astype(np.uint8); nn,lb,st,_=cv2.connectedComponentsWithStats(cv2.dilate(m,np.ones((5,5))))
-        gi=np.zeros_like(m)
+    def muc(A):                                                     # nét chữ mới viết mờ dần trước khi lặp vòng: chỉ lấp các nét mảnh sẫm mới có trên trang giấy
+        K=np.ones((9,9),np.uint8); xam=lambda q:cv2.cvtColor(q,cv2.COLOR_BGR2GRAY); den=lambda q:cv2.morphologyEx(q,cv2.MORPH_BLACKHAT,K)
+        cu=den(xam(A[0])).astype(np.int16); L=np.stack([xam(q) for q in A[104:138:4]]); G=np.median(L,0).astype(np.uint8); moi=den(G).astype(np.int16); giay=cv2.erode((cv2.morphologyEx(G,cv2.MORPH_CLOSE,K)>150).astype(np.uint8),np.ones((7,7)))
+        m=((moi-cu>5)&(giay>0)&(L.std(0)<4)).astype(np.uint8); nn,lb,st,ct=cv2.connectedComponentsWithStats(cv2.dilate(m,np.ones((3,3)))); x0_,y0_,x1_,y1_=MUC[c]; gi=np.zeros_like(m)
         for k in range(1,nn):
-            if 30<=st[k,4]<1500: gi[lb==k]=1
-        k2=cv2.GaussianBlur(cv2.dilate(gi,np.ones((3,3))).astype(np.float32),(0,0),1.)[...,None]; print(c,"muc px",int(gi.sum())); cv2.imwrite(f"{T}/muc.png",np.hstack([A[0],A[-1],cv2.merge([gi*255]*3)]))
-        for i in range(138,192): A[i]=np.clip(A[i].astype(np.float32)-np.minimum(d,0)*k2*em((i-138)/53)+.5,0,255).astype(np.uint8)
+            if x0_<ct[k][0]+x0<x1_ and y0_<ct[k][1]+y0<y1_: gi[lb==k]=1
+        k2=cv2.GaussianBlur(cv2.dilate(gi,np.ones((3,3))).astype(np.float32),(0,0),.8)[...,None]; print(c,"muc px",int(gi.sum())); cv2.imwrite(f"{T}/muc.png",np.hstack([A[0],A[136],cv2.merge([gi*255]*3)]))
+        for i in range(138,192):
+            b=np.stack([den(A[i][...,q]) for q in range(3)],-1).astype(np.float32); A[i]=np.clip(A[i]+np.minimum(b,120)*k2*em((i-138)/40)+.5,0,255).astype(np.uint8)
     lam(T+"/nen.png","v","a",muc if c.startswith("G") and "khongmuc" not in sys.argv else None)
     if os.path.exists(T+"/nen_sang.png"): lam(T+"/nen_sang.png","s","s")
     J["V"]=[X0,Y0,X1,Y1]; json.dump(J,open(T+"/tt2.json","w")); print("gop",c,J["V"])
@@ -105,7 +108,7 @@ def khung(n):
         if e<3.4:
             z=g.hien(e,.3,3.2); g.toi(f,(.4 if che=="hoc" else .12)*z); oy=760 if che=="hoc" else 40
             if z>.05: r=g.Dich(420,oy,1080,240); D.the(r,"Focus" if che=="hoc" else "Break time",f"session {p+1} of 4  ·  25 minutes" if che=="hoc" else ("5 minutes  ·  stretch a little" if p<3 else "5 minutes left until midnight"),z,CAM if che=="hoc" else XANH,575 if che=="hoc" else 100); g2(r,420 if che=="hoc" else 600,oy)
-        if k>.05: r=g.Dich(1460,20,440,180); D.goc(r,con,tong,che,p+1,k,t*.5); g2(r,1460,20)
+        if k>.05: r=g.Dich(1460,20,440,180); D.goc(r,con,tong,che,p+1,k,t*.5); g2(r,14,20)
     elif che=="trang":
         con=S0+(p+1)*1800-t; k=em((u-.6)/.8)*em(con/.5)*(em((con-10.2)/.8) if p==3 else 1)
         if k>.05:
