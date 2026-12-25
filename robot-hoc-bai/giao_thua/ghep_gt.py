@@ -13,7 +13,7 @@ def ds():
         a=S0+p*1800; L+=[(a+k*152,min(a+HOC,a+(k+1)*152),c,"hoc",p) for k,c in enumerate(GOC[p])]; a+=HOC; L+=[(a,a+8,VIEC[p],"nghi",p),(a+8,a+NGHI,"T","trang",p)]
     return L+[(TM,TM+24,"T","phao",3),(TM+24,TM+32,"N_vaytay","phao",3),(TM+32,HET,"T","phao",3)]
 DS=ds()
-MUC={"G1":(855,826,912,843),"G2":(660,903,770,928),"G3":(752,702,825,742),"G4":(1010,932,1065,955)}                                                              # khung trang giấy bên trái (điểm ảnh 1080p) của từng góc học
+MUC={"G1":(855,826,912,843),"G2":(660,903,770,928),"G3":(752,702,825,742),"G4":(1010,932,1065,955),"G5":(0,0,0,0)}                                                              # khung trang giấy bên trái (điểm ảnh 1080p) của từng góc học
 LOI=[(1.5,7.6,["It's the last night of the year,","and the village is covered in snow."]),(8.2,14.6,["Let's spend it together,","one page at a time."]),(15.6,22.6,["Hi, I'm Cott!","I put on my warmest hat for this."]),(23.6,30.6,["One moment, please.","Let me wind myself up first."]),
 (31.6,38.8,["Tonight: 2 hours, 4 rounds.","25 minutes of focus,","then a 5-minute break."]),(39.4,46.4,["See the clock tower?","When it strikes midnight,","we're done for the year."]),(47.2,55.2,["Put your phone away","and start with one small thing.","Ready? Let's begin!"])]
 # ---------------- gộp cảnh: nền float + các mảnh vùng Cót đã chỉnh màu
@@ -98,7 +98,7 @@ def khung(n):
     t=n/FPS; f,x,u=tam(t); f=yuv(f); a,b,c,che,p=x; g2=lambda r,x,y:g.dan(f,g.mau(r.im,r.w,r.h),x,y)
     if che=="intro":
         z=bong(t)
-        if z: g.dan(f,g.mau(z,960,400),60,640)
+        if z: g.dan(f,g.mau(z,960,400),740 if c=="T" else 60,640)
         if t<1.2: g.toi(f,1-em(t/1.2))
     elif che=="mo":
         z=g.hien(u,.5,5.7); g.toi(f,.38*z)
