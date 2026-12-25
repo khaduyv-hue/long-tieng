@@ -39,11 +39,11 @@ def gop(c):
             a=goc.copy(); q=a[y0-Y0:y1-Y0,x0-X0:x1-X0]; q[:]=q*(1-fe)+v.astype(np.float32)/255*fe; o[i]=(np.clip(quang(a)*VC,0,1)*255+.5).astype(np.uint8)
         o.flush(); return len(F)
     def muc(A):                                                     # nét chữ mới viết mờ dần trước khi lặp vòng
-        a,b=A[0].astype(np.float32),A[-1].astype(np.float32); d=(b-a); y=d.mean(2); sang=np.minimum(a.min(2),1e9)>105; m=((y<-7)&sang).astype(np.uint8); nn,lb,st,_=cv2.connectedComponentsWithStats(cv2.dilate(m,np.ones((3,3))))
+        a,b=A[0].astype(np.float32),A[-1].astype(np.float32); d=(b-a); y=d.mean(2); sang=a.min(2)>105; on=np.stack([q.mean(2) for q in A[180:192:2]]).std(0)<2.5; m=((y<-6)&sang&on).astype(np.uint8); nn,lb,st,_=cv2.connectedComponentsWithStats(cv2.dilate(m,np.ones((5,5))))
         gi=np.zeros_like(m)
         for k in range(1,nn):
-            if 3<st[k,4]<1500: gi[lb==k]=1
-        k2=cv2.GaussianBlur(cv2.dilate(gi,np.ones((3,3))).astype(np.float32),(0,0),1.)[...,None]; print(c,"muc px",int(gi.sum()))
+            if 30<=st[k,4]<1500: gi[lb==k]=1
+        k2=cv2.GaussianBlur(cv2.dilate(gi,np.ones((3,3))).astype(np.float32),(0,0),1.)[...,None]; print(c,"muc px",int(gi.sum())); cv2.imwrite(f"{T}/muc.png",np.hstack([A[0],A[-1],cv2.merge([gi*255]*3)]))
         for i in range(138,192): A[i]=np.clip(A[i].astype(np.float32)-np.minimum(d,0)*k2*em((i-138)/53)+.5,0,255).astype(np.uint8)
     lam(T+"/nen.png","v","a",muc if c.startswith("G") and "khongmuc" not in sys.argv else None)
     if os.path.exists(T+"/nen_sang.png"): lam(T+"/nen_sang.png","s","s")
@@ -99,16 +99,16 @@ def khung(n):
         if t<1.2: g.toi(f,1-em(t/1.2))
     elif che=="mo":
         z=g.hien(u,.5,5.7); g.toi(f,.38*z)
-        if z>.003: r=g.Dich(510,220,1080,560); A=int(255*z); chu(r,700,190,"Study with",D.F("Fredoka",44,500),KEM,A); chu(r,700,282,"Cott",D.F("Fredoka",140,650),CAM,A); chu(r,700,376,"New Year's Eve on the roof",D.F("Fredoka",36,500),KEM,A); chu(r,700,424,"4 × 25 min focus   ·   5 min breaks",D.F("Nunito",26,700),KEM,A); g2(r,510,220)
+        if z>.05: r=g.Dich(510,220,1080,560); A=int(255*z); chu(r,700,190,"Study with",D.F("Fredoka",44,500),KEM,A); chu(r,700,282,"Cott",D.F("Fredoka",140,650),CAM,A); chu(r,700,376,"New Year's Eve on the roof",D.F("Fredoka",36,500),KEM,A); chu(r,700,424,"4 × 25 min focus   ·   5 min breaks",D.F("Nunito",26,700),KEM,A); g2(r,510,220)
     elif che in("hoc","nghi"):
         s0=S0+p*1800+(0 if che=="hoc" else HOC); e=t-s0; tong=HOC if che=="hoc" else NGHI; con=tong-e; k=em((e-.3)/.8)*em(con/.5)*(em((b-t)/.5) if che=="nghi" else 1)
         if e<3.4:
             z=g.hien(e,.3,3.2); g.toi(f,.4*z)
-            if z>.003: r=g.Dich(420,760,1080,240); D.the(r,"Focus" if che=="hoc" else "Break time",f"session {p+1} of 4  ·  25 minutes" if che=="hoc" else ("5 minutes  ·  stretch, drink some water" if p<3 else "5 minutes left until midnight"),z,CAM if che=="hoc" else XANH); g2(r,420,760)
-        if k>.003: r=g.Dich(1460,20,440,180); D.goc(r,con,tong,che,p+1,k,t*.5); g2(r,1460,20)
+            if z>.05: r=g.Dich(420,760,1080,240); D.the(r,"Focus" if che=="hoc" else "Break time",f"session {p+1} of 4  ·  25 minutes" if che=="hoc" else ("5 minutes  ·  stretch, drink some water" if p<3 else "5 minutes left until midnight"),z,CAM if che=="hoc" else XANH); g2(r,420,760)
+        if k>.05: r=g.Dich(1460,20,440,180); D.goc(r,con,tong,che,p+1,k,t*.5); g2(r,1460,20)
     elif che=="trang":
         con=S0+(p+1)*1800-t; k=em((u-.6)/.8)*em(con/.5)*(em((con-10.2)/.8) if p==3 else 1)
-        if k>.003:
+        if k>.05:
             mx,my=MOON; r=g.Dich(340,60,700,280); A=int(255*k); D.vong(r,mx,my,59,5,1-con/NGHI,XANH,A); D.so(r,mx+172,my-22,D.mmss(con),D.F("Fredoka",74,600),KEM,A,"m"); chu(r,mx+172,my+34,"BREAK" if p<3 else "UNTIL MIDNIGHT",D.F("Fredoka",18,600),XANH,A); g2(r,340,60)
         if p==3 and con<=10.02:                                             # đếm ngược
             so=max(1,math.ceil(con-1e-6)); v=1-(con-(so-1)); z=em(v/.14)*em((1-v)/.22); s=1+.22*(1-em(v/.30)); r=g.Dich(560,250,800,560); chu(r,640,350,str(so),D.F("Fredoka",round(200*s),650),CAM,int(255*z)); g.toi(f,.12*em((10-con)/1.5)); g2(r,560,250)
@@ -116,9 +116,9 @@ def khung(n):
         e=t-TM
         if e<7.5: z=g.hien(e,.25,7.3,.8); r=g.Dich(300,300,1320,480); A=int(255*z); chu(r,640,285,"Happy New Year",D.F("Fredoka",92,650),CAM,A); chu(r,640,400,"2027",D.F("Fredoka",124,650),KEM,A); g2(r,300,300)
         z=g.hien(e,24.8,31.4,.7)
-        if z>.003: r=g.Dich(300,820,1320,220); A=int(255*z); chu(r,640,610,"You finished 4 rounds. I'm proud of you!",D.F("Fredoka",40,600),KEM,A); g2(r,300,820)
+        if z>.05: r=g.Dich(300,820,1320,220); A=int(255*z); chu(r,640,610,"You finished 4 rounds. I'm proud of you!",D.F("Fredoka",40,600),KEM,A); g2(r,300,820)
         z=em((e-68)/1.)
-        if z>.003: g.toi(f,.32*z); r=g.Dich(300,340,1320,360); A=int(255*z); chu(r,640,305,"Thank you for studying with me",D.F("Fredoka",62,650),CAM,A); chu(r,640,385,"See you next year  ·  Study with Cott",D.F("Nunito",30,700),KEM,A); g2(r,300,340)
+        if z>.05: g.toi(f,.32*z); r=g.Dich(300,340,1320,360); A=int(255*z); chu(r,640,305,"Thank you for studying with me",D.F("Fredoka",62,650),CAM,A); chu(r,640,385,"See you next year  ·  Study with Cott",D.F("Nunito",30,700),KEM,A); g2(r,300,340)
         if HET-t<2.6: g.toi(f,1-em((HET-t-.1)/2.5))
     return f
 MOON=(315,129)
