@@ -13,7 +13,7 @@ def hv(a,b,c,d,r,k=18,m=20):
     for i in range(K+1): n=n-Tn[i]*(n@Tn[i]); n/=np.linalg.norm(n); q=np.cross(Tn[i],n); rr=r*(1-.20*(.5+.5*math.cos(2*pi*i/6))**2); o.append(Q[i]+rr*(np.cos(an)[:,None]*n+np.sin(an)[:,None]*q))
     return np.vstack(o)
 def run(name,g):
-    global LP; LP=name=="nhintuyet"
+    global LP; LP=name in("nhintuyet","mepmai")
     sc,C,ROOT,G=g["sc"],g["C"],g["ROOT"],g["G"]; root=ROOT[0]; sc.frame_start=1; sc.frame_end=T; sc.render.fps=FPS; bpy.context.preferences.edit.keyframe_new_interpolation_type="LINEAR"; W=np.array(root.location); ev={}
     def emp(n,p,par): e=bpy.data.objects.new(n,None); C.objects.link(e); e.parent=par; e.location=p; return e
     def grab(fn,e,off):
@@ -56,6 +56,18 @@ def run(name,g):
         lift=.011*hop; bob=-.0016*jolt-.003*(bump(6.52,.1)+bump(7.02,.1)); roll=spring(.05*jolt-.02*go,2.2,.4); tn=-1.42*ss(t,.3,1.0)+.10*np.sin(2*pi*t/3); tl=-.10*go+.10*ss(t,6.2,6.6); rl=.10*go+.06*jolt; glow=sum(ss(t,c+.2,c+.5) for c in tw)/5; ez=-.002*go; ex=.0015*go; hp[-1][:,2]+=.006*hop; hp[-1][:,0]-=.012*hop; hp[1][:,0]+=.012*hop; blinks=[.9,3.0,5.6]; ev={"cot":tw,"nhay":[6.93,7.43]}
     if name=="ngamtuyet":
         base[:]=(.205,-.140,.1062); rz[:]=pi+.12; roll=.045*np.sin(2*pi*t/4); tl=spring(.26-.34*ss(t,1.0,3.0)+.30*ss(t,3.4,4.2)-.05*np.sin(2*pi*t/4),1.2,.8); tn=spring(.30*np.sin(2*pi*(t+.4)/5.5)+.18*ss(t,3.4,4.4),1.1,.8); rl=.13*np.sin(2*pi*t/4+.6); up=spring(ss(t,3.2,4.1)*(1-ss(t,6.2,7.0)),1.6,.6); s=-1; a=.34+1.75*up; R=.044+.022*up; hp[s]=np.column_stack([s*(.0325+R*np.sin(a)*(1-.35*up)),.004+.040*up,.087-R*np.cos(a)]); hr[s][:,0]=.7*up; hr[s][:,1]=1.75*up+.35*np.sin(2*pi*2.2*t)*up*ss(t,4.0,4.4); bob=.0008*np.sin(2*pi*t/2); glow=.35*up; ev={"ket":[3.3,6.3]}
+    if name=="mepmai":         # giao thừa: đứng ở mép mái nhìn xuống xóm, lặp vòng 8 giây
+        base[:]=(.10,-.27,0); rz[:]=pi+.10; w1=2*pi*t/8; roll=.034*np.sin(2*w1); bob=.0012*np.sin(4*w1); key=-pi*t/8; tl=-.02+.06*np.sin(w1+.5); tn=.26*np.sin(w1)+.05*np.sin(2*w1+1); rl=.10*np.sin(w1+1.2); hp[1][:,1]+=.004*np.sin(2*w1); hp[-1][:,1]-=.004*np.sin(2*w1); blinks=[1.6,5.2]
+    if name=="nguoituyet":     # vỗ vỗ đầu người tuyết tí hon rồi nhún vui
+        base[:]=(-.02,.19,0); rz[:]=.90; s=1; go=ss(t,.6,1.35)*(1-ss(t,4.5,5.2)); pt=[1.7,2.5,3.3,4.1]; hi=np.ones(T)
+        for c in pt: hi=np.minimum(hi,1-ss(t,c-.20,c)*(1-ss(t,c+.10,c+.42)))
+        hoi=sum(bump(c+.06,.24) for c in pt); r0=hp[s].copy(); d1=np.column_stack([np.full(T,.012),np.full(T,.064),.0895+.017*hi]); hp[s]=r0*(1-go[:,None])+d1*go[:,None]+np.sin(pi*go)[:,None]*np.array([.020,-.004,.004]); hr[s][:,0]=(pi/2-.12+.25*(1-hi))*go
+        hop=np.zeros(T)
+        for c in (5.75,6.2): x=np.clip((t-c+.16)/.32,0,1); hop+=4*x*(1-x)
+        lift=.010*hop; bob=-.0018*hoi*go-.003*(bump(5.54,.1)+bump(5.99,.1)); pitch=-.07*go; tl=-.20*ss(t,.3,1.0)*(1-ss(t,4.6,5.3))+.05*ss(t,5.4,5.8)-.05*hoi*go; rl=.10*np.sin(2*pi*t/2.4)*go+.14*ss(t,6.4,6.9); tn=.10*ss(t,.3,.9)-.62*ss(t,6.4,7.1); glow=.25*go+.6*ss(t,5.4,5.9); hp[-1][:,2]+=.008*hop; hp[-1][:,0]-=.014*hop; hp[1][:,2]+=.008*hop; hp[1][:,0]+=.014*hop; blinks=[.5,2.9,5.0,7.2]; ev={"vo":pt,"nhay":[5.9,6.35]}
+    if name=="phaobong":       # cầm pháo bông que vẽ vòng trong không khí
+        base[:]=(-.045,.190,0); rz[:]=.26; s=-1; up=spring(ss(t,.2,1.2),1.5,.7); w1=2*pi*t/2.6; am=ss(t,1.2,2.0)*(1-ss(t,7.2,7.9)); hp[s]=np.column_stack([s*(.047+.018*up+.013*np.sin(w1)*am),.004+.034*up+.004*np.cos(w1)*am,.047+.050*up+.010*np.sin(2*w1)*am]); hr[s][:,0]=(pi/2-.15)*up; hr[s][:,1]=(-.30-.42*np.sin(w1)*am)*up*s*-1
+        tn=.30*up+.16*np.sin(w1)*am; tl=.05*up+.05*np.sin(2*w1)*am; rl=.10*np.sin(w1)*am+.05*up; roll=.05*np.sin(w1-.6)*am; bob=.0025*np.abs(np.sin(w1))*am; hp[1][:,0]+=.006*np.abs(np.sin(w1))*am; glow=.6*up; blinks=[.7,3.4,6.1]; ev={"que":[0.]}
     if name=="nhintuyet":      # đứng trên bệ cửa nhìn ra xóm tuyết, lặp vòng 8 giây; chìa khoá sau lưng quay chậm nửa vòng
         base[:]=(.24,-.53,.1788); rz[:]=pi; w1=2*pi*t/8; roll=.030*np.sin(2*w1); bob=.0012*np.sin(4*w1); key=-pi*t/8; up=spring(ss(t,2.2,3.2)*(1-ss(t,5.8,6.8)),1.3,.8)*(0 if __import__("os").environ.get("DUNGYEN") else 1); tl=-.13+.05*np.sin(w1+.5)+.05*up; tn=.24*np.sin(w1)+.05*np.sin(2*w1+1); rl=.09*np.sin(w1+1.2); s=-1
         hp[s]=np.column_stack([s*(.047-.006*up+.016*np.sin(pi*np.clip(up,0,1))),.004+.058*up,.047+.047*up]); hr[s][:,0]=2.5*up; glow=.30*up; hp[1][:,1]+=.004*np.sin(2*w1); blinks=[1.6,5.2]; ev={}
@@ -84,7 +96,9 @@ def run(name,g):
         for i,(k,P) in enumerate(L[1:],1):
             q=o.shape_key_add(name=str(k)); q.data.foreach_set("co",P.astype("f").ravel()); q.value=0; q.keyframe_insert("value",frame=L[i-1][0]); q.value=1; q.keyframe_insert("value",frame=k)
             if i+1<len(L): q.value=0; q.keyframe_insert("value",frame=L[i+1][0])
-    c=g["cam"]; Lc=lambda p:V(W)+V(p)
+    if name=="phaobong":       # que + đầu cháy gắn vào tay trái; mai_nha.py gắn đèn vào "DauQue"
+        ROOT[0]=HE[-1]; g["cyl"]("Que",(0,-.012,-.0125),(0,.070,-.0125),.00065,g["dkm"]); g["sup"]("Que",(0,.062,-.0125),(.0012,.0105,.0012),g["glow"]("R_Que",(1.,.62,.25),30.),2,K=16,J=12); ROOT[0]=root; emp("DauQue",(0,.071,-.0125),HE[-1])
+    c=g["cam"]; cm=c("N_"+name,(1,1,2),(0,0,1),40,8.,(0,0,1)); Lc=lambda p:V(W)+V(p)
     if name in("vuonvai","daycot","vaytay"): f0=Lc((-.045,.19,.13)); cm=c("N_"+name,Lc((-.20,.70,.150)),Lc((-.044,.10,.106)),43,7.,f0)
     if name=="ngamtuyet": cm=c("N_"+name,Lc((.045,.30,.335)),Lc((.190,-.30,.218)),42,7.,Lc((.205,-.14,.25)))
     if name=="dibo": cm=c("N_"+name,Lc((-.05,.86,.150)),Lc((-.02,.12,.088)),42,7.,Lc((0,.215,.1)))

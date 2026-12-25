@@ -1,7 +1,7 @@
 """Robot học bài tí hon. python robot.py <canh_phong.blend> <ra.blend> ban|dien|dung|vuonvai|daycot|ngamtuyet|dibo    (ban = ngồi học trên bàn, dien = như ban nhưng có cử động 8 giây, dung = bản thiết kế 3 mặt)"""
 import sys,os,math,random,numpy as np; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","hoc-ba-3d"))
 import bpy; from mathutils import Vector as V, Matrix as M; import mats; from mats import new,simple
-SRC,OUT,MODE=sys.argv[1:4]; NGHI=MODE if MODE in("vuonvai","daycot","ngamtuyet","dibo","vaytay","nhintuyet") else None; DIEN=MODE=="dien" or bool(NGHI); MODE="ban" if DIEN else MODE; G={}; random.seed(5); pi=math.pi
+SRC,OUT,MODE=sys.argv[1:4]; NGHI=MODE if MODE in("vuonvai","daycot","ngamtuyet","dibo","vaytay","nhintuyet","mepmai","nguoituyet","phaobong") else None; DIEN=MODE=="dien" or bool(NGHI); MODE="ban" if DIEN else MODE; G={}; random.seed(5); pi=math.pi
 bpy.ops.wm.open_mainfile(filepath=SRC); sc=bpy.context.scene; PH=bpy.data.collections["Phong"]
 for o in list(bpy.data.objects):
     if o.name not in PH.objects and o.type in("MESH","CURVE","CURVES","ARMATURE"): bpy.data.objects.remove(o)

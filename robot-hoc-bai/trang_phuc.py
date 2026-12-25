@@ -70,7 +70,7 @@ def mac(bo):
             for i in list(n.inputs):
                 if i.type=="RGBA" and not i.is_linked:
                     c=i.default_value; 
-                    if c[0]>c[2]*2 and c[0]>.1: l=c[0]; i.default_value=(l*.10,l*.24,l*.72,1)
+                    if c[0]>c[2]*2 and c[0]>.1: l=c[0]; i.default_value=(l*.16,l*.36,l*.95,1)
         dv=D["Dau"]; f=lambda x,p:math.copysign(abs(x)**(2/p),x); vs=[];fs=[];K=160;Q=30              # mũ len ôm theo khối đầu
         for j in range(Q+1):
             u=j/Q; z=.0130+.0320*math.sin(u*pi/2); s=(1-u**3.0)**.5 if u<1 else 0
