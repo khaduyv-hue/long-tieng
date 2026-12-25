@@ -103,8 +103,8 @@ def khung(n):
     elif che in("hoc","nghi"):
         s0=S0+p*1800+(0 if che=="hoc" else HOC); e=t-s0; tong=HOC if che=="hoc" else NGHI; con=tong-e; k=em((e-.3)/.8)*em(con/.5)*(em((b-t)/.5) if che=="nghi" else 1)
         if e<3.4:
-            z=g.hien(e,.3,3.2); g.toi(f,.4*z)
-            if z>.05: r=g.Dich(420,760,1080,240); D.the(r,"Focus" if che=="hoc" else "Break time",f"session {p+1} of 4  ·  25 minutes" if che=="hoc" else ("5 minutes  ·  stretch, drink some water" if p<3 else "5 minutes left until midnight"),z,CAM if che=="hoc" else XANH); g2(r,420,760)
+            z=g.hien(e,.3,3.2); g.toi(f,(.4 if che=="hoc" else .12)*z); oy=760 if che=="hoc" else 40
+            if z>.05: r=g.Dich(420,oy,1080,240); D.the(r,"Focus" if che=="hoc" else "Break time",f"session {p+1} of 4  ·  25 minutes" if che=="hoc" else ("5 minutes  ·  stretch a little" if p<3 else "5 minutes left until midnight"),z,CAM if che=="hoc" else XANH,575 if che=="hoc" else 100); g2(r,420 if che=="hoc" else 600,oy)
         if k>.05: r=g.Dich(1460,20,440,180); D.goc(r,con,tong,che,p+1,k,t*.5); g2(r,1460,20)
     elif che=="trang":
         con=S0+(p+1)*1800-t; k=em((u-.6)/.8)*em(con/.5)*(em((con-10.2)/.8) if p==3 else 1)
@@ -116,7 +116,7 @@ def khung(n):
         e=t-TM
         if e<7.5: z=g.hien(e,.25,7.3,.8); r=g.Dich(300,300,1320,480); A=int(255*z); chu(r,640,285,"Happy New Year",D.F("Fredoka",92,650),CAM,A); chu(r,640,400,"2027",D.F("Fredoka",124,650),KEM,A); g2(r,300,300)
         z=g.hien(e,24.8,31.4,.7)
-        if z>.05: r=g.Dich(300,820,1320,220); A=int(255*z); chu(r,640,610,"You finished 4 rounds. I'm proud of you!",D.F("Fredoka",40,600),KEM,A); g2(r,300,820)
+        if z>.05: r=g.Dich(300,880,1320,190); A=int(255*z); chu(r,640,664,"You finished 4 rounds. I'm proud of you!",D.F("Fredoka",40,600),KEM,A); g2(r,300,880)
         z=em((e-68)/1.)
         if z>.05: g.toi(f,.32*z); r=g.Dich(300,340,1320,360); A=int(255*z); chu(r,640,305,"Thank you for studying with me",D.F("Fredoka",62,650),CAM,A); chu(r,640,385,"See you next year  ·  Study with Cott",D.F("Nunito",30,700),KEM,A); g2(r,300,340)
         if HET-t<2.6: g.toi(f,1-em((HET-t-.1)/2.5))
