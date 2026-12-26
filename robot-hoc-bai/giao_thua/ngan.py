@@ -8,7 +8,7 @@ G.CO.update(DT=.72,DN=.8,DP=.8); KEM,CAM,XANH=G.KEM,G.CAM,G.XANH
 TEN=[("Study with Cott",84,CAM),("your tiny study buddy",46,KEM)]
 BAI={
 "dem":(22,[(0,22,"DT")],[(.0,9.7,[("Last seconds of 2026",74,KEM)],270),(10.15,16.4,[("Happy New Year",112,CAM),("2027",150,KEM)],400),(17.,21.5,[("What did you",78,KEM),("finish this year?",78,KEM)],390)],10.),
-"tuyet":(13,[(0,8,"DN"),(8,13,"DT")],[(.0,2.4,[("5-minute break?",92,CAM)],400),(2.6,5.2,[("Pat your snowman.",92,KEM)],400),(5.4,7.9,[("Then one more page.",88,KEM)],400),(8.8,12.6,TEN,400)],None),
+"tuyet":(13,[(0,8,"DN"),(8,13,"DT")],[(.0,2.4,[("5-minute break?",92,CAM)],505),(2.6,5.2,[("Pat your snowman.",92,KEM)],505),(5.4,7.9,[("Then one more page.",88,KEM)],505),(8.8,12.6,TEN,400)],None),
 "phao":(13,[(0,8,"DP"),(8,13,"DT")],[(.0,2.4,[("Last break",92,CAM),("of the year",92,CAM)],400),(2.6,5.2,[("Make a wish",92,KEM),("for 2027",92,KEM)],400),(5.4,7.9,[("Then finish one",88,KEM),("small thing.",88,KEM)],400),(8.8,12.6,TEN,400)],None),
 "bam":(19,[(0,19,"DT")],[(.0,3.,[("Want to hit midnight",78,KEM),("with Cott?",112,CAM)],380),(3.2,8.4,[("On December 31",66,KEM),("press play at",66,KEM),("9:58:58 PM",146,CAM)],390),(8.6,11.6,[("2 hours of study later...",70,KEM)],380),(12.1,15.4,[("Happy New Year",112,CAM),("2027",150,KEM)],400),(15.7,18.6,[("Save this for",84,KEM),("December 31",100,CAM)],390)],12.),
 }

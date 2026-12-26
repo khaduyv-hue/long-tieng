@@ -17,6 +17,7 @@ h1{font-size:clamp(30px,5vw,44px);line-height:1.05}
 #tab img,#tab i{width:96px;height:54px;border-radius:7px;object-fit:cover;display:block;background:#ffffff33}
 #tab small{display:block;font:600 14px Nunito,sans-serif;opacity:.85}
 main{padding:28px max(4vw,16px) 64px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+.bia video{width:min(100%,340px);aspect-ratio:9/16;border-radius:14px;display:block;margin:auto;background:#000}
 .bia{position:relative}.bia img,.trong{width:100%;aspect-ratio:16/9;border-radius:14px;display:block;object-fit:cover;background:var(--o)}
 .trong{display:grid;place-items:center;text-align:center;padding:24px;color:var(--mo)}
 .bia span{position:absolute;right:10px;bottom:10px;background:#000c;color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;font-size:14px}
@@ -43,7 +44,7 @@ textarea{resize:vertical;display:block}textarea:hover,input:hover{border-color:v
 <script>
 {
 const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e}
-const TT=["Ý tưởng","Đang làm","Sẵn sàng đăng","Đã đăng"],ANH=/^thumbs\/[\w.-]+$/
+const TT=["Ý tưởng","Đang làm","Sẵn sàng đăng","Đã đăng"],ANH=/^thumbs\/[\w.-]+$/,PHIM=/^files\/[\w.-]+\.mp4$/
 let db=null,dl=null,V=[],sel=null,cho={},hen={},ban={}
 const now=()=>V.find(v=>v.id===sel)
 const bao=(t)=>{$("luu").textContent=t}
@@ -61,12 +62,16 @@ function o(ten,k,max,ghi){const v=now(),dem=el("span",{className:"dem"}),t=el("t
   return el("section",{},el("div",{className:"hang"},el("h2",{textContent:ten}),el("div",{className:"hang"},dem,nutchep(()=>t.value))),t,...(ghi?[el("p",{className:"nho",textContent:ghi})]:[]))}
 function ve(){tab();const v=now();if(!v){$("m").replaceChildren(el("p",{textContent:"Sổ đang trống. Bấm Thêm video để bắt đầu."}));return}
   const bia=el("div",{className:"bia"})
-  if(ANH.test(v.thumb)){bia.append(el("img",{src:v.thumb,alt:"Ảnh bìa: "+v.ten}));if(v.dai)bia.append(el("span",{textContent:v.dai}))}else bia.append(el("div",{className:"trong",textContent:"Chưa có ảnh bìa. Nhắn Claude trong cuộc trò chuyện để làm."}))
+  const phim=PHIM.test(v.video)
+  if(phim)bia.append(el("video",{src:v.video,poster:ANH.test(v.thumb)?v.thumb:"",controls:true,playsInline:true,preload:"metadata"}))
+  else if(ANH.test(v.thumb)){bia.append(el("img",{src:v.thumb,alt:"Ảnh bìa: "+v.ten}));if(v.dai)bia.append(el("span",{textContent:v.dai}))}else bia.append(el("div",{className:"trong",textContent:"Chưa có ảnh bìa. Nhắn Claude trong cuộc trò chuyện để làm."}))
   const tai=el("button",{className:"nut chinh",textContent:"Tải ảnh bìa",hidden:!(dl&&ANH.test(v.thumb))});tai.onclick=async()=>{try{await dl.save({filename:v.id+"-thumbnail.jpg",data:await(await fetch(v.thumb)).blob()})}catch{bao("Chưa tải được. Giữ ảnh rồi chọn Lưu hình.")}}
+  const tv=el("button",{className:"nut chinh",textContent:"Tải video",hidden:!(dl&&phim)});tv.onclick=async()=>{tv.disabled=true;try{await dl.save({filename:v.video.slice(6),data:await(await fetch(v.video)).blob()})}catch{bao("Chưa tải được video. Nhắn Claude để gửi file qua cuộc trò chuyện.")}tv.disabled=false}
+  if(phim)tai.textContent="Tải ảnh đại diện"
   const nhap=(ten,k,ca)=>{const i=el("input",{id:"f-"+k,value:v[k]||""});i.oninput=()=>sua(k,i.value);return el("label",{className:ca?"ca":""},ten,i)}
   const s=el("select",{id:"f-tt"},...TT.map(x=>el("option",{textContent:x,selected:x===v.trangthai})));s.onchange=()=>sua("trangthai",s.value)
   const xoa=el("button",{className:"nut",textContent:"Xoá khỏi sổ"});xoa.onclick=()=>$("hoi").showModal()
-  const A=el("div",{className:"cot1"},bia,el("div",{className:"hang",style:"margin-top:12px"},tai),el("p",{className:"nho",textContent:ANH.test(v.thumb)?"Ảnh 1920 × 1080. Trên điện thoại cũng có thể giữ ảnh để lưu.":""}),el("div",{className:"tt"},nhap("Tên gọi trong sổ","ten",1),el("label",{},"Tình trạng",s),nhap("Ngày đăng","ngay"),nhap("Đường dẫn video","link",1)),xoa)
+  const A=el("div",{className:"cot1"},bia,el("div",{className:"hang",style:"margin-top:12px"},tv,tai),el("p",{className:"nho",textContent:phim?"Short dọc 1080 × 1920, "+(v.dai||""):ANH.test(v.thumb)?"Ảnh 1920 × 1080. Trên điện thoại cũng có thể giữ ảnh để lưu.":""}),el("div",{className:"tt"},nhap("Tên gọi trong sổ","ten",1),el("label",{},"Tình trạng",s),nhap("Ngày đăng","ngay"),nhap("Đường dẫn video","link",1)),xoa)
   const ds=Array.isArray(v.tieude)?[...v.tieude]:[""],B=el("section",{})
   const vt=()=>{B.replaceChildren(el("div",{className:"hang"},el("h2",{textContent:"Tiêu đề"}),el("span",{className:"dem",textContent:"Chọn một, tối đa 100 ký tự"})),...ds.map((x,i)=>{const r=el("input",{type:"radio",name:"td",id:"td-r"+i,checked:i===(v.chon||0)}),t=el("textarea",{id:"td-"+i,value:x,rows:1}),d=el("span",{className:"dem"}),f=()=>{const n=[...t.value].length;d.textContent=n;d.className="dem"+(n>100?" qua":"")};r.setAttribute("aria-label","Chọn tiêu đề "+(i+1));t.setAttribute("aria-label","Tiêu đề "+(i+1));r.onchange=()=>sua("chon",i);t.oninput=()=>{ds[i]=t.value;sua("tieude",[...ds]);f();cao(t)};f();return el("div",{className:"td"},r,t,el("div",{className:"hang"},d,nutchep(()=>t.value)))}))
     const c=el("button",{className:"nut",textContent:"Thêm phương án"});c.onclick=()=>{ds.push("");sua("tieude",[...ds]);vt();$("td-"+(ds.length-1)).focus()};B.append(c);B.querySelectorAll("textarea").forEach(cao)}
