@@ -1,4 +1,4 @@
-"""Ghép truyện: khung hình + tuyết rơi + tối/sáng dần + âm thanh. python ghep.py <lanh|tan> thu_muc_khung ra.mp4 [buoc=2]"""
+"""Ghép truyện: khung hình + tuyết rơi + tối/sáng dần + âm thanh. python ghep.py <lanh|tan> thu_muc_khung ra.mp4 [buoc=2] [rong=720]"""
 import sys,os,glob,subprocess,numpy as np,cv2; O=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[O+"/giao_thua",O]
 import lop_2d as l2,am_giao_thua as am; from scipy.io import wavfile; SR=am.SR; pi=np.pi; ss=lambda x,a,b:(lambda q:q*q*(3-2*q))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 def tieng(ten,ra):
@@ -33,7 +33,7 @@ def tieng(ten,ra):
         y*=(1-.75*ss(np.arange(N)/SR,17.2,17.8)*(1-ss(np.arange(N)/SR,18.,18.8)))[:,None]
     y*=np.clip((dai-np.arange(N)/SR)/.6,0,1)[:,None]; y*=10**((-15-am.lufs(y))/20); y=np.where(abs(y)>.6,np.sign(y)*(.6+.28*np.tanh((abs(y)-.6)/.28)),y); print(ten,"lufs",round(float(am.lufs(y)),1),"dinh",round(float(abs(y).max()),2)); wavfile.write(ra,SR,(y*32767).astype(np.int16))
 if __name__=="__main__":
-    ten,thu,ra=sys.argv[1:4]; b=int(next((x[5:] for x in sys.argv if x.startswith("buoc=")),2)); F=sorted(glob.glob(thu+"/*.png")); h,w=cv2.imread(F[0]).shape[:2]; k=720/w if w<720 else 1; W,H=round(w*k)//2*2,round(h*k)//2*2; tieng(ten,ra+".wav")
+    ten,thu,ra=sys.argv[1:4]; b=int(next((x[5:] for x in sys.argv if x.startswith("buoc=")),2)); F=sorted(glob.glob(thu+"/*.png")); h,w=cv2.imread(F[0]).shape[:2]; rong=int(next((x[5:] for x in sys.argv if x.startswith("rong=")),720)); k=rong/w if w<rong else 1; W,H=round(w*k)//2*2,round(h*k)//2*2; tieng(ten,ra+".wav")
     p=subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","bgr24","-s",f"{W}x{H}","-r",str(24/b),"-i","-","-i",ra+".wav","-c:v","libx264","-crf","18","-preset","medium","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-shortest","-movflags","+faststart",ra],stdin=-1)
     for f in F:
         n=int(f[-8:-4]); t=n/24; a=cv2.resize(cv2.imread(f),(W,H),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255; g=1.

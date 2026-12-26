@@ -1,0 +1,5 @@
+# Luật của chủ kênh cho phim ngắn
+
+- Short là truyện độc lập: có mở, có biến, có kết; không nhắc học/nghỉ/video dài; không màn kết "Study with Cott"; kể bằng hành động.
+- Âm thanh: coi chừng nghe giống AI. Dùng nhạc cụ thu mẫu và tiếng động thu thật (xem am_that.py), không tổng hợp bằng máy.
+- Ảnh bìa Short: chèn vài khung vào cuối video để chọn làm bìa.
