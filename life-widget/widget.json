@@ -1,8 +1,8 @@
 {
- "skill": "fdf2773c.62569fd4",
+ "skill": "fdf2773c.cbc51531",
  "harness": "1.1",
  "name": "Nhân vật cuộc sống",
- "prompt": "Widget nhân vật hiện đại thông minh, nét mực run tay, theo dõi 4 khía cạnh cuộc sống: Não (học), Self (vì mình), Tay (công việc), Miệng cười (niềm vui, làm gì cho bản thân); mỗi ngày tích từng mục, Não, Self và Tay tích được nhiều lần một ngày khi làm giỏi hoặc làm thêm giờ, chỉ số lên xuống theo 7 ngày gần nhất",
+ "prompt": "Widget nhân vật hiện đại thông minh, nét mực run tay, theo dõi 4 khía cạnh cuộc sống: Não (học), Self (vì mình), Work (công việc), Miệng cười (niềm vui, làm gì cho bản thân); mỗi ngày tích từng mục, Não, Self và Work tích được nhiều lần một ngày khi làm giỏi hoặc làm thêm giờ, chỉ số lên xuống theo 7 ngày gần nhất",
  "look": {
   "level": 3,
   "style": "Chân dung mực",
