@@ -5,4 +5,4 @@
 - Ảnh bìa Short: chèn vài khung vào cuối video để chọn làm bìa.
 - Video được duyệt thì đăng lên YouTube luôn (riêng tư); lịch công khai do chủ kênh quyết.
 - Short phải có ý nghĩa, có thông điệp truyền tải, không làm kiểu ăn liền. Trước khi dựng: viết thông điệp thành một câu và kể truyện cho chủ kênh duyệt; không nói được thông điệp thì không làm. Truyện phải hợp lý, người xem không cần giải thích vẫn hiểu.
-- Sổ đăng video: hễ video lên YouTube (kể cả để riêng tư) thì tự đổi trạng thái thành "Đã đăng" trong sổ và trong lịch, không đợi nhắc. Mọi thay đổi khác về trạng thái cũng tự cập nhật.
+- Trạng thái trong sổ (tự cập nhật, không đợi nhắc): đã hẹn giờ thì "Đã lên lịch"; tới ngày mới là "Đã đăng"; đăng được 1 tháng thì tự gỡ khỏi sổ (không xoá trên YouTube). Video đang làm xếp trước, video đã lên lịch/đã đăng xếp sau. Chỉ ghi trường `hen` (giờ ISO) khi YouTube đã hẹn giờ thật.

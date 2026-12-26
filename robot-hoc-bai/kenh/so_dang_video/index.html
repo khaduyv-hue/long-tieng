@@ -56,7 +56,9 @@ button.ng{cursor:pointer}button.ng:hover{border-color:var(--vien)}.ng[aria-press
 <script>
 {
 const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e}
-const TT=["Ý tưởng","Đang làm","Sẵn sàng đăng","Đã đăng"],ANH=/^thumbs\/[\w.-]+$/,PHIM=/^files\/[\w.-]+\.mp4$/
+const TT=["Ý tưởng","Đang làm","Sẵn sàng đăng","Đã lên lịch","Đã đăng"],HANG={"Đang làm":0,"Sẵn sàng đăng":1,"Ý tưởng":2,"Đã lên lịch":3,"Đã đăng":4},
+XEP=(a,b)=>(HANG[a.trangthai]??2)-(HANG[b.trangthai]??2)||(a.stt||0)-(b.stt||0),
+QUA=h=>h&&Date.now()>=Date.parse(h),CU=h=>{if(!h)return false;const d=new Date(h);d.setMonth(d.getMonth()+1);return Date.now()>=d},ANH=/^thumbs\/[\w.-]+$/,PHIM=/^files\/[\w.-]+\.mp4$/
 let db=null,dl=null,V=[],sel=null,cho={},hen={},ban={}
 const now=()=>V.find(v=>v.id===sel)
 const bao=(t)=>{$("luu").textContent=t}
@@ -67,7 +69,7 @@ async function day(id){                          // một lần ghi mỗi video
 function sua(k,x){const v=now();v[k]=x;if(!db){bao("Bản xem, không lưu");return}(cho[v.id]??={})[k]=x;clearTimeout(hen[v.id]);const id=v.id;hen[id]=setTimeout(()=>day(id),600);if(k==="ten"||k==="trangthai")tab()}
 async function chep(s,b){let ok=1;try{await navigator.clipboard.writeText(s)}catch{ok=0}const t=b.textContent;if(b.dataset.t)return;b.dataset.t=t;b.textContent=ok?"Đã chép":"Không chép được";setTimeout(()=>{b.textContent=b.dataset.t;delete b.dataset.t},1500)}
 const nutchep=f=>{const b=el("button",{className:"nut",textContent:"Chép"});b.onclick=()=>chep(f(),b);return b}
-function tab(){$("tab").replaceChildren(...V.map(v=>{const b=el("button",{id:"t-"+v.id},ANH.test(v.thumb)?el("img",{src:v.thumb,alt:""}):el("i"),el("span",{},v.ten||"Chưa đặt tên",el("small",{textContent:v.trangthai||TT[0]})));b.setAttribute("role","tab");b.setAttribute("aria-selected",v.id===sel);b.onclick=()=>{sel=v.id;try{localStorage.cottSel=sel}catch{}ve()};return b}))}
+function tab(){V.sort(XEP);$("tab").replaceChildren(...V.map(v=>{const b=el("button",{id:"t-"+v.id},ANH.test(v.thumb)?el("img",{src:v.thumb,alt:""}):el("i"),el("span",{},v.ten||"Chưa đặt tên",el("small",{textContent:v.trangthai||TT[0]})));b.setAttribute("role","tab");b.setAttribute("aria-selected",v.id===sel);b.onclick=()=>{sel=v.id;try{localStorage.cottSel=sel}catch{}ve()};return b}))}
 const cao=t=>{t.style.height="auto";t.style.height=t.scrollHeight+4+"px"}
 function o(ten,k,max,ghi){const v=now(),dem=el("span",{className:"dem"}),t=el("textarea",{id:"f-"+k,value:v[k]||"",rows:2}),d=()=>{dem.textContent=[...t.value].length+" / "+max+" ký tự";dem.className="dem"+([...t.value].length>max?" qua":"")}
   t.setAttribute("aria-label",ten);t.oninput=()=>{sua(k,t.value);d();cao(t)};d()
@@ -97,7 +99,10 @@ async function mo(h){Object.assign(cho,h?.cho||{});try{sel=h?.sel||localStorage.
   const lau=setTimeout(()=>{if(!V.length)$("m").textContent="Chưa đọc được sổ. Kiểm tra mạng rồi mở lại trang."},10000)
   claude.use("downloads").then(d=>{dl=d;if(d&&now()&&!$("m").contains(document.activeElement))ve()})
   db=await claude.use("db");if(!db){clearTimeout(lau);$("m").textContent="Sổ này chỉ mở được khi đăng nhập Claude.";return}
-  db.collection("videos").onSnapshot(s=>{clearTimeout(lau);V=s.docs.map(d=>({...d.data(),id:d.id,...cho[d.id]})).sort((a,b)=>(a.stt||0)-(b.stt||0));if(!now())sel=V[0]?.id
+  db.collection("videos").onSnapshot(s=>{clearTimeout(lau);V=s.docs.map(d=>({...d.data(),id:d.id,...cho[d.id]}));
+    for(const v of V)if(v.trangthai==="Đã lên lịch"&&QUA(v.hen))v.trangthai="Đã đăng"   // tới giờ hẹn thì tính là đã đăng
+    for(const v of V)if(v.trangthai==="Đã đăng"&&CU(v.hen))db.doc("videos/"+v.id).delete().catch(()=>{})   // đăng được một tháng thì gỡ khỏi sổ
+    V=V.filter(v=>!(v.trangthai==="Đã đăng"&&CU(v.hen))).sort(XEP);if(!now())sel=V[0]?.id
     if(now()&&$("m").contains(document.activeElement)&&/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))tab();else ve();for(const i in cho)if(!hen[i])day(i)},()=>{clearTimeout(lau);bao("Mất kết nối với sổ")})}
 window.claude?.hot?.snapshot?.(()=>({sel,cho}))
 if(!window.claude?.use)$("m").textContent="Sổ này chỉ mở được trên claude.ai.";else if(claude.hot?.ready)claude.hot.ready(mo);else mo(claude.hot?.data)
@@ -114,8 +119,8 @@ function ve(){const [y,m]=D.thang.split("-").map(Number),l=G("l"),N={};for(const
   for(let d=1;d<=new Date(y,m,0).getDate();d++){const v=N[d],o=E(v?"button":"div",{className:"ng"},E("b",{textContent:d}))
     for(const x of v||[])o.append(E("span",{className:"the "+(x.loai==="S"?"S":"L")+(x.moi?" moi":""),title:x.ten},E("span",{textContent:x.ten})))
     if(v){o.setAttribute("aria-pressed",d===chon);o.setAttribute("aria-label",d+"/"+m+": "+v.map(x=>x.ten).join(", "));o.onclick=()=>{chon=d;ve()}}l.append(o)}
-  G("ctn").replaceChildren(...(N[chon]||[]).map(x=>{const c=E("div",{},E("b",{textContent:(x.loai==="S"?"Short: ":"Video dài: ")+x.ten}),E("p",{textContent:T[new Date(y,m-1,chon).getDay()]+" "+chon+"/"+m+" · "+x.gio+" (giờ VN)"}),E("p",{textContent:x.tt||""}))
-    if(x.video){const b=E("button",{className:"nut",textContent:"Mở trong sổ"});b.onclick=()=>{const t=G("t-"+x.video);if(t){t.click();G("tab").scrollIntoView()}};c.append(b)}
+  G("ctn").replaceChildren(...(N[chon]||[]).map(x=>{const c=E("div",{},E("b",{textContent:(x.loai==="S"?"Short: ":"Video dài: ")+x.ten}),E("p",{textContent:T[new Date(y,m-1,chon).getDay()]+" "+chon+"/"+m+" · "+x.gio+" (giờ VN)"}),E("p",{textContent:x.hen&&Date.now()>=Date.parse(x.hen)?"Đã đăng":x.tt||""}))
+    if(x.video&&G("t-"+x.video)){const b=E("button",{className:"nut",textContent:"Mở trong sổ"});b.onclick=()=>{const t=G("t-"+x.video);if(t){t.click();G("tab").scrollIntoView()}};c.append(b)}
     return E("div",{className:"muc"},...(ANH.test(x.anh||"")?[E("img",{src:x.anh,alt:"",className:x.loai==="S"?"doc":""})]:[]),c)}))}
 window.claude?.use?.("db").then(db=>db?.collection("lich").onSnapshot(s=>{const d=s.docs.map(d=>d.data())[0];if(d){D=d;ve()}},()=>{}))
 }
