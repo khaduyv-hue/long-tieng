@@ -5,7 +5,11 @@ from mathutils import Vector as V; from bpy_extras.object_utils import world_to_
 a=sys.argv; out=a[4]; os.makedirs(out+"/v",exist_ok=True); PHAO="phao" in a; op=dict(x.split("=") for x in a if "=" in x); chi=op.get("chi","nen,mat,vung,sang").split(","); FR=[int(x) for x in op["khung"].split(",")] if "khung" in op else range(1,193)
 bpy.ops.wm.open_mainfile(filepath=a[1]); s=mai_nha.dung("len",None,0,True,a[2]); s.camera=cam=bpy.data.objects[a[3]]; r=s.render; c=s.cycles; D=bpy.data.objects
 c.transparent_max_bounces=24; c.max_bounces=5; c.diffuse_bounces=2; c.glossy_bounces=3; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.seed=1; c.use_denoising=True; r.use_persistent_data=True; r.image_settings.media_type="IMAGE"; r.image_settings.file_format="PNG"; r.use_motion_blur=False
-W,H=1920,1080; px=lambda p:[round(q,2) for q in (lambda v:(v.x*W,(1-v.y)*H))(wc(s,cam,V(p)))]; vl=bpy.context.view_layer
+W,H=1920,1080
+if "doc" in op:                                                          # khung dọc 1080x1920 cho Shorts: doc=máy(3),nhìn tới(3),ống kính,khẩu,điểm nét(3)
+    W,H=1080,1920; q=list(map(float,op["doc"].split(","))); L0=D["Goc"].location-V((0,0,D["Goc"].location.z))+V((0,0,D["M7_Nghi"].location.z-.170)); k=bpy.data.cameras.new("Doc"); cam=D.new("Doc",k); s.collection.objects.link(cam); s.camera=cam; p,t,f=[L0+V(q[i:j]) for i,j in((0,3),(3,6),(8,11))]
+    k.lens=q[6]; k.clip_start=.005; k.dof.use_dof=True; k.dof.aperture_fstop=q[7]; k.dof.focus_distance=(f-p).length; cam.location=p; cam.rotation_euler=(t-p).to_track_quat("-Z","Y").to_euler(); r.resolution_x,r.resolution_y=W,H; bpy.context.view_layer.update()
+px=lambda p:[round(q,2) for q in (lambda v:(v.x*W,(1-v.y)*H))(wc(s,cam,V(p)))]; vl=bpy.context.view_layer
 # vùng cử động: hộp bao các vật có hộp bao đổi theo thời gian
 goc=D["Goc"]; con=[o for o in goc.children_recursive if o.type in("MESH","CURVE") and not o.hide_render]; B={}
 for f in range(1,193,6):
