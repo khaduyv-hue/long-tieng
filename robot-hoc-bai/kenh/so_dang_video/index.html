@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sổ đăng video Cott</title>
+<meta name="claude:search" content="Sổ ghi chú để đăng video YouTube cho kênh Study with Cott. Mỗi video một trang gồm ảnh bìa, các phương án tiêu đề, mô tả, hashtag và thẻ SEO, có nút chép từng ô và tự lưu khi sửa. Nền xanh lá men, trắng và đỏ. Còn gọi là YouTube upload notebook, video metadata tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a17);--ink:light-dark(#16231f,#eef3f0);--mo:light-dark(#53645e,#a9bab3);--xanh:light-dark(#1f5a4b,#17443a);--o:light-dark(#eef4f1,#192824);--vien:light-dark(#c4d3cd,#365048);--do:light-dark(#b93a22,#ff8a6b);--trendo:light-dark(#fff,#2a0d05)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button{font-family:"Baloo 2",Nunito,sans-serif;font-weight:600;margin:0}
+header{background:var(--xanh);color:#fff;padding:26px max(4vw,16px) 0}
+header>div,main{max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05}
+#tab{display:flex;gap:10px;overflow-x:auto;padding:20px 0 0}
+#tab button{flex:none;display:flex;align-items:center;gap:12px;min-height:76px;padding:10px 18px 10px 10px;border:0;border-radius:14px 14px 0 0;background:#ffffff1f;color:#fff;font-size:17px;text-align:left;cursor:pointer}
+#tab button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+#tab img,#tab i{width:96px;height:54px;border-radius:7px;object-fit:cover;display:block;background:#ffffff33}
+#tab small{display:block;font:600 14px Nunito,sans-serif;opacity:.85}
+main{padding:28px max(4vw,16px) 64px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:start}
+.bia{position:relative}.bia img,.trong{width:100%;aspect-ratio:16/9;border-radius:14px;display:block;object-fit:cover;background:var(--o)}
+.trong{display:grid;place-items:center;text-align:center;padding:24px;color:var(--mo)}
+.bia span{position:absolute;right:10px;bottom:10px;background:#000c;color:#fff;border-radius:6px;padding:1px 7px;font-weight:700;font-size:14px}
+.hang{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.nut{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--vien);background:transparent;color:var(--ink);font-size:16px;cursor:pointer}
+.nut.chinh{background:var(--do);border-color:var(--do);color:var(--trendo)}
+:focus-visible{outline:3px solid var(--do);outline-offset:2px}
+section{margin-bottom:26px}section>.hang{justify-content:space-between;margin-bottom:8px}
+h2{font-size:21px}.dem{color:var(--mo);font-size:14px;font-weight:600}.dem.qua{color:var(--do)}
+input,textarea,select{width:100%;font:16px/1.55 Nunito,sans-serif;color:var(--ink);background:var(--o);border:1.5px solid transparent;border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;display:block}textarea:hover,input:hover{border-color:var(--vien)}
+.td{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.td input[type=radio]{width:22px;height:22px;min-height:0;accent-color:var(--do);margin:0}.td textarea{min-height:0}
+.tt{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.tt label{font-weight:700;font-size:15px}.tt .ca{grid-column:1/-1}
+.cot1{position:sticky;top:20px}.nho{color:var(--mo);font-size:15px;margin:8px 0 0}
+#luu{font-weight:600;font-size:15px;min-height:24px}
+#hoi{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:24px;max-width:min(420px,92vw)}#hoi::backdrop{background:#0009}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:22px}.cot1{position:static}}
+@media(prefers-reduced-motion:no-preference){.nut{transition:background .15s}}
+</style></head><body>
+<header><div><div class="hang" style="justify-content:space-between"><h1>Sổ đăng video</h1><div class="hang"><span id="luu" role="status"></span><button class="nut" id="them" style="color:#fff;border-color:#fff9">Thêm video</button></div></div><div id="tab" role="tablist"></div></div></header>
+<main id="m"><p>Đang mở sổ…</p></main>
+<dialog id="hoi"><h2>Xoá video này khỏi sổ?</h2><p>Tiêu đề, mô tả và thẻ của nó sẽ mất. Video trên máy hay YouTube không bị gì.</p><div class="hang"><button class="nut chinh" id="xoaok">Xoá</button><button class="nut" id="xoakhong">Thôi</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e}
+const TT=["Ý tưởng","Đang làm","Sẵn sàng đăng","Đã đăng"],ANH=/^thumbs\/[\w.-]+$/
+let db=null,dl=null,V=[],sel=null,cho={},hen={},ban={}
+const now=()=>V.find(v=>v.id===sel)
+const bao=(t)=>{$("luu").textContent=t}
+async function day(id){                          // một lần ghi mỗi video
+  if(ban[id]||!cho[id])return;const p=cho[id];delete cho[id];ban[id]=1;bao("Đang lưu…")
+  try{await db.doc("videos/"+id).update(p);bao("Đã lưu")}catch(e){cho[id]={...p,...cho[id]};bao("Chưa lưu được, sẽ thử lại");clearTimeout(hen[id]);hen[id]=setTimeout(()=>day(id),5000);ban[id]=0;return}
+  ban[id]=0;if(cho[id])day(id)}
+function sua(k,x){const v=now();v[k]=x;if(!db){bao("Bản xem, không lưu");return}(cho[v.id]??={})[k]=x;clearTimeout(hen[v.id]);const id=v.id;hen[id]=setTimeout(()=>day(id),600);if(k==="ten"||k==="trangthai")tab()}
+async function chep(s,b){let ok=1;try{await navigator.clipboard.writeText(s)}catch{ok=0}const t=b.textContent;if(b.dataset.t)return;b.dataset.t=t;b.textContent=ok?"Đã chép":"Không chép được";setTimeout(()=>{b.textContent=b.dataset.t;delete b.dataset.t},1500)}
+const nutchep=f=>{const b=el("button",{className:"nut",textContent:"Chép"});b.onclick=()=>chep(f(),b);return b}
+function tab(){$("tab").replaceChildren(...V.map(v=>{const b=el("button",{id:"t-"+v.id},ANH.test(v.thumb)?el("img",{src:v.thumb,alt:""}):el("i"),el("span",{},v.ten||"Chưa đặt tên",el("small",{textContent:v.trangthai||TT[0]})));b.setAttribute("role","tab");b.setAttribute("aria-selected",v.id===sel);b.onclick=()=>{sel=v.id;try{localStorage.cottSel=sel}catch{}ve()};return b}))}
+const cao=t=>{t.style.height="auto";t.style.height=t.scrollHeight+4+"px"}
+function o(ten,k,max,ghi){const v=now(),dem=el("span",{className:"dem"}),t=el("textarea",{id:"f-"+k,value:v[k]||"",rows:2}),d=()=>{dem.textContent=[...t.value].length+" / "+max+" ký tự";dem.className="dem"+([...t.value].length>max?" qua":"")}
+  t.setAttribute("aria-label",ten);t.oninput=()=>{sua(k,t.value);d();cao(t)};d()
+  return el("section",{},el("div",{className:"hang"},el("h2",{textContent:ten}),el("div",{className:"hang"},dem,nutchep(()=>t.value))),t,...(ghi?[el("p",{className:"nho",textContent:ghi})]:[]))}
+function ve(){tab();const v=now();if(!v){$("m").replaceChildren(el("p",{textContent:"Sổ đang trống. Bấm Thêm video để bắt đầu."}));return}
+  const bia=el("div",{className:"bia"})
+  if(ANH.test(v.thumb)){bia.append(el("img",{src:v.thumb,alt:"Ảnh bìa: "+v.ten}));if(v.dai)bia.append(el("span",{textContent:v.dai}))}else bia.append(el("div",{className:"trong",textContent:"Chưa có ảnh bìa. Nhắn Claude trong cuộc trò chuyện để làm."}))
+  const tai=el("button",{className:"nut chinh",textContent:"Tải ảnh bìa",hidden:!(dl&&ANH.test(v.thumb))});tai.onclick=async()=>{try{await dl.save({filename:v.id+"-thumbnail.jpg",data:await(await fetch(v.thumb)).blob()})}catch{bao("Chưa tải được. Giữ ảnh rồi chọn Lưu hình.")}}
+  const nhap=(ten,k,ca)=>{const i=el("input",{id:"f-"+k,value:v[k]||""});i.oninput=()=>sua(k,i.value);return el("label",{className:ca?"ca":""},ten,i)}
+  const s=el("select",{id:"f-tt"},...TT.map(x=>el("option",{textContent:x,selected:x===v.trangthai})));s.onchange=()=>sua("trangthai",s.value)
+  const xoa=el("button",{className:"nut",textContent:"Xoá khỏi sổ"});xoa.onclick=()=>$("hoi").showModal()
+  const A=el("div",{className:"cot1"},bia,el("div",{className:"hang",style:"margin-top:12px"},tai),el("p",{className:"nho",textContent:ANH.test(v.thumb)?"Ảnh 1920 × 1080. Trên điện thoại cũng có thể giữ ảnh để lưu.":""}),el("div",{className:"tt"},nhap("Tên gọi trong sổ","ten",1),el("label",{},"Tình trạng",s),nhap("Ngày đăng","ngay"),nhap("Đường dẫn video","link",1)),xoa)
+  const ds=Array.isArray(v.tieude)?[...v.tieude]:[""],B=el("section",{})
+  const vt=()=>{B.replaceChildren(el("div",{className:"hang"},el("h2",{textContent:"Tiêu đề"}),el("span",{className:"dem",textContent:"Chọn một, tối đa 100 ký tự"})),...ds.map((x,i)=>{const r=el("input",{type:"radio",name:"td",id:"td-r"+i,checked:i===(v.chon||0)}),t=el("textarea",{id:"td-"+i,value:x,rows:1}),d=el("span",{className:"dem"}),f=()=>{const n=[...t.value].length;d.textContent=n;d.className="dem"+(n>100?" qua":"")};r.setAttribute("aria-label","Chọn tiêu đề "+(i+1));t.setAttribute("aria-label","Tiêu đề "+(i+1));r.onchange=()=>sua("chon",i);t.oninput=()=>{ds[i]=t.value;sua("tieude",[...ds]);f();cao(t)};f();return el("div",{className:"td"},r,t,el("div",{className:"hang"},d,nutchep(()=>t.value)))}))
+    const c=el("button",{className:"nut",textContent:"Thêm phương án"});c.onclick=()=>{ds.push("");sua("tieude",[...ds]);vt();$("td-"+(ds.length-1)).focus()};B.append(c);B.querySelectorAll("textarea").forEach(cao)}
+  const C=el("div",{},B,o("Mô tả","mota",5000,"Mốc thời gian phải bắt đầu từ 0:00 thì YouTube mới tự chia chương."),o("Hashtag","hashtag",100,"Dán vào cuối mô tả. Ba thẻ đầu hiện ngay trên tiêu đề."),o("Thẻ SEO","the",500,"Dán vào ô Thẻ (Tags) trong phần Hiện thêm của YouTube Studio."))
+  $("m").replaceChildren(A,C);vt();$("m").querySelectorAll("textarea").forEach(cao)}
+document.fonts?.ready.then(()=>$("m").querySelectorAll("textarea").forEach(cao));addEventListener("resize",()=>$("m").querySelectorAll("textarea").forEach(cao))
+$("them").onclick=async()=>{if(!db)return bao("Mở bằng tài khoản chủ sổ để thêm");const id="v"+Date.now();try{await db.doc("videos/"+id).set({stt:Math.max(0,...V.map(v=>v.stt||0))+1,ten:"Video mới",trangthai:TT[0],ngay:"",link:"",thumb:"",dai:"",tieude:[""],chon:0,mota:"",hashtag:"",the:""});sel=id;ve()}catch{bao("Chưa thêm được")}}
+$("xoakhong").onclick=()=>$("hoi").close()
+$("xoaok").onclick=async()=>{$("hoi").close();const id=sel;clearTimeout(hen[id]);delete cho[id];try{await db.doc("videos/"+id).delete();bao("Đã xoá")}catch{bao("Chưa xoá được")}}
+async function mo(h){Object.assign(cho,h?.cho||{});try{sel=h?.sel||localStorage.cottSel}catch{}
+  const lau=setTimeout(()=>{if(!V.length)$("m").textContent="Chưa đọc được sổ. Kiểm tra mạng rồi mở lại trang."},10000)
+  claude.use("downloads").then(d=>{dl=d;if(d&&now()&&!$("m").contains(document.activeElement))ve()})
+  db=await claude.use("db");if(!db){clearTimeout(lau);$("m").textContent="Sổ này chỉ mở được khi đăng nhập Claude.";return}
+  db.collection("videos").onSnapshot(s=>{clearTimeout(lau);V=s.docs.map(d=>({...d.data(),id:d.id,...cho[d.id]})).sort((a,b)=>(a.stt||0)-(b.stt||0));if(!now())sel=V[0]?.id
+    if(now()&&$("m").contains(document.activeElement)&&/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))tab();else ve();for(const i in cho)if(!hen[i])day(i)},()=>{clearTimeout(lau);bao("Mất kết nối với sổ")})}
+window.claude?.hot?.snapshot?.(()=>({sel,cho}))
+if(!window.claude?.use)$("m").textContent="Sổ này chỉ mở được trên claude.ai.";else if(claude.hot?.ready)claude.hot.ready(mo);else mo(claude.hot?.data)
+}
+</script></body></html>
