@@ -27,8 +27,8 @@ const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: IN
 
 const todayOf = ctx => dayOf(ctx.now, ctx.timeZone);
 const logOf = (ctx, i) => (ctx.state.log ?? [[], [], [], []])[i] ?? [];
-// Não, Self và Work tích được nhiều lần mỗi ngày, tối đa CAP. Self: cứ 2 lần trong 7 ngày là 1 vạch; Não, Work: mỗi lần là 1 vạch (ngày thường không bị tụt, làm thêm thì được thưởng). Child: mỗi ngày 1 lần.
-const CAP = 5, MULTI = { 0: { key: "nao", perBar: 1 }, 1: { key: "tim", perBar: 2 }, 2: { key: "tay", perBar: 1 } };
+// Cả 4 mục tích được nhiều lần mỗi ngày, tối đa CAP. Self: cứ 2 lần trong 7 ngày là 1 vạch; Não, Work, Child: mỗi lần là 1 vạch (ngày thường không bị tụt, làm thêm thì được thưởng).
+const CAP = 5, MULTI = { 0: { key: "nao", perBar: 1 }, 1: { key: "tim", perBar: 2 }, 2: { key: "tay", perBar: 1 }, 3: { key: "choi", perBar: 1 } };
 const countsOf = (ctx, i) => ctx.state[MULTI[i].key] ?? Object.fromEntries(logOf(ctx, i).map(d => [d, 1]));
 const cntOf = (ctx, i) => (MULTI[i] ? countsOf(ctx, i)[todayOf(ctx)] ?? 0 : logOf(ctx, i).includes(todayOf(ctx)) ? 1 : 0);
 const barsOf = (ctx, i) => {
@@ -137,7 +137,7 @@ widget = {
   layout: 2,
   initialState: { log: [[], [], [], []], last: null }, refreshMinutes: 720,
   timeline(ctx) { return midnights(ctx.now); },
-  leftOut: { small: ["untick"], medium: ["untick"], large: ["untick"] },
+  leftOut: { small: ["untick"], medium: ["untick", "undo"], large: ["untick", "undo"], extraLarge: ["undo"] },   // các cỡ này sửa nhầm bằng cách bấm quá 5 lần (về 0) hoặc nút trừ
   actions: {
     tick(ctx, a) { const i = a?.i ?? 0, td = todayOf(ctx);
       if (MULTI[i]) {   // mỗi lần bấm +1 đến CAP, bấm thêm thì quay về 0 (để sửa nhầm)
