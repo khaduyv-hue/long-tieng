@@ -17,8 +17,11 @@ const partsOf = day => { const d = new Date(day * DAY); return { weekday: d.getU
 const weekOf = (day, first = 1) => Array.from({ length: 7 }, (_, i) => day - (partsOf(day).weekday - first + 7) % 7 + i);
 
 // Giấy trắng, mực đen, dấu son: cùng bộ với widget Thói quen và Nhân vật. Luôn sáng cả khi iPhone bật chế độ tối.
-const P = c => ({ light: c, dark: c }), LEFT = { maxWidth: "infinity", frameAlign: "leading" }, BOARD = "#F8F7F4", CHALK = "#141416", HOT = "#141416", DIM = "#6A6966", MISS = "#B3261E", GRN = "#141416";
-const { t, second, root } = system({ ground: P(BOARD), well: P("#EEF0F4"), ink: P(CHALK), gray: P(DIM), accent: P(HOT), muted: P(DIM) });
+const P = c => ({ light: c, dark: c }), LEFT = { maxWidth: "infinity", frameAlign: "leading" }, PAPER = "#F8F7F4", INK = "#141416", RED = "#B3261E";
+let BOARD, CHALK, DIM, MISS;
+const theme = sun => { BOARD = sun ? RED : PAPER; CHALK = sun ? PAPER : INK; DIM = sun ? "#F2DAD7" : "#6A6966"; MISS = sun ? PAPER : RED; };
+theme(false);
+const { t, second, root } = system({ ground: P(PAPER), well: P("#EEF0F4"), ink: P(INK), gray: P("#6A6966"), accent: P(INK), muted: P("#6A6966") });
 // Kế hoạch: mỗi mục một dòng, mỗi tuần một chữ. Tuần nào để null là chưa lên kế hoạch.
 const ITEMS = [
   { id: "yt", name: "YouTube", plan: ["Cày Manga", "Cày Manga", "Cày Manga", "Cày Manga", null, null, null, null, null, null, null, null] },
@@ -59,12 +62,40 @@ const info = ctx => {
 };
 // Chữ viết tay: nét bút vẽ bằng Path (không có font chữ tay), nghiêng nhẹ và run nhẹ như bút lông.
 const GL = {" ":{"w":10,"s":[]},"+":{"w":26,"s":[[13,-18,13,0],[4,-9,22,-9]]},",":{"w":8,"s":[[5,-4,4,-3,3,-4,4,-5,5,-4,5,-2,3,0]]},"-":{"w":26,"s":[[4,-9,22,-9]]},".":{"w":8,"s":[[4,-5,3,-4,4,-3,5,-4,4,-5]]},"/":{"w":22,"s":[[20,-25,2,7]]},"0":{"w":20,"s":[[9,-21,6,-20,4,-17,3,-9,4,-4,6,-1,11,0,14,-1,16,-4,17,-12,16,-17,14,-20,9,-21]]},"1":{"w":20,"s":[[6,-17,11,-21,11,0]]},"2":{"w":20,"s":[[4,-16,6,-20,8,-21,12,-21,15,-19,16,-15,13,-10,3,0,17,0]]},"3":{"w":20,"s":[[5,-21,16,-21,10,-13,13,-13,15,-12,16,-11,17,-6,16,-3,14,-1,11,0,5,-1,3,-4]]},"4":{"w":20,"s":[[13,-21,3,-7,18,-7],[13,-21,13,0]]},"5":{"w":20,"s":[[15,-21,5,-21,4,-12,8,-14,14,-13,16,-11,17,-8,16,-3,14,-1,8,0,5,-1,3,-4]]},"6":{"w":20,"s":[[16,-18,15,-20,12,-21,7,-20,5,-17,4,-12,4,-7,5,-3,7,-1,10,0,14,-1,16,-3,17,-6,16,-10,14,-12,11,-13,7,-12,5,-10,4,-7]]},"7":{"w":20,"s":[[17,-21,7,0],[3,-21,17,-21]]},"8":{"w":20,"s":[[8,-21,5,-20,4,-18,5,-14,14,-11,17,-7,17,-4,15,-1,12,0,8,0,4,-2,3,-4,3,-7,6,-11,13,-13,15,-14,16,-16,15,-20,12,-21,8,-21]]},"9":{"w":20,"s":[[16,-14,15,-11,13,-9,10,-8,6,-9,4,-11,3,-14,4,-18,6,-20,10,-21,13,-20,15,-18,16,-14,16,-9,15,-4,13,-1,8,0,5,-1,4,-3]]},"C":{"w":21,"s":[[18,-16,15,-20,13,-21,9,-21,5,-18,3,-13,3,-8,5,-3,7,-1,9,0,13,0,15,-1,18,-5]]},"E":{"w":19,"s":[[4,-21,4,0],[4,-21,17,-21],[4,-11,12,-11],[4,0,17,0]]},"F":{"w":18,"s":[[4,-21,4,0],[4,-21,17,-21],[4,-11,12,-11]]},"H":{"w":22,"s":[[4,-21,4,0],[18,-21,18,0],[4,-11,18,-11]]},"M":{"w":24,"s":[[4,-21,4,0],[4,-21,12,0],[20,-21,12,0],[20,-21,20,0]]},"P":{"w":21,"s":[[4,-21,4,0],[4,-21,13,-21,16,-20,18,-17,18,-14,16,-11,13,-10,4,-10]]},"T":{"w":16,"s":[[8,-21,8,0],[1,-21,15,-21]]},"X":{"w":20,"s":[[3,-21,17,0],[17,-21,3,0]]},"Y":{"w":18,"s":[[1,-21,9,-11,9,0],[17,-21,9,-11]]},"a":{"w":19,"s":[[15,-14,15,0],[15,-11,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3]]},"b":{"w":19,"s":[[4,-21,4,0],[4,-11,8,-14,11,-14,15,-11,16,-8,15,-3,11,0,8,0,4,-3]]},"c":{"w":18,"s":[[15,-11,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3]]},"e":{"w":18,"s":[[3,-8,15,-8,14,-12,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3]]},"g":{"w":19,"s":[[15,-14,15,2,14,5,11,7,8,7,6,6],[15,-11,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3]]},"h":{"w":19,"s":[[4,-21,4,0],[4,-10,9,-14,12,-14,14,-13,15,-10,15,0]]},"i":{"w":8,"s":[[3,-21,4,-20,5,-21,4,-22,3,-21],[4,-14,4,0]]},"k":{"w":17,"s":[[4,-21,4,0],[14,-14,4,-4],[8,-8,15,0]]},"m":{"w":30,"s":[[4,-14,4,0],[4,-10,9,-14,12,-14,14,-13,15,-10,15,0],[15,-10,20,-14,23,-14,25,-13,26,-10,26,0]]},"n":{"w":19,"s":[[4,-14,4,0],[4,-10,9,-14,12,-14,14,-13,15,-10,15,0]]},"o":{"w":19,"s":[[8,-14,4,-11,3,-6,4,-3,6,-1,8,0,11,0,15,-3,16,-8,15,-11,13,-13,11,-14,8,-14]]},"r":{"w":13,"s":[[4,-14,4,0],[4,-8,5,-11,7,-13,9,-14,12,-14]]},"t":{"w":12,"s":[[5,-21,5,-4,6,-1,10,0],[2,-14,9,-14]]},"u":{"w":19,"s":[[4,-14,4,-4,5,-1,7,0,10,0,15,-4],[15,-14,15,0]]},"y":{"w":16,"s":[[2,-14,8,0],[14,-14,6,4,4,6,1,7]]},"à":{"w":19,"s":[[15,-14,15,0],[15,-11,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3],[5.0,-23,9.0,-19]]},"á":{"w":19,"s":[[15,-14,15,0],[15,-11,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3],[11.0,-23,7.0,-19]]},"ê":{"w":18,"s":[[3,-8,15,-8,14,-12,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3],[6.0,-17,9.0,-21,12.0,-17]]},"ò":{"w":19,"s":[[8,-14,4,-11,3,-6,4,-3,6,-1,8,0,11,0,15,-3,16,-8,15,-11,13,-13,11,-14,8,-14],[5.5,-23,9.5,-19]]},"ô":{"w":19,"s":[[8,-14,4,-11,3,-6,4,-3,6,-1,8,0,11,0,15,-3,16,-8,15,-11,13,-13,11,-14,8,-14],[6.5,-17,9.5,-21,12.5,-17]]},"Đ":{"w":21,"s":[[4,-21,4,0],[4,-21,11,-21,14,-20,16,-18,18,-13,18,-8,16,-3,14,-1,11,0,4,0],[-1,-11,9,-11]]},"đ":{"w":19,"s":[[15,-21,15,0],[15,-11,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3],[9,-17.5,20,-17.5]]},"ơ":{"w":19,"s":[[8,-14,4,-11,3,-6,4,-3,6,-1,8,0,11,0,15,-3,16,-8,15,-11,13,-13,11,-14,8,-14],[16,-12,19,-14,19,-11]]},"ạ":{"w":19,"s":[[15,-14,15,0],[15,-11,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3],[9.0,3,9.3,3.3]]},"ầ":{"w":19,"s":[[15,-14,15,0],[15,-11,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3],[6.0,-17,9.0,-21,12.0,-17],[9.0,-29,13.0,-25]]},"ể":{"w":18,"s":[[3,-8,15,-8,14,-12,11,-14,8,-14,4,-11,3,-8,4,-3,8,0,11,0,15,-3],[6.0,-17,9.0,-21,12.0,-17],[8.0,-29,11.0,-30,12.0,-27,9.0,-26,9.0,-25]]},"ổ":{"w":19,"s":[[8,-14,4,-11,3,-6,4,-3,6,-1,8,0,11,0,15,-3,16,-8,15,-11,13,-13,11,-14,8,-14],[6.5,-17,9.5,-21,12.5,-17],[8.5,-29,11.5,-30,12.5,-27,9.5,-26,9.5,-25]]},"ụ":{"w":19,"s":[[4,-14,4,-4,5,-1,7,0,10,0,15,-4],[15,-14,15,0],[9.5,3,9.8,3.3]]},"ừ":{"w":19,"s":[[4,-14,4,-4,5,-1,7,0,10,0,15,-4],[15,-14,15,0],[15,-12,18,-14,18,-11],[5.5,-23,9.5,-19]]}};
+Object.assign(GL, {
+  G: { w: 22, s: [[18, -16, 15, -20, 13, -21, 9, -21, 5, -18, 3, -13, 3, -8, 5, -3, 7, -1, 9, 0, 13, 0, 17, -3, 18, -9, 11, -9]] },
+  Q: { w: 22, s: [[9, -21, 5, -18, 3, -13, 3, -8, 5, -3, 9, 0, 13, 0, 17, -3, 19, -8, 19, -13, 17, -18, 13, -21, 9, -21], [12, -5, 19, 2]] },
+  S: { w: 20, s: [[16, -18, 13, -21, 8, -21, 4, -18, 4, -14, 7, -12, 14, -10, 16, -7, 16, -3, 13, 0, 8, 0, 4, -3]] },
+  B: { w: 20, s: [[4, -21, 4, 0], [4, -21, 13, -21, 16, -18, 16, -14, 13, -11, 4, -11], [13, -11, 16, -9, 17, -5, 15, -1, 12, 0, 4, 0]] },
+  A: { w: 20, s: [[2, 0, 10, -21, 18, 0], [5, -7, 15, -7]] },
+  U: { w: 21, s: [[4, -21, 4, -6, 6, -2, 9, 0, 13, 0, 16, -2, 18, -6, 18, -21]] },
+  N: { w: 22, s: [[4, 0, 4, -21, 18, 0, 18, -21]] },
+  V: { w: 19, s: [[2, -21, 9, 0, 16, -21]] },
+  l: { w: 8, s: [[4, -21, 4, 0]] },
+  p: { w: 19, s: [[4, -14, 4, 7], [4, -11, 8, -14, 11, -14, 15, -11, 16, -7, 15, -3, 11, 0, 8, 0, 4, -3]] },
+  d: { w: 19, s: [[15, -21, 15, 0], [15, -11, 11, -14, 8, -14, 4, -11, 3, -8, 4, -3, 8, 0, 11, 0, 15, -3]] },
+  s: { w: 17, s: [[13, -12, 10, -14, 6, -14, 4, -11, 6, -8, 11, -6, 13, -3, 10, 0, 6, 0, 3, -2]] },
+  "!": { w: 9, s: [[5, -21, 5, -6], [5, -1, 4.6, 0]] },
+  "·": { w: 10, s: [[5, -9, 4, -8, 5, -7, 6, -8, 5, -9]] },
+});
+const glyph = ch => { if (GL[ch]) return GL[ch];
+  const [base, ...marks] = ch.normalize("NFD"), g = GL[base]; if (!g) return GL[" "];
+  const low = base === base.toLowerCase() && !"bdhklt".includes(base), m = g.w / 2 - (base === "d" ? 0 : 0.5), sk = [...g.s]; let y = low ? -17 : -24, hat = 0;
+  for (const k of marks.sort((a, b) => (a === "\u0302" || a === "\u0306" ? 0 : 1) - (b === "\u0302" || b === "\u0306" ? 0 : 1))) {
+    if (k === "\u0323") sk.push([m, 3, m + 0.3, 3.3]);
+    else if (k === "\u031B") sk.push([g.w - 3, low ? -12 : -19, g.w, low ? -14 : -21, g.w, low ? -11 : -18]);
+    else if (k === "\u0302") { sk.push([m - 3.5, y, m, y - 4, m + 3.5, y]); hat = 1; y -= 6; }
+    else if (k === "\u0306") { sk.push([m - 3.5, y - 3, m - 1.5, y, m + 1.5, y, m + 3.5, y - 3]); hat = 1; y -= 6; }
+    else { const t = y - (hat || !low ? 0 : 2), x = m + (hat ? 1 : 0);
+      sk.push(k === "\u0301" ? [x - 1.5, t, x + 2.5, t - 4] : k === "\u0300" ? [x - 2.5, t - 4, x + 1.5, t] : k === "\u0309" ? [x - 1.5, t - 4, x + 1.5, t - 5, x + 2.5, t - 2.5, x, t - 1, x, t] : [x - 4, t, x - 2, t - 2.5, x + 1, t - 1, x + 3.5, t - 3]); } }
+  return GL[ch] = { w: g.w, s: sk };
+};
 const jit = (n, k) => Math.sin(n * 12.9898 + k * 78.233) * 43758.5453 % 1;
 const HAND = new Map();
 const hand = (str, size, color, o = {}) => {
   str = String(str); const key = str + "|" + size + "|" + o.bold, hit = HAND.get(key);
   const u = size * 0.75 / 21, YT = -27, YB = 6, SQ = 0.76, SL = 0.2, strokes = []; let x = 0, n = 0;
-  for (const ch of str) { const g = GL[ch] || GL[" "]; for (const sk of g.s) { const pts = []; for (let k = 0; k < sk.length; k += 2) { n++; const y = sk[k + 1]; pts.push([(x + sk[k]) * SQ - y * SL + jit(n, 1) * 0.35, y + jit(n, 2) * 0.35]); } strokes.push(pts); } x += g.w; } x *= SQ;
+  for (const ch of str) { const g = glyph(ch); for (const sk of g.s) { const pts = []; for (let k = 0; k < sk.length; k += 2) { n++; const y = sk[k + 1]; pts.push([(x + sk[k]) * SQ - y * SL + jit(n, 1) * 0.35, y + jit(n, 2) * 0.35]); } strokes.push(pts); } x += g.w; } x *= SQ;
   const w = x + 2, kids = [], steps = [];
   let kids0; const cut = list => { kids0 = { d: list, stroke: color, lineWidth: o.bold ? size * 0.135 : Math.max(1.3, size * 0.095), lineCap: "round" }; kids.push(Path({ ...kids0, ...FULL })); };
   let cur = []; for (const pts of strokes) { if (cur.length + pts.length > 190) { cut(cur); cur = []; } pts.forEach((p, i) => cur.push([i ? "L" : "M", Math.round((p[0] + 1) / w * 1000) / 1000, Math.round((p[1] - YT) / (YB - YT) * 1000) / 1000])); if (pts.length === 1) cur.push(["L", (pts[0][0] + 1.02) / w, (pts[0][1] - YT) / (YB - YT)]); }
@@ -109,6 +140,41 @@ const strip = (I, W, h = 10) => { const g = 5, w = (W - g * (WEEKS - 1)) / WEEKS
   const stroke = (q, c, o) => Ink([brush([[0, h / 2 + 0.4], [w * q / 2, h / 2 - 0.4], [w * q, h / 2]], h * 0.62, { seed: wk, a: 0.85, b: 0.7, n: 9, rough: 0.1 })], w, h, c, o);
   return ZStack({ width: w, height: h }, stroke(1, past && !all && sts.includes("miss") ? MISS : CHALK, all ? {} : { opacity: past && sts.includes("miss") ? 1 : cur ? 0.28 : 0.12 }), cur && got > 0 && !all ? stroke(got / ITEMS.length, CHALK, { id: "g" + got, transition: "opacity" }) : null); })); };
 const quick = (I, W) => HStack({ width: W, spacing: 4 }, ...ITEMS.map((it, i) => Button({ ...act(it, i, I), hidden: !usable(it, i, I) }, HStack({ spacing: 5, maxWidth: "infinity", height: 36 }, seal(it, i, I, 32), hand(it.goal ? I.weekN + "/" + it.goal : it.name, 13, P(CHALK), { bold: true })))), undoOrder(I));
+// ---- cơ đồ: 3 dấu lên 1 cấp, từ gánh hàng rong tới tòa thành
+const NM = ["Gánh hàng rong", "Trải chiếu", "Sạp tre", "Xe hàng", "Quán lá", "Tiệm ngói", "Tiệm hai tầng", "Hiệu buôn lớn", "Thương hội", "Phủ đệ", "Bảo tháp", "Thành chủ"];
+const levelOf = I => Math.min(11, Math.floor(I.got / 3));
+const area = p => p.reduce((s, a, i) => { const q = p[(i + 1) % p.length]; return s + a[0] * q[1] - q[0] * a[1]; }, 0);
+const house = (L, w, h, sun) => {
+  const layers = [], D = (polys, col) => { const last = layers[layers.length - 1]; if (last && last[0] === col) last[1].push(...polys); else layers.push([col, [...polys]]); return ""; };
+  const INK = CHALK, PA = BOARD, RED = sun ? "#7E1711" : "#B3261E", STONE = sun ? "#D9A09B" : "#77767A", G = 150;
+  const R = (x, y, a, c) => [[x, y], [x + a, y], [x + a, y + c], [x, y + c]], C = (x, y, r, s = 1) => blob(x, y, r, s, r > 20 ? 40 : 12), ln = (p, wd, o = {}) => brush(p, wd, { a: 0.85, b: 0.7, n: 8, ...o });
+  // mái ngói cong hai đầu
+  const roof=(cx,y,W,h,col=INK)=>{const t=[[cx-W/2-9,y-5],[cx-W/2+1,y-4],[cx-W*.3,y-h*.6],[cx-W*.2,y-h],[cx+W*.2,y-h],[cx+W*.3,y-h*.6],[cx+W/2-1,y-4],[cx+W/2+9,y-5],[cx+W/2+3,y+1],[cx-W/2-3,y+1]];const g=[];for(let i=-3;i<=3;i++)g.push(ln([[cx+i*W*.055,y-h+2],[cx+i*W*.125,y-2]],1,{n:6}));return D([t],col)+D(g,PA)+D([ln([[cx-W*.22,y-h],[cx+W*.22,y-h]],3)],col)};
+  // tầng nhà: tường mực, cửa giấy
+  const floor=(cx,y,W,h,n,door)=>{let o=D([R(cx-W/2,y-h,W,h)],INK);const g=[];const cw=W/n;for(let i=0;i<n;i++){const x=cx-W/2+i*cw+cw*.2,isD=door&&i==(n>>1);g.push(isD?R(x-1,y-h*.82,cw*.6+2,h*.82):R(x,y-h*.76,cw*.6,h*.48))}o+=D(g,PA);const bars=[];for(let i=0;i<n;i++){const x=cx-W/2+i*cw+cw*.5;if(!(door&&i==(n>>1)))bars.push(R(x-.6,y-h*.76,1.2,h*.48),R(x-cw*.3,y-h*.53,cw*.6,1.1))}return o+D(bars,INK)};
+  const lantern=(x,y,s=1)=>D([ln([[x,y-7*s],[x,y]],1)],INK)+D([C(x,y+5*s,5.4*s,3)],RED)+D([R(x-3*s,y-.6,6*s,1.8*s),R(x-3*s,y+9.4*s,6*s,1.8*s)],INK);
+  const flag=(x,y,h,s=1)=>D([ln([[x,y],[x,y-h]],1.8)],INK)+D([[[x+.5,y-h],[x+15*s,y-h+2],[x+12*s,y-h+9*s],[x+16*s,y-h+17*s],[x+.5,y-h+19*s]]],RED);
+  const goods=(x,y,n,s=1)=>{const g=[];for(let i=0;i<n;i++)g.push(C(x+i*9*s,y-4*s,4.6*s,i+2));return D(g,INK)};
+  const basket=(x,y)=>D([[[x-13,y-13],[x+13,y-13],[x+9,y],[x-9,y]],C(x-5,y-15,5,4),C(x+5,y-15,5,7),C(x,y-19,4.6,9)],INK)+D([ln([[x-11,y-9],[x+11,y-9]],1.2),ln([[x-10,y-4.5],[x+10,y-4.5]],1.2)],PA);
+  const B=[
+   ()=>basket(228,G)+basket(280,G)+D([ln([[228,G-20],[254,G-40],[280,G-20]],3,{a:.8,b:.8})],INK)+D([ln([[228,G-18],[228,G-25]],1),ln([[280,G-18],[280,G-25]],1)],INK),
+   ()=>D([[[206,G],[222,G-9],[310,G-9],[296,G]]],INK)+D([ln([[218,G-4],[298,G-5]],1.2)],PA)+goods(232,G-8,7)+D([ln([[292,G-8],[280,G-60]],2.6)],INK)+D([soft([[244,G-48],[256,G-68],[280,G-76],[302,G-66],[314,G-46]]).concat([[297,G-52],[280,G-47],[262,G-52]])],RED),
+   ()=>D([R(214,G-24,86,6),R(220,G-18,5,18),R(289,G-18,5,18)],INK)+goods(226,G-24,8)+D([ln([[218,G],[216,G-62]],3.4),ln([[296,G],[300,G-66]],3.4)],INK)+D([[[204,G-56],[222,G-74],[304,G-78],[312,G-62],[292,G-66],[274,G-59],[256,G-65],[238,G-57],[222,G-62]]],INK)+D([ln([[222,G-68],[304,G-72]],1.3)],PA)+lantern(216,G-52,.8),
+   ()=>D([R(210,G-40,96,26)],INK)+D([R(217,G-34,40,13),R(263,G-34,36,13)],PA)+goods(222,G-22,4,.85)+goods(268,G-22,4,.85)+D([C(232,G-11,12,3),C(286,G-11,12,5)],INK)+D([C(232,G-11,4.6,2),C(286,G-11,4.6,2)],PA)+D([ln([[212,G-40],[212,G-72]],2.4),ln([[304,G-40],[304,G-72]],2.4),ln([[306,G-30],[332,G-40]],3)],INK)+roof(258,G-70,96,22)+lantern(222,G-62,.8)+lantern(294,G-62,.8),
+   ()=>D([R(214,G-44,6,44),R(246,G-44,4,44),R(296,G-44,6,44),R(214,G-18,88,18)],INK)+D([ln([[220,G-9],[296,G-9]],1.2)],PA)+goods(254,G-18,5)+D([[[198,G-40],[224,G-66],[258,G-86],[292,G-66],[318,G-40],[300,G-45],[282,G-40],[266,G-46],[250,G-40],[234,G-46],[216,G-40]]],INK)+D([-2,-1,0,1,2].map(i=>ln([[258+i*6,G-80],[258+i*20,G-48]],1.2)),PA)+lantern(228,G-36),
+   ()=>floor(258,G,100,44,3,1)+roof(258,G-44,112,28)+D([R(236,G-58,44,12)],RED)+D([ln([[243,G-52],[251,G-52]],2),ln([[255,G-52],[262,G-52]],2),ln([[266,G-52],[273,G-52]],2)],PA)+lantern(212,G-38)+lantern(304,G-38),
+   ()=>floor(258,G,110,40,3,1)+roof(258,G-40,126,16)+floor(258,G-56,82,30,3)+roof(258,G-86,100,28)+lantern(206,G-34)+lantern(310,G-34),
+   ()=>floor(258,G,140,42,5,1)+roof(258,G-42,156,16)+floor(258,G-58,108,32,5)+roof(258,G-90,128,28)+flag(178,G,78)+flag(330,G,78)+lantern(210,G-36)+lantern(306,G-36),
+   ()=>floor(258,G,132,36,5,1)+roof(258,G-36,148,13)+floor(258,G-49,104,28,3)+roof(258,G-77,122,13)+floor(258,G-90,74,24,3)+roof(258,G-114,92,26)+lantern(198,G-30)+lantern(318,G-30)+lantern(226,G-72,.7)+lantern(290,G-72,.7),
+   ()=>D([R(172,G-36,172,36)],INK)+D([ln([[174,G-24],[342,G-24]],1.2),ln([[174,G-12],[342,G-12]],1.2)],PA)+roof(194,G-36,40,12)+roof(322,G-36,40,12)+floor(258,G,84,58,3,1)+roof(258,G-58,100,18)+floor(258,G-76,66,28,3)+roof(258,G-104,86,28)+lantern(226,G-48)+lantern(290,G-48),
+   ()=>{let o=D([[[196,G],[208,G-24],[308,G-24],[320,G]]],INK)+D([ln([[206,G-16],[310,G-16]],1.2),ln([[201,G-8],[315,G-8]],1.2),R(249,G-18,18,18)],PA);let y=G-24;for(const[wd,h,rw]of[[86,22,112],[68,19,92],[52,17,74],[36,15,56]]){o+=floor(258,y,wd,h,3)+roof(258,y-h,rw,12);y-=h+11}return o+D([ln([[258,y],[258,y-14]],2.4)],INK)+D([C(258,y-16,4.6,4)],RED)+flag(178,G,70)+flag(330,G,70)},
+   ()=>{let o=D([[[164,G],[186,G-38],[330,G-38],[352,G]]],INK);const s=[];for(let j=1;j<5;j++){s.push(ln([[168+j*4.4,G-j*7.6],[348-j*4.4,G-j*7.6]],1));for(let x=182+(j%2)*9;x<338;x+=19)s.push(R(x,G-j*7.6,1,7.4))}o+=D(s,STONE)+D([[[246,G],[246,G-18],[258,G-27],[270,G-18],[270,G]]],RED);o+=floor(258,G-38,116,26,5)+roof(258,G-64,140,16)+floor(258,G-80,80,22,3)+roof(258,G-102,102,15)+floor(258,G-116,46,16,1)+roof(258,G-132,68,20);o+=flag(190,G-40,56)+flag(322,G-40,56)+flag(170,G,46,.8)+flag(344,G,46,.8);return o+D([C(258,G-156,3.6,2)],RED)}];
+  D([C(258, G - 34 - L * 7, 22 + L * 2, 12)], RED);
+  D([[[160, G + 14], [176, G + 2], [215, G - 2], [300, G + 1], [356, G - 2], [356, G + 12], [160, G + 12]]], INK);
+  const from = layers.length; layers.push(["", []]); B[L]();
+  const z = L < 4 ? 1.3 - L * 0.07 : 1, k = Math.min(w / 196, h / 178), at = (x, y, z) => [w / 2 + (258 + (x - 258) * z - 258) * k, h - (G + 14 - (G + (y - G) * z)) * k];
+  return ZStack({ width: w, height: h, label: "Cấp " + (L + 1) + ", " + NM[L] }, ...layers.map(([col, polys], i) => polys.length ? Ink(polys.map(p => { const q = p.map(([x, y]) => at(x, y, i > from ? z : 1)); return area(q) < 0 ? q.reverse() : q; }), w, h, col) : null).filter(Boolean));
+};
 const status = I => I.raw < 1 ? "Từ 21/12" : I.raw > WEEKS ? "Xong 12 tuần" : "Tuần " + I.wk + "/" + WEEKS;
 
 widget = {
@@ -118,11 +184,19 @@ widget = {
   refreshMinutes: 720,
   timeline(ctx) { const d = new Date(ctx.now); return [0, 1].map(k => ({ at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + k + 1).getTime() + 2000, state: {} })); },
   render(ctx) {
-    const f = ctx.family, I = info(ctx), W = ctx.width - 40, col = { ...root, align: "leading", spacing: 8 };
+    const f = ctx.family, I = info(ctx), W = ctx.width - 40;
+    const sunday = I.active && partsOf(I.today).weekday === 0, open = ITEMS.filter((_, i) => I.state(i, I.wk) === "now").length, sun = sunday && open > 0, closed = sunday && !open && ITEMS.some((_, i) => I.planned(i, I.wk));
+    theme(sun);
+    const col = { ...root, containerBackground: { linear: [P(BOARD), P(BOARD)] }, tint: P(CHALK), color: P(CHALK), align: "leading", spacing: 8 };
     const title = HStack({ ...LEFT }, hand("Phát triển 12 tuần", 17, P(CHALK), { bold: true }), Spacer({ minLength: 0 })), tag = hand(status(I), 15, P(I.active ? MISS : DIM), { bold: true });
     if (f === "small") return VStack({ ...col, padding: { horizontal: 2, vertical: 0 }, spacing: 0 }, HStack({ ...LEFT, height: 26 }, hand(status(I), 17, P(CHALK), { bold: true }), Spacer({ minLength: 0 })),
       ...ITEMS.map((it, i) => Button({ ...act(it, i, I), hidden: !usable(it, i, I) }, HStack({ maxWidth: "infinity", spacing: 8, height: 34 }, seal(it, i, I, 30), hand(it.goal ? "Đơn " + valueOf(it, i, I) : it.name, 15, P(CHALK), { bold: true }), Spacer({ minLength: 0 })))));
-    if (f === "medium") return VStack({ ...col, spacing: 0 }, HStack({ maxWidth: "infinity" }, hand("Phát triển 12 tuần", 15, P(CHALK), { bold: true }), Spacer({ minLength: 0 }), tag), Spacer({ minLength: 0 }), strip(I, W), Spacer({ minLength: 0 }), stamps(I, W, 36));
+    if (f === "medium") { const L = levelOf(I), cw = 64, aw = W - cw * 3 - 4;
+      return VStack({ ...col, spacing: 0 },
+        HStack({ maxWidth: "infinity", height: 32, spacing: 4 }, hand(sun ? "CHỦ NHẬT! Chốt tuần" : "Cấp " + (L + 1) + " · " + NM[L], sun ? 17 : 15, P(CHALK), { bold: true }), Spacer({ minLength: 0 }), undoOrder(I),
+          sun ? hand("Còn " + open, 15, P(CHALK), { bold: true }) : closed ? hand("Đã chốt", 15, P(RED), { bold: true }) : tag),
+        strip(I, W, 8), Spacer({ minLength: 0 }),
+        HStack({ width: W, spacing: 0, align: "bottom" }, ...ITEMS.map((it, i) => stampCol(it, i, I, cw, 34)), Spacer({ minLength: 0 }), house(L, aw, 82, sun))); }
     const all = Array.from({ length: WEEKS }, (_, i) => i + 1), rh = f === "large" ? 16 : 21;
     const foot = second(I.active ? "Hôm nay " + I.todayN + " đơn · cả tuần " + I.weekN + "/25" : "Đạt " + I.got + "/" + I.due, 13, { minScale: 0.7, ...LEFT });
     if (f === "extraWide") return HStack({ ...col, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 8, width: (W - 32) / 2 }, title, tag, foot, Spacer({ minLength: 0 }), strip(I, (W - 32) / 2), Spacer({ minLength: 0 }), stamps(I, (W - 32) / 2, 48)), VStack({ spacing: 8, width: (W - 32) / 2 }, table(I, all, 20, (W - 32) / 2), Spacer({ minLength: 0 })));
