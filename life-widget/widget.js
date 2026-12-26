@@ -1,8 +1,8 @@
-// Nhân vật cuộc sống: chân dung nét mực run tay, 4 chỉ số Não / Tim / Tay / Child. Mỗi đoạn vòng = 1 ngày đã tích trong 7 ngày gần nhất (tối đa 5 vạch).
+// Nhân vật cuộc sống: chân dung nét mực run tay, 4 chỉ số Não / Self / Tay / Child. Mỗi đoạn vòng = 1 ngày đã tích trong 7 ngày gần nhất (tối đa 5 vạch).
 const PAPER = "#F8F7F4", INK = "#141416", SEAL = "#B3261E", GRAY = "#6B6A66";   // luôn giữ giao diện sáng
 const AREAS = [
   { n: "Não", q: "Học ít nhất 30 phút?", icon: "brain" },
-  { n: "Tim", q: "Vì mình nhiều hơn?", icon: "heart" },
+  { n: "Self", q: "Vì mình nhiều hơn?", icon: "heart" },
   { n: "Tay", q: "Xong việc chính?", icon: "hand" },
   { n: "Child", q: "Làm việc mình thích?", icon: "smiley" },
 ];
@@ -25,7 +25,7 @@ const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: IN
 
 const todayOf = ctx => dayOf(ctx.now, ctx.timeZone);
 const logOf = (ctx, i) => (ctx.state.log ?? [[], [], [], []])[i] ?? [];
-// Não, Tim và Tay tích được nhiều lần mỗi ngày, tối đa CAP. Tim: cứ 2 lần trong 7 ngày là 1 vạch; Não, Tay: mỗi lần là 1 vạch (ngày thường không bị tụt, làm thêm thì được thưởng). Child: mỗi ngày 1 lần.
+// Não, Self và Tay tích được nhiều lần mỗi ngày, tối đa CAP. Self: cứ 2 lần trong 7 ngày là 1 vạch; Não, Tay: mỗi lần là 1 vạch (ngày thường không bị tụt, làm thêm thì được thưởng). Child: mỗi ngày 1 lần.
 const CAP = 5, MULTI = { 0: { key: "nao", perBar: 1 }, 1: { key: "tim", perBar: 2 }, 2: { key: "tay", perBar: 1 } };
 const countsOf = (ctx, i) => ctx.state[MULTI[i].key] ?? Object.fromEntries(logOf(ctx, i).map(d => [d, 1]));
 const cntOf = (ctx, i) => (MULTI[i] ? countsOf(ctx, i)[todayOf(ctx)] ?? 0 : logOf(ctx, i).includes(todayOf(ctx)) ? 1 : 0);
@@ -35,7 +35,7 @@ const barsOf = (ctx, i) => {
   return Math.min(5, logOf(ctx, i).filter(d => d <= td && d > td - 7).length);
 };
 const doneOf = (ctx, i) => cntOf(ctx, i) > 0;
-const setCnt = (ctx, i, c) => {   // ghi số lần hôm nay của Tim hoặc Tay, giữ log[i] (các ngày có tích) cho đồng bộ
+const setCnt = (ctx, i, c) => {   // ghi số lần hôm nay của Self hoặc Tay, giữ log[i] (các ngày có tích) cho đồng bộ
   const td = todayOf(ctx), map = { ...countsOf(ctx, i) }, log = (ctx.state.log ??= [[], [], [], []]);
   ctx.state[MULTI[i].key] = map;
   if (c > 0) map[td] = c; else delete map[td];
@@ -48,7 +48,7 @@ const info = ctx => {
   const weak = lo <= 2 && b.filter(v => v === lo).length === 1 ? b.indexOf(lo) : -1;   // chỉ báo đỏ khi đúng một chỉ số thấp nhất; bằng nhau thì không báo ai
   const done = AREAS.map((_, i) => doneOf(ctx, i)), cnt = AREAS.map((_, i) => cntOf(ctx, i));
   const next = done.indexOf(false) < 0 ? -1 : weak >= 0 && !done[weak] ? weak : done.indexOf(false);
-  const pose = done[ctx.state.last ?? -1] ? ctx.state.last : -1;   // dáng theo mục vừa tích: Não chạm thái dương, Tim đặt tay lên ngực, Tay giơ ngón cái, Child giơ chữ V
+  const pose = done[ctx.state.last ?? -1] ? ctx.state.last : -1;   // dáng theo mục vừa tích: Não chạm thái dương, Self đặt tay lên ngực, Tay giơ ngón cái, Child giơ chữ V
   const xp = xpOf(ctx), level = 1 + Math.floor(xp / LV_STEP), tier = TIERS.filter(v => level >= v).length - 1;
   return { pose, xp, level, tier, cnt, b, sum, weak, done, next, left: done.filter(x => !x).length };
 };
@@ -158,6 +158,7 @@ widget = {
     inline: ctx => { const I = info(ctx); return Text("Cấp " + I.level + " · " + status(I), { lineLimit: 1 }); },
   },
 };
+ 
  
  
  
