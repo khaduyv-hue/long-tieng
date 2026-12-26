@@ -33,17 +33,41 @@ q0=V((.45,.89,0)).normalized(); bpy.context.view_layer.update(); than,dau,m1,m2,
 ganvao([than,c1,c2],NN); ganvao([dau],ND); ganvao([rot],NC); ganvao([mu],NM)
 p0=V((q0.y,-q0.x,0)); VT=[emp("NTvai%d"%i,p0*i*.0235+V((0,0,.030)),NG) for i in (1,-1)]; bpy.context.view_layer.update(); ganvao([q1,d1],VT[0]); ganvao([q2,d2],VT[1])
 ME=[emp("NTmat%d"%i,q0*.0172+p0*i*.0062+V((0,0,.0195)),ND) for i in (1,-1)]; bpy.context.view_layer.update(); ganvao([m1],ME[0]); ganvao([m2],ME[1])
-# khăn: một vòng thả từ trên xuống cổ người tuyết + dải nối khăn chung
+# khăn len dẹt có vân đan: quét tiết diện dẹt theo đường cong, N_ = pháp tuyến mặt khăn; uv "len" cho chất liệu đan
+from scipy.interpolate import CubicSpline
 vk=D.materials[KHAN[0].data.materials[0].name]
-def luoi(n,ds,cha,vl=vk):
-    vs=[];fs=[]
-    for P_,rr,kin in ds: v,f_=mai_nha.tp.ong([tuple(x) for x in P_],rr,18,kin); k=len(vs); vs+=list(v); fs+=[tuple(k+i for i in w) for w in f_]
-    me=D.meshes.new(n); me.from_pydata([tuple(v) for v in vs],[],fs); me.polygons.foreach_set("use_smooth",[True]*len(fs)); o=D.objects.new(n,me); s.collection.objects.link(o); o.data.materials.append(vk); o.parent=cha; return o
-vong=lambda R,z,r_:([V((R*math.cos(x),R*math.sin(x),z+.0012*math.sin(2*x))) for x in np.linspace(0,2*pi,49)[:-1]],r_,True)
-KN=emp("KhanNT",(0,0,.043),NG); duoi=lambda x,l:([V((x,0,0))+q0*(.0225+.004*math.sin(u*3))+V((0,0,-.002-l*u)) for u in np.linspace(0,1,14)],.0036,False)
-khan_nt=luoi("KhanNT",[vong(.0205,0,.0056),vong(.0195,.0050,.0044),duoi(-.004,.021),duoi(.004,.016)],KN)
+def muot(L,n): L=np.asarray(L,float); u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(L[:,:3],axis=0),axis=1))]; return CubicSpline(u/u[-1],L)(np.linspace(0,1,n))
+def dai(P_,N_,hw,ht,kin=False,K_=28):
+    P_,N_=np.asarray(P_,float),np.asarray(N_,float); n=len(P_); T_=np.roll(P_,-1,0)-np.roll(P_,1,0)
+    if not kin: T_[0]=P_[1]-P_[0]; T_[-1]=P_[-1]-P_[-2]
+    T_/=np.linalg.norm(T_,axis=1)[:,None]; N_=N_-(N_*T_).sum(1)[:,None]*T_; N_/=np.linalg.norm(N_,axis=1)[:,None]; B_=np.cross(T_,N_); g_=2*pi*np.arange(K_)/K_; e=lambda x,k:np.sign(x)*abs(x)**k
+    cx,cy=e(np.cos(g_),.75)*hw,e(np.sin(g_),.9)*ht; vs=(P_[:,None]+B_[:,None]*cx[None,:,None]+N_[:,None]*cy[None,:,None]).reshape(-1,3); q=np.column_stack([cx,cy]); ch=np.r_[0,np.cumsum(np.linalg.norm(np.roll(q,-1,0)-q,axis=1))]; L_=np.r_[0,np.cumsum(np.linalg.norm(np.roll(P_,-1,0)-P_,axis=1))]
+    fs,uv=[],[]
+    for i in range(n if kin else n-1):
+        for j in range(K_): w=(i+1)%n; k=(j+1)%K_; fs.append((i*K_+j,i*K_+k,w*K_+k,w*K_+j)); uv+=[(ch[j],L_[i]),(ch[j+1],L_[i]),(ch[j+1],L_[i+1]),(ch[j],L_[i+1])]
+    if not kin: fs+=[tuple(range(K_))[::-1],tuple(range((n-1)*K_,n*K_))]; uv+=[(0,0)]*(2*K_)
+    return vs,fs,uv
+def tua(P_,N_,hw,l=.0050,so=7):                    # tua rua ở đầu khăn
+    P_,N_=np.asarray(P_,float),np.asarray(N_,float); t_=P_[-1]-P_[-2]; t_/=np.linalg.norm(t_); n_=N_[-1]-t_*N_[-1].dot(t_); n_/=np.linalg.norm(n_); b_=np.cross(t_,n_); o_=[]
+    for i,x in enumerate(np.linspace(-.82,.82,so)): u=np.linspace(0,1,5)[:,None]; o_.append(dai(P_[-1]+b_*x*hw+t_*(u*l*(1+.12*math.sin(5*i)))+b_*x*hw*.16*u+n_*.0003*math.sin(3*i)*u,np.tile(n_,(5,1)),.00062,.00055,False,8))
+    return o_
+def luoi(n,ds,cha):
+    vs,fs,uv=[],[],[]
+    for v,f_,u in ds: k=len(vs); vs+=[tuple(x) for x in v]; fs+=[tuple(k+i for i in w) for w in f_]; uv+=u
+    me=D.meshes.new(n); me.from_pydata(vs,[],fs); me.polygons.foreach_set("use_smooth",[True]*len(fs)); me.uv_layers.new(name="len").data.foreach_set("uv",np.asarray(uv,"f").ravel()); o=D.objects.new(n,me); s.collection.objects.link(o); me.materials.append(vk); o.parent=cha; return o
+def vong(R,z,hw,ht,ng=0,ph=0,m=72): x=np.linspace(0,2*pi,m+1)[:-1]; d=np.column_stack([np.cos(x),np.sin(x),0*x]); return dai(d*(R+.0005*np.sin(3*x+ph))[:,None]+np.column_stack([0*x,0*x,z+ng*np.sin(x+ph)+.0004*np.sin(4*x+ph)]),d+[0,0,.12],hw,ht,True)
+Zc=.0455; KN=emp("KhanNT",(0,0,Zc),NG); q_,p_=np.array(q0),np.array(p0)
+def duoi(x,l,ra,n=22):                             # đuôi khăn rủ sát thân
+    z=np.linspace(.0015,-l,n); zz=z+Zc; r_=np.maximum(np.sqrt(np.maximum(0,.0265**2-(zz-.020)**2)),.0205*(zz>.036))+ra; u=np.linspace(0,1,n); x_=x*(1+.35*u); y_=np.sqrt(np.maximum(1e-6,r_**2-x_**2)); d=(p_[None]*x_[:,None]+q_[None]*y_[:,None]); return d+np.column_stack([0*z,0*z,z]),d/np.linalg.norm(d,axis=1)[:,None]+[0,0,.1]
+d1,d2=duoi(-.0045,.026,.0022),duoi(-.0095,.018,.0040)
+khan_nt=luoi("KhanNT",[vong(.0190,.0008,.0060,.0024,.0006),dai(*d2,.0050,.0013),*tua(*d2,.0050),dai(*d1,.0052,.0013),*tua(*d1,.0052)],KN); khan_n2=luoi("KhanNT2",[vong(.0212,-.0010,.0050,.0022,.0014,2.)],KN)
+xn=np.array(p_*-.0065+q_*.0222+[0,0,-.0005]); nut_nt=luoi("KhanNut",[dai(xn+np.linspace(.0048,-.0048,9)[:,None]*np.array([0,0,1])+q_*(.0016*np.cos(np.linspace(-1.4,1.4,9)))[:,None],np.tile(q_,(9,1)),.0042,.0020)],KN)
 NOI=None
-if P.get("noi"): x,y=P["noi"]; b_=V((x[0],x[1],.108)); e_=V((y[0],y[1],.046)); u=(e_-b_); hh=[b_+u*w+V((0,.012*math.sin(pi*w)+.018,-.012*math.sin(pi*w))) for w in np.linspace(.12,.98,30)]; NOI=emp("Noi",W); noi=luoi("KhanNoi",[(hh,.0064,False),([p+V((.002,-.004,.009)) for p in hh],.0052,False)],NOI)
+if P.get("noi"):                                   # khăn chung: từ nút khăn của Cót vắt sang, ôm một vòng cổ người tuyết
+    (cx_,cy_),(nx_,ny_)=P["noi"]; NOI=emp("Noi",(0,0,0)); th=np.radians(np.linspace(52,292,15)); no=lambda x,y,z,a,b,c:(x,y,z,a,b,c)
+    L_=[no(-.0025,.2085,.1065,-.35,1,.1),no(-.0050,.2140,.0960,-.35,1,.1),no(-.0105,.2170,.0810,-.35,1,.12),no(-.0195,.2215,.0640,-.25,1,.25),no(-.0300,.2270,.0515,0,1,.3)]+[no(nx_+.0238*math.cos(q),ny_+.0238*math.sin(q),.0452+.0012*math.cos(q),math.cos(q),math.sin(q),.12) for q in th]
+    H_=muot(L_,110); noi=luoi("KhanNoi",[dai(H_[:,:3],H_[:,3:],.0056,.0018)],NOI); NV=np.array([v.co for v in noi.data.vertices]); NW=np.clip((np.repeat(np.linspace(0,1,110),28)-.05)/.40,0,1); NW=(NW*NW*(3-2*NW))[:,None]
+    MB0=np.linalg.inv(np.array(M.Translation((cx_,cy_,PZ))@M.Rotation(.12,4,"Z"))); MN0=np.linalg.inv(np.array(M.Translation((nx_,ny_,0)))); TAIL=[o for o in KHAN if o.name in("Khan.002","Khan.003")]
 # vũng tuyết còn lại sau khi tan
 tp=mai_nha.tp; v,f_=tp.cau((0,0,0),(.040,.036,.0050),40,16); me=D.meshes.new("Vung"); me.from_pydata([(x*(1+.09*math.sin(3*math.atan2(y,x)+1)),y*(1+.07*math.sin(4*math.atan2(y,x))),z) for x,y,z in v],[],f_); me.polygons.foreach_set("use_smooth",[True]*len(f_)); VU=D.objects.new("Vung",me); s.collection.objects.link(VU); me.materials.append(than.data.materials[0])
 def tuyet(f):
@@ -53,8 +77,12 @@ def tuyet(f):
     NC.location=o+RH@V((0,0,.0145*sz))+V((0,.012*m**2,.0085*m)); NC.rotation_euler=(RH@Euler((-.9*min(1,m*1.6)*q0.y,.9*min(1,m*1.6)*q0.x,0)).to_matrix()).to_euler()
     for i,e in enumerate(VT): e.scale=(q("dai")/NG.scale[0]*k,)*2+(q("dai")/NG.scale[2]*k,); e.location.z=.030*(1-m)+.012*m; e.rotation_euler=(0,(1 if i==0 else -1)*(.6*m)+q("tay%d"%(i+1)),0)
     for e in ME: e.scale=(1,1,max(.12,1-q("mat")))
-    KN.location=(q("kx"),q("ky"),.043+q("kz")); khan_nt.hide_render=not q("khan"); VU.location=NG.location.copy(); VU.location.z=W.z+.001; VU.scale=(max(.01,m),)*2+(max(.01,m),); VU.hide_render=bool(m<.02)
-    if NOI: noi.hide_render=not q("noi")
+    KN.location=(q("kx"),q("ky"),Zc+q("kz")); KN.scale=(1+q("kmo"),1+q("kmo"),1); khan_nt.hide_render=nut_nt.hide_render=not q("khan"); khan_n2.hide_render=not q("khan") or bool(q("noi")); VU.location=NG.location.copy(); VU.location.z=W.z+.001; VU.scale=(max(.01,m),)*2+(max(.01,m),); VU.hide_render=bool(m<.02)
+    if NOI:
+        noi.hide_render=not q("noi")
+        if q("noi"):
+            for o in TAIL: o.hide_render=True
+            bpy.context.view_layer.update(); k1=np.column_stack([NV,np.ones(len(NV))]); A1=np.array(B.matrix_world)@MB0; A2=np.array(NG.matrix_world)@MN0; X=(k1@A1.T)[:,:3]*(1-NW)+(k1@A2.T)[:,:3]*NW; noi.data.vertices.foreach_set("co",X.astype("f").ravel()); noi.data.update()
     for o in nt: o.hide_render=not q("hien")
 # ---- đèn lồng dời được
 LG=[o for o in D.objects if o.name.split(".")[0] in("MN_Long","MN_Nen","MN_Lua","LongL")]; EL=emp("LongGoc",W+V((-.215,.055,0))); bpy.context.view_layer.update(); ganvao(LG,EL); LE=D.objects["LongL"].data.energy; NEN0={}

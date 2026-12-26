@@ -1,0 +1,1 @@
+Tiếng thu âm CC0 1.0 (không cần ghi nguồn): gói npm game-sound-effects (Kenney, OpenGameArt, FSD50K) và @fastmotion/sfx (SFX Kit by Wyzowl).

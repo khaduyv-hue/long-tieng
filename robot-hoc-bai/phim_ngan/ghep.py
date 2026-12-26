@@ -2,6 +2,7 @@
 import sys,os,glob,subprocess,numpy as np,cv2; O=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[O+"/giao_thua",O]
 import lop_2d as l2,am_giao_thua as am; from scipy.io import wavfile; SR=am.SR; pi=np.pi; ss=lambda x,a,b:(lambda q:q*q*(3-2*q))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 def tieng(ten,ra):
+    if ten=="lanh": import am_that; am_that.tieng(ra); return            # bản tiếng thu thật
     dai={"lanh":24,"tan":27}[ten]; N=dai*SR; y=am.gio_mai(0,N)[:N]*1.0; rg=np.random.default_rng(3); T=lambda d:np.arange(int(d*SR))/SR
     def dat(z,t,k=1.,pan=0.): a=int(t*SR); e=min(N,a+len(z)); z=z[:e-a]*k; y[a:e]+=np.column_stack([z*(1-.6*max(0,pan)),z*(1+.6*min(0,pan))]) if z.ndim==1 else z
     # cot tiếng nhỏ: lách cách run, kin kít nhích, bật nhảy, chuông gỗ, servo, tuyết lún

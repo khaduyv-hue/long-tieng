@@ -4,7 +4,7 @@ def lam(ten,cn):
     T={"lanh":24*24,"tan":27*24}[ten]; cn.T=T; cn.t=t=np.arange(T)/24; cn.LP=False; ss=cn.ss; S=lambda a,b:ss(t,a,b); w=lambda a,b,c,d:S(a,b)*(1-S(c,d)); buoc=lambda *L:np.array([[v for t0,v in L if x>=t0-1e-6][-1] for x in t],float); Z=lambda v=0.:np.full(T,float(v)); bump=cn.bump; spr=cn.spring
     nhay=lambda *cs,d=.32:sum(4*x*(1-x) for c in cs for x in [np.clip((t-c)/d,0,1)])
     C={k:Z() for k in("x","y","rz","pitch","roll","rung","bob","lift","tl","tn","rl","ax","ay","key","glow","mat","ex","ez","chanp","chant")}; C["khan"]=Z(1); tn_=lambda s:np.tile([s*.047,.004,.047],(T,1)).astype(float); C["hp"],C["ht"]=tn_(1),tn_(-1); C["rp"],C["rt"]=np.zeros((T,3)),np.zeros((T,3))
-    N={k:Z() for k in("x","y","z","rung","ng","nghieng","rz","tan","dgat","dlac","dx","mux","muy","muz","mun","tay1","tay2","mat","kx","ky","kz","khan","noi")}; N["sq"]=Z(1); N["co"]=Z(1); N["cmu"]=Z(1); N["dai"]=Z(1); N["hien"]=Z(1)
+    N={k:Z() for k in("x","y","z","rung","ng","nghieng","rz","tan","dgat","dlac","dx","mux","muy","muz","mun","tay1","tay2","mat","kx","ky","kz","khan","noi","kmo")}; N["sq"]=Z(1); N["co"]=Z(1); N["cmu"]=Z(1); N["dai"]=Z(1); N["hien"]=Z(1)
     L={"x":Z(-.215 if ten=="tan" else -.34),"y":Z(.055),"z":Z(),"lac":Z(),"sang":Z(1)}; R={"T":T,"c":C,"n":N,"d":L}
     def tay(s,go,dich,xoay): k="p" if s>0 else "t"; go=np.asarray(go)[:,None]; C["h"+k]=C["h"+k]*(1-go)+np.asarray(dich,float)*go; C["r"+k]=C["r"+k]*(1-go)+np.asarray(xoay,float)*go
     def toi(wx,wy,wz):                      # điểm ngoài cảnh -> toạ độ của Cót
@@ -20,7 +20,7 @@ def lam(ten,cn):
         C["glow"]=.9*w(3.0,3.2,3.7,4.)
         tay(1,w(3.1,3.6,3.9,4.),np.tile([.024,.026,.104],(T,1)),np.tile([pi/2+.7,0,-.4],(T,1))); tay(-1,w(3.1,3.6,3.9,4.),np.tile([-.024,.026,.104],(T,1)),np.tile([pi/2+.7,0,.4],(T,1)))      # hai tay lên cổ gỡ khăn
         # quàng: vòng khăn ở giữa hai tay hạ xuống cổ người tuyết
-        C["khan"]=buoc((0,1),(4,0),(19,1)); N["khan"]=buoc((0,0),(4,1)); hk=1-S(4.7,6.0); N["kz"]=.052*hk+.004*np.sin(2*pi*t/1.1)*hk; vx,vy=N["x"]+N["kx"],N["y"]; vz=.043+N["kz"]+.004; go=(t>=4)*(1-S(6.5,7.0)); sr=.80; ox,oy=math.cos(sr)*.026,math.sin(sr)*.026
+        C["khan"]=buoc((0,1),(4,0),(19,1)); N["khan"]=buoc((0,0),(4,1)); hk=1-S(4.7,6.0); mo=1-S(5.75,6.35); N["kmo"]=.36*mo*(t>=4); N["kz"]=.052*hk+.004*np.sin(2*pi*t/1.1)*hk; vx,vy=N["x"]+N["kx"],N["y"]; vz=.043+N["kz"]+.004; go=(t>=4)*(1-S(6.5,7.0)); sr=.80; ox,oy=math.cos(sr)*(.024+.009*mo),math.sin(sr)*(.024+.009*mo)
         tay(1,go,toi(vx+ox*1.,vy+oy*1.-.010,vz),np.tile([pi/2-.25,0,.3],(T,1))); tay(-1,go,toi(vx-ox*1.+.010,vy-oy*1.-.004,vz),np.tile([pi/2-.25,0,-.3],(T,1))); C["pitch"]=-.10*w(3.9,4.,6.4,7.); C["tl"]+=-.05*w(4,4.1,6.6,7.)
         N["sq"]=1-.16*bump(6.05,.12)+.10*bump(6.3,.14)-.10*bump(7.35,.1)-.10*bump(7.85,.1); N["z"]=.012*nhay(7.4,7.9,d=.36); C["rl"]+=.16*w(7.2,7.5,8.3,8.6)
         # Cót lạnh: gió thổi, ôm người run lập cập
@@ -31,7 +31,7 @@ def lam(ten,cn):
         d1=S(14.1,14.5); d2=S(16.35,16.62); d3=S(16.72,17.0); N["x"]+=.018*d1+.012*d2+.012*d3; N["z"]+=.011*(nhay(14.12,d=.36)+nhay(16.36,16.72,d=.3)); N["sq"]+=-.10*(bump(14.5,.09)+bump(16.66,.07)+bump(17.04,.08)); N["dx"]+=.25*w(13.3,13.6,14.8,14.95)+.25*w(16.1,16.3,17.05,17.15); N["mat"]=np.maximum(N["mat"],chop(15.55,17.75,18.1))
         C["lift"]+=.006*nhay(17.45,d=.26)
         # kết: chung khăn
-        e=t>=19; C["x"][e]=.014; C["y"][e]=.185; C["rz"][e]=.12; N["x"][e]=-.058; N["y"][e]=.208; N["khan"][e]=1; N["noi"][e]=1; C["tn"]+=e*.28*S(19.4,20.3); C["rl"]+=e*.26*S(20.,21.2); C["tl"]+=e*(-.18*S(19.4,20.3)); N["nghieng"]+=e*(-.12*S(20.4,21.3)); C["mat"]=np.maximum(C["mat"],.92*S(21.3,21.7)); N["mat"]=np.maximum(N["mat"],.8*S(21.6,21.9)); C["roll"]+=e*.012*np.sin(2*pi*t/3.2); C["glow"]+=e*.8*S(20.8,21.6); tay(-1,e*S(20.,21.),np.tile([-.046,.022,.052],(T,1)),np.tile([.5,.5,0],(T,1)))
+        e=t>=19; C["x"][e]=.014; C["y"][e]=.185; C["rz"][e]=.12; N["x"][e]=-.058; N["y"][e]=.208; N["khan"][e]=1; N["noi"][e]=1; C["tn"]+=e*.28*S(19.4,20.3); C["rl"]+=e*.26*S(20.,21.2); C["tl"]+=e*(-.18*S(19.4,20.3)); N["nghieng"]+=e*(-.12*S(20.4,21.3)); C["mat"]=np.maximum(C["mat"],.92*S(21.3,21.7)); N["mat"]=np.maximum(N["mat"],.8*S(21.6,21.9)); C["roll"]+=e*.012*np.sin(2*pi*t/3.2); C["glow"]+=e*.8*S(20.8,21.6); tay(-1,e*S(20.,21.),np.tile([-.060,-.006,.062],(T,1)),np.tile([.3,.6,0],(T,1)))
         R["noi"]=((.014,.185),(-.058,.208))
         f=(-.04,.20,.10); R["may"]=[(0,4,(-.17,.70,.135),(-.16,.65,.125),(-.010,.10,.098),(-.016,.10,.095),47,7,f),(4,8.6,(-.20,.55,.115),(-.19,.52,.105),(-.046,.18,.088),(-.052,.18,.084),50,8,(-.09,.22,.07)),(8.6,13,(-.10,.68,.125),(-.09,.62,.130),(-.024,.10,.098),(-.020,.10,.102),45,7,(.01,.2,.12)),(13,19,(-.12,.66,.110),(-.115,.62,.108),(-.012,.10,.094),(-.010,.10,.092),47,7,f),(19,24,(-.10,.56,.100),(-.14,.84,.150),(.004,.10,.092),(.002,-.10,.150),48,7,(-.02,.2,.10))]
         cut=[4,8.6,13,19]
