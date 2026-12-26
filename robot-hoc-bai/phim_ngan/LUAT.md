@@ -5,3 +5,4 @@
 - Ảnh bìa Short: chèn vài khung vào cuối video để chọn làm bìa.
 - Video được duyệt thì đăng lên YouTube luôn (riêng tư); lịch công khai do chủ kênh quyết.
 - Short phải có ý nghĩa, có thông điệp truyền tải, không làm kiểu ăn liền. Trước khi dựng: viết thông điệp thành một câu và kể truyện cho chủ kênh duyệt; không nói được thông điệp thì không làm. Truyện phải hợp lý, người xem không cần giải thích vẫn hiểu.
+- Sổ đăng video: hễ video lên YouTube (kể cả để riêng tư) thì tự đổi trạng thái thành "Đã đăng" trong sổ và trong lịch, không đợi nhắc. Mọi thay đổi khác về trạng thái cũng tự cập nhật.
