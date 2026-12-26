@@ -37,8 +37,20 @@ textarea{resize:vertical;display:block}textarea:hover,input:hover{border-color:v
 #hoi{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:24px;max-width:min(420px,92vw)}#hoi::backdrop{background:#0009}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:22px}.cot1{position:static}}
 @media(prefers-reduced-motion:no-preference){.nut{transition:background .15s}}
+
+#lich{max-width:1240px;margin:auto;padding:20px max(4vw,10px) 0}#lich summary{font:700 22px "Baloo 2",Nunito,sans-serif;cursor:pointer;min-height:44px}
+.chu{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:700;font-size:14px;margin:4px 0 8px}
+.luoi{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.thu{text-align:center;font-weight:700;font-size:13px;color:var(--mo)}
+.ng{background:var(--o);color:var(--ink);border-radius:10px;min-height:70px;padding:4px;display:flex;flex-direction:column;gap:3px;border:2px solid transparent;font:inherit;text-align:left}
+button.ng{cursor:pointer}button.ng:hover{border-color:var(--vien)}.ng[aria-pressed=true]{border-color:var(--do)}.ng b{font-size:14px;line-height:1.1}
+.the{border-radius:6px;font-weight:700;font-size:13px;line-height:1.2;padding:3px 2px;text-align:center;overflow:hidden}.the span{display:none}.the::before{content:"🎬"}.the.S::before{content:"📱"}
+.the.L{background:var(--xanh);color:#fff}.the.S{background:var(--do);color:var(--trendo)}.the.moi{background:transparent;color:var(--ink);border:1.5px dashed var(--vien)}
+@media(min-width:720px){.ng{min-height:92px;padding:8px}.the{text-align:left;padding:4px 6px}.the span{display:inline}.the::before{display:none}}
+#ctn{margin:12px 0 0;display:flex;flex-wrap:wrap;gap:12px}.muc{flex:1 1 300px;display:flex;gap:12px;background:var(--o);border-radius:14px;padding:12px;align-items:flex-start}
+.muc img{width:128px;border-radius:8px}.muc img.doc{width:72px}.muc p{margin:2px 0 0}.muc .nut{margin-top:8px}
 </style></head><body>
 <header><div><div class="hang" style="justify-content:space-between"><h1>Sổ đăng video</h1><div class="hang"><span id="luu" role="status"></span><button class="nut" id="them" style="color:#fff;border-color:#fff9">Thêm video</button></div></div><div id="tab" role="tablist"></div></div></header>
+<details id="lich" open hidden><summary id="ld">Lịch đăng</summary><div class="chu"><span>🎬 Video dài (xanh)</span><span>📱 Short (đỏ)</span><span>Viền đứt: chưa làm</span></div><div class="luoi" id="l"></div><div id="ctn" aria-live="polite"></div><p class="nho" id="ln"></p></details>
 <main id="m"><p>Đang mở sổ…</p></main>
 <dialog id="hoi"><h2>Xoá video này khỏi sổ?</h2><p>Tiêu đề, mô tả và thẻ của nó sẽ mất. Video trên máy hay YouTube không bị gì.</p><div class="hang"><button class="nut chinh" id="xoaok">Xoá</button><button class="nut" id="xoakhong">Thôi</button></div></dialog>
 <script>
@@ -90,4 +102,22 @@ async function mo(h){Object.assign(cho,h?.cho||{});try{sel=h?.sel||localStorage.
 window.claude?.hot?.snapshot?.(()=>({sel,cho}))
 if(!window.claude?.use)$("m").textContent="Sổ này chỉ mở được trên claude.ai.";else if(claude.hot?.ready)claude.hot.ready(mo);else mo(claude.hot?.data)
 }
-</script></body></html>
+</script><script>
+{
+const G=i=>document.getElementById(i),E=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e}
+const T=["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"],ANH=/^thumbs\/[\w.-]+$/
+let D=null,chon=1
+function ve(){const [y,m]=D.thang.split("-").map(Number),l=G("l"),N={};for(const x of D.muc||[])(N[x.d]??=[]).push(x)
+  G("ld").textContent="Lịch đăng · Tháng "+m+"/"+y;G("ln").textContent=D.ghichu||"";G("lich").hidden=false
+  l.replaceChildren(...["T2","T3","T4","T5","T6","T7","CN"].map(t=>E("div",{className:"thu",textContent:t})))
+  for(let i=0;i<(new Date(y,m-1,1).getDay()+6)%7;i++)l.append(E("div"))
+  for(let d=1;d<=new Date(y,m,0).getDate();d++){const v=N[d],o=E(v?"button":"div",{className:"ng"},E("b",{textContent:d}))
+    for(const x of v||[])o.append(E("span",{className:"the "+(x.loai==="S"?"S":"L")+(x.moi?" moi":""),title:x.ten},E("span",{textContent:x.ten})))
+    if(v){o.setAttribute("aria-pressed",d===chon);o.setAttribute("aria-label",d+"/"+m+": "+v.map(x=>x.ten).join(", "));o.onclick=()=>{chon=d;ve()}}l.append(o)}
+  G("ctn").replaceChildren(...(N[chon]||[]).map(x=>{const c=E("div",{},E("b",{textContent:(x.loai==="S"?"Short: ":"Video dài: ")+x.ten}),E("p",{textContent:T[new Date(y,m-1,chon).getDay()]+" "+chon+"/"+m+" · "+x.gio+" (giờ VN)"}),E("p",{textContent:x.tt||""}))
+    if(x.video){const b=E("button",{className:"nut",textContent:"Mở trong sổ"});b.onclick=()=>{const t=G("t-"+x.video);if(t){t.click();G("tab").scrollIntoView()}};c.append(b)}
+    return E("div",{className:"muc"},...(ANH.test(x.anh||"")?[E("img",{src:x.anh,alt:"",className:x.loai==="S"?"doc":""})]:[]),c)}))}
+window.claude?.use?.("db").then(db=>db?.collection("lich").onSnapshot(s=>{const d=s.docs.map(d=>d.data())[0];if(d){D=d;ve()}},()=>{}))
+}
+</script>
+</body></html>
