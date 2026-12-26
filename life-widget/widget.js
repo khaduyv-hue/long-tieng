@@ -25,8 +25,8 @@ const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: IN
 
 const todayOf = ctx => dayOf(ctx.now, ctx.timeZone);
 const logOf = (ctx, i) => (ctx.state.log ?? [[], [], [], []])[i] ?? [];
-// Tim và Tay tích được nhiều lần mỗi ngày, tối đa CAP. Tim: cứ 2 lần trong 7 ngày là 1 vạch; Tay: mỗi lần là 1 vạch (ngày thường không bị tụt, làm thêm thì được thưởng). Não, Child: mỗi ngày 1 lần.
-const CAP = 5, MULTI = { 1: { key: "tim", perBar: 2 }, 2: { key: "tay", perBar: 1 } };
+// Não, Tim và Tay tích được nhiều lần mỗi ngày, tối đa CAP. Tim: cứ 2 lần trong 7 ngày là 1 vạch; Não, Tay: mỗi lần là 1 vạch (ngày thường không bị tụt, làm thêm thì được thưởng). Child: mỗi ngày 1 lần.
+const CAP = 5, MULTI = { 0: { key: "nao", perBar: 1 }, 1: { key: "tim", perBar: 2 }, 2: { key: "tay", perBar: 1 } };
 const countsOf = (ctx, i) => ctx.state[MULTI[i].key] ?? Object.fromEntries(logOf(ctx, i).map(d => [d, 1]));
 const cntOf = (ctx, i) => (MULTI[i] ? countsOf(ctx, i)[todayOf(ctx)] ?? 0 : logOf(ctx, i).includes(todayOf(ctx)) ? 1 : 0);
 const barsOf = (ctx, i) => {
@@ -158,5 +158,9 @@ widget = {
     inline: ctx => { const I = info(ctx); return Text("Cấp " + I.level + " · " + status(I), { lineLimit: 1 }); },
   },
 };
+ 
+ 
+ 
+ 
  
  
