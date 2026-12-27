@@ -81,7 +81,7 @@ def dai_thao(f):                                 # khăn trong tay Cót: đầu 
     tay_=w((P["c"]["ht"][f]-np.array([0,0,PZ]))[None],np.array(B.matrix_world))[0]
     a0=.15; R_=.0228; z0=Zc+.001; a1=a0+2*pi*1.04*g
     a=np.linspace(a0,a1,max(2,int(80*g)+2)); cung=w(np.c_[R_*np.cos(a),R_*np.sin(a),np.full(len(a),z0)],NG_)
-    q=np.linspace(0,1,14)[:,None]; duoi=tay_+(1-q)*np.array([.004,.006,-.034])       # đuôi thòng dưới tay
+    q=np.linspace(0,1,14)[:,None]; duoi=tay_+(1-q)*np.array([.004,.006,-.034])*(1-float(cn.ss(g,.55,1.)))       # đuôi thòng dưới tay
     noi_=tay_*(1-q)+cung[0]*q
     tt=np.array([-math.sin(a1),math.cos(a1),0])@NG_[:3,:3].T; tt/=np.linalg.norm(tt)
     dau=cung[-1]+q*(1-g)*(tt*.034+np.array([0,0,-.012]))+np.c_[0*q,0*q,.006*np.sin(pi*q)*(1-g)]
@@ -122,13 +122,17 @@ r.resolution_x,r.resolution_y=1080,1920; r.resolution_percentage=int(op.get("ti"
 i,n=map(int,op.get("tho","0/1").split("/")); F=[int(x) for x in op["khung"].split(",")] if "khung" in op else range(0,T,int(op.get("buoc","2")))
 if n>1 and "khung" not in op: L=len(F); F=F[i*L//n:(i+1)*L//n]
 import time
-DUOI=[(o,o.location.copy()) for o in D.objects if o.name in("Khan.002","Khan.003")]
+bpy.context.view_layer.update(); DUOI=[]
+for o in D.objects:
+    if o.name in("Khan.002","Khan.003"):
+        M_=np.array(B.matrix_world.inverted()@o.matrix_world); v0=np.empty(len(o.data.vertices)*3,"f"); o.data.vertices.foreach_get("co",v0); v0=v0.reshape(-1,3).astype(float)
+        zb=(np.c_[v0,np.ones(len(v0))]@M_.T)[:,2]; DUOI.append((o,v0,np.linalg.inv(M_[:3,:3]),np.clip((.064-zb)/.026,0,1)**1.3))
 for f in F:
     p=f"{OUT}/{f:04d}.png"
     if os.path.exists(p): continue
     t0=time.time(); s.frame_set(1); cot(f); tuyet(f); long(f)
     if TH is not None:
-        for o_,l_ in DUOI: o_.location=l_+V((-.008,.003,-.006))*float(TH["k"][f])      # đuôi khăn bị kéo
+        for o_,v0,Mi,wt in DUOI: o_.data.vertices.foreach_set("co",(v0+wt[:,None]*(Mi@np.array([-.009,.003,-.006])*float(TH["k"][f]))).astype("f").ravel()); o_.data.update()
         if TH["on"][f]: dai_thao(f); ribbon.hide_render=False
         elif ribbon is not None: ribbon.hide_render=True
     may(f/24); r.filepath=p; bpy.ops.render.render(write_still=True); print("KHUNG",f,round(time.time()-t0,1),flush=True)
