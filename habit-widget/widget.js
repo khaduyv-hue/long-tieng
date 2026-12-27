@@ -85,6 +85,12 @@ const wdName = d => DAYS[d - monday(d)];
 // các cột của bảng: T2 đến CN; sáng thứ Hai thêm cột CN của tuần trước ở bên trái để còn tích bù cho hôm qua
 const colsOf = ctx => { const td = todayOf(ctx), mo = monday(td); return td === mo ? [td - 1, ...daysFrom(mo, 7)] : daysFrom(mo, 7); };
 const pop = v => ({ transition: "scale", animation: { curve: "bouncy", duration: 0.45, value: v } });
+// Mục tiêu tuần này = việc bị bỏ bê nhất TUẦN TRƯỚC (T2-CN, quên chấm cũng là lỡ). Được lỡ tối đa 2 ngày (0 TD: LIMIT lần).
+// Trả về số thứ tự thói quen; -1 = không việc nào vượt mức; -2 = tuần trước chưa có dữ liệu. Cảnh đứng yên cả tuần.
+const focusOf = ctx => { const mo = monday(todayOf(ctx)), week = daysFrom(mo - 7, 7); let top = -1, most = 0, late = 0, seen = false;
+  for (let i = 0; i < N; i++) { let miss = 0, last = 0; for (const d of week) { const c = cellState(ctx, i, d); if (c) seen = true; if (c !== 1) { miss++; last = d; } }
+    if (miss > (i === TI ? LIMIT : 2) && (miss > most || (miss === most && last > late))) { top = i; most = miss; late = last; } }
+  return seen ? top : -2; };
 const gcell = (ctx, i, d, cw, h, size, inv) => {
   const H = HABITS[i], td = todayOf(ctx), box = o => ({ width: cw, height: h, ...o });
   if (d > td) return ZStack(box(), Circle({ fill: { color: ink, opacity: 0.2 }, width: 4, height: 4 }));
@@ -106,7 +112,7 @@ const gridHead = (ctx, left, W, nameW, h, cols) => { const td = todayOf(ctx), cw
 // ngày nào làm đủ N việc bắt buộc thì cả cột ngày đó thành một thanh mực đen liền, ô và dấu tích đảo sang màu giấy
 const fullDay = (ctx, d, v = 1) => { for (let i = 0; i < N; i++) if (cellState(ctx, i, d) !== v) return false; return true; };   // v = 1: đủ cả N việc; v = 2: bỏ lỡ cả N việc
 // lưới: cột hôm nay có nền mờ, cột đủ N việc là một vệt cọ đen, chuỗi 2+ ngày bỏ lỡ có nét đỏ gạch xuyên các dấu X
-const grid = (ctx, W, rowH, size0, headH, left, only, nameW = 72) => { const td = todayOf(ctx), cols = colsOf(ctx), cws = widths(cols, W, nameW), size = Math.min(size0, 28), idxs = only ?? HABITS.map((_, i) => i), H = headH + idxs.length * rowH, back = cols.length === 8;
+const grid = (ctx, W, rowH, size0, headH, left, only, nameW = 72) => { const focus = focusOf(ctx), td = todayOf(ctx), cols = colsOf(ctx), cws = widths(cols, W, nameW), size = Math.min(size0, 28), idxs = only ?? HABITS.map((_, i) => i), H = headH + idxs.length * rowH, back = cols.length === 8;
   const cx = k => nameW + cws.slice(0, k).reduce((a, b) => a + b, 0) + cws[k] / 2, cy = r => headH + rowH * (r + 0.5), kinds = cols.map(d => d > td ? 0 : fullDay(ctx, d) ? 1 : fullDay(ctx, d, 2) ? 2 : 0), y0 = cy(0) - size / 2 - 2, y1 = cy(N - 1) + size / 2 + 2;
   const under = [], now = cols.indexOf(td);
   if (!kinds[now]) under.push(RoundedRectangle({ radius: 10, fill: { color: ink, opacity: 0.05 }, width: cws[now] - 2, height: idxs.length * rowH, offset: { x: cx(now) - W / 2, y: headH / 2 } }));
@@ -116,7 +122,7 @@ const grid = (ctx, W, rowH, size0, headH, left, only, nameW = 72) => { const td 
   if (runs.length) under.push(Ink(runs, W, H, RED, { label: "Bỏ lỡ nhiều ngày liền", transition: "opacity" }));
   if (back) under.push(Path({ d: [["M", (nameW + cws[0]) / W, (headH + 2) / H], ["L", (nameW + cws[0]) / W, 1]], stroke: { color: ink, opacity: 0.35 }, lineWidth: 1.5, dash: [3, 4], lineCap: "round", width: W, height: H }));
   return ZStack({ width: W, height: H }, ...under, VStack({ spacing: 0, width: W }, gridHead(ctx, left, W, nameW, headH, cols),
-    idxs.map(i => HStack({ spacing: 0, height: rowH, width: W }, t(HABITS[i].short, nameW < 72 ? 13 : 15, "semibold", { color: HABITS[i].optional ? gray : ink, width: nameW, frameAlign: "leading", padding: { leading: nameW < 72 ? 4 : 0 } }),
+    idxs.map(i => HStack({ spacing: 0, height: rowH, width: W }, t(HABITS[i].short, nameW < 72 ? 13 : 15, "semibold", { color: i === focus ? RED : HABITS[i].optional ? gray : ink, width: nameW, frameAlign: "leading", padding: { leading: nameW < 72 ? 4 : 0 } }),
       cols.map((d, c) => gcell(ctx, i, d, cws[c], rowH, size, kinds[c] && i < N)))))); };
 
 const history = (ctx, columns, w, h) => { const td = todayOf(ctx);
@@ -273,20 +279,57 @@ const figure = (layers, X, Y, k, n, o = {}) => { let x0 = 1e9, y0 = 1e9, x1 = -1
   const w = (x1 - x0) * k, h = (y1 - y0) * k;
   return ZStack({ width: w, height: h, align: "topLeading", offset: { x: (X + x0) * k, y: (Y + y0 + 16) * k }, animation: { curve: "spring", duration: 0.8, value: n }, ...o }, ...paint(layers, w, h, k, x0, y0)); };
 const sized = (ps, z) => ps.map(p => p.map(([a, c]) => [a * z, c * z]));
-const scene = (ctx, n, width) => { const T = tierOf(ctx), k = width / 358, h = 176 * k, r = rng(4), top = [], dry = [[], []], c = Math.min(n, N);
+// chướng ngại theo mục tiêu tuần: đêm (Ngủ sớm), đá (Làm 5h), sách bám mạng nhện (Học), quỷ (0 TD); không bỏ bê gì thì trời quang, hạc bay
+const oval=(x,y,a,c,n=24)=>Array.from({length:n},(_,i)=>[x+a*Math.cos(i*2*Math.PI/n),y+c*Math.sin(i*2*Math.PI/n)]);
+const box=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+const crane=(x,y,s)=>{const m=p=>p.map(([a,c])=>[x+a*s,y+c*s]),o=[m([[-13,1],[-3,-3],[8,-2],[13,0],[4,3],[-5,3]]),m([[-3,-2],[-8,-13],[-19,-19],[-4,-17],[5,-2]]),m([[1,-2],[6,-14],[18,-22],[11,-11],[8,-2]]),m([[10,-1],[21,-4],[27,-3],[21,-2],[11,2]])];return[P(o,INK),P([oval(x+23*s,y-4*s,1.9*s,1.6*s,8)],RED)]};
+const rays=(sy)=>{const o=[];for(let i=0;i<16;i++){const a=i*Math.PI/8,r0=47,r1=i%2?58:66;o.push(b([[266+r0*Math.cos(a),sy+r0*Math.sin(a)],[266+r1*Math.cos(a),sy+r1*Math.sin(a)]],4.2,{n:5,a:1,b:.15}))}return[P(o,RED)]};
+
+const at=(x,y,s,p)=>p.map(([a,c])=>[x+a*s,y+c*s]);
+const demon=()=>{const m=p=>at(306,66,.88,p),k=[];
+ k.push(m(CL([[-40,62],[-44,20],[-36,-8],[-20,-24],[0,-28],[20,-24],[36,-8],[44,20],[42,62]])));
+ k.push(m(soft([[-31,-8],[-40,-26],[-37,-46],[-24,-56],[-28,-42],[-22,-30],[-8,-24]])),m(soft([[31,-8],[40,-26],[37,-46],[24,-56],[28,-42],[22,-30],[8,-24]])));
+ for(const[x,y,h]of[[-13,-24,12],[-4,-27,15],[5,-27,14],[14,-24,11]])k.push(m([[x-5,y+3],[x+1,y-h],[x+5,y+3]]));
+ const claw=x=>{for(let j=0;j<4;j++){const a=x+j*9;k.push(b([[a,rid(a)-15],[a-3,rid(a)-7],[a-4,rid(a)+5]],8,{n:9,a:.95,b:.3,rough:.04}))}};
+ return[P(k,"#1B1B1D"),P([m([[-25,-4],[-5,5],[-9,11],[-21,8]]),m([[25,-4],[5,5],[9,11],[21,8]])],RED),P([m([[-15,2],[-9,6],[-13,8]]),m([[15,2],[9,6],[13,8]])],PA),
+  P([m([[-22,22],[-10,27],[0,25],[10,27],[22,22],[16,36],[0,40],[-16,36]])],RED),P([m([[-20,23],[-13,26],[-15,36]]),m([[20,23],[13,26],[15,36]]),m([[-9,27],[-3,26],[-6,33]]),m([[9,27],[3,26],[6,33]])],PA)]};
+const night=()=>{const bl=blob(306,74,54,9,40).map(([x,y])=>[x+(x-306)*.18,y]);
+  const A=[],B=[];for(let i=0;i<=22;i++){const a=(50+i*(260/22))*Math.PI/180;A.push([284+27*Math.cos(a),52+27*Math.sin(a)])}for(let i=0;i<=22;i++){const a=(290-i*(220/22))*Math.PI/180;B.push([293.5+22*Math.cos(a),52+22*Math.sin(a)])}
+ const st=(x,y,r)=>Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,q=i%2?r*.35:r;return[x+q*Math.cos(a),y+q*Math.sin(a)]});
+ const mv=p=>p.map(([x,y])=>[x+14,y+13]);return[P([bl],"#1B1B1D"),P([mv([...A,...B])],RED),P([st(330,42,4.5),st(345,70,3.4),st(262,56,3.6),st(326,84,3),st(258,82,2.6),st(306,30,2.8)],PA)]};
+const rock=()=>{const x=288,y=rid(x)+11,m=p=>at(x,y,1.12,p);return[P([m([[-44,3],[-47,-22],[-36,-46],[-14,-63],[12,-61],[33,-44],[43,-18],[41,0]])],PA),P([m([[-41,4],[-43,-20],[-33,-43],[-13,-59],[11,-57],[30,-41],[39,-17],[38,-4]])],"#1B1B1D"),
+ P([m([[-33,-40],[-13,-56],[9,-54],[-4,-43],[-24,-34]])],"#77767A"),P([m([[-39,-18],[-32,-36],[-24,-31],[-27,-13]])],"#4A4A4D"),
+ P([b(m([[8,-46],[2,-33],[11,-25],[5,-12],[12,-3]]),2.6,{n:14,a:.7,b:.3}),b(m([[11,-25],[22,-20],[27,-11]]),1.9,{n:8,a:.8,b:.2})],RED)]};
+const books=()=>{const X=292,Y=86,o=[],m=p=>at(X,Y,1,p).map(([x,y])=>[x,y+(X-x)*.2]),K="#1B1B1D",mir=p=>p.map(([a,c])=>[-a,c]);
+ const top=[[0,-27],[-10,-34],[-25,-37],[-40,-34],[-50,-30]],bot=[[-50,17],[-40,13],[-25,10],[-10,13],[0,20]],pg=[...soft(top),...soft(bot)];
+ const cv=[[0,-25],[-56,-27],[-56,24],[-6,26],[0,29]],halo=[[0,-31],[-12,-40],[-26,-42],[-42,-39],[-61,-33],[-61,40],[0,40]];
+ o.push(P([m(halo),m(mir(halo))],PA),P([m(cv),m(mir(cv))],K),P([m(pg),m(mir(pg))],PA));
+ const ln=[];for(let q=0;q<5;q++){const y=-24+q*7.4;for(const f of[p=>p,mir])ln.push(b(m(f([[-7,y+1],[-24,y-3.5],[q==4?-30:-43,y-1]])),2,{n:8,a:1,b:.8,rough:.03}))}
+ o.push(P(ln,"#8B8A87"),P([b(m(top),2.4,{n:16,a:1,b:.9,rough:.03}),b(m(mir(top)),2.4,{n:16,a:1,b:.9,rough:.03}),b(m([[0,-27],[0,20]]),2.4,{n:6,a:1,b:1})],K));
+ const[cx,cy]=m([[50,-31]])[0],W=[],end=[[92,46],[113,44],[134,46],[155,44],[176,42]].map(([d,L])=>[d*Math.PI/180,L]);
+ for(const[a,L]of end)W.push(b([[cx,cy],[cx+L*Math.cos(a),cy+L*Math.sin(a)]],1.7,{n:4,a:1,b:.8,rough:.01}));
+ for(const f of[.3,.55,.8])for(let q=0;q<4;q++){const[a,L]=end[q],[c,M2]=end[q+1],u=[cx+L*f*Math.cos(a),cy+L*f*Math.sin(a)],v=[cx+M2*f*Math.cos(c),cy+M2*f*Math.sin(c)];W.push(b([u,[(u[0]+v[0])/2*.88+cx*.12,(u[1]+v[1])/2*.88+cy*.12],v],1.5,{n:6,a:1,b:.9,rough:.01}))}
+ o.push(P(W,INK));
+ const[sx,s0]=m([[-24,-37]])[0],sy=s0+27,lg=[];for(const d of[-1,1])for(let q=0;q<4;q++)lg.push(b([[sx,sy],[sx+d*(7+q*.5),sy-6+q*3],[sx+d*10.5,sy-1+q*4.2]],1.8,{n:6,a:1,b:.7,rough:.01}));
+ o.push(P([b([[sx,s0],[sx,sy]],1.3,{n:4,a:1,b:1,rough:.01}),...lg,oval(sx,sy+3.6,5.6,6.8),oval(sx,sy-4,3.3,3)],INK),P([oval(sx,sy+4.6,2,2.6,8)],RED));
+ return o};
+const scene = (ctx, n, width) => { const M = focusOf(ctx); const T = tierOf(ctx), k = width / 358, h = 176 * k, r = rng(4), top = [], dry = [[], []], c = Math.min(n, N);
   for (let x = 98; x < 358; x += 2.6) top.push([x, rid(x) + (r() - 0.5) * 1.6 + Math.sin(x / 6.1)]);
   for (let i = 0; i < 30; i++) { const x = 150 + r() * 200, y = rid(x) + 6 + r() * 55, L = 14 + r() * 34; if (y < 150) dry[i % 2].push(brush([[x - L / 2, y + L * 0.13], [x, y + r() - 0.5], [x + L / 2, y - L * 0.13]], 1 + r() * 2.2, { seed: i + 1, a: 0.2, b: 0.1, rough: 0.5, n: 5, peak: 0.5 })); }
-  const mx = [180, 208, 238, 268, 298][c], sy = [118, 105, 92, 80, 68][c], z = SZ[T];
+  const mx = (M < 0 ? [180, 208, 238, 268, 298] : [172, 181, 190, 199, 208])[c], sy = [118, 105, 92, 80, 68][c], z = SZ[T];
   const crew = CREW(T, mx).filter(p => p.x >= 128).map((p, i) => { const [I, W, R] = FO(p.k);
     return { back: p.back, node: figure([P(sized(I, p.z), p.back ? "#77767A" : INK), P(sized(W, p.z), PA), P(sized(R, p.z), p.back ? "#C4625B" : RED)], p.x - 52 * p.z, rid(p.x) + (p.back ? 0 : 1.5) - 134 * p.z, k, n, { id: "f" + T + "-" + i, }) }; });
-  return ZStack({ width, height: h, align: "topLeading", label: "Cấp " + levelOf(ctx) + ", đường leo hôm nay " + n + " trên " + N },
+  return ZStack({ width, height: h, align: "topLeading", label: "Cấp " + levelOf(ctx) + ", đường leo hôm nay " + n + " trên " + N + (M >= 0 ? ", tuần này sửa " + HABITS[M].name : "") },
     ...paint(BG(T), width, h, k, 0, -16),
-    Ink([blob(40 * k, 40 * k, 39 * k, 12, 48)], 80 * k, 80 * k, accent, { offset: { x: 226 * k, y: (sy - 40 + 16) * k }, animation: { curve: "smooth", duration: 0.8, value: n } }),
+    ...(M === -1 ? paint(rays(sy), width, h, k, 0, -16) : []),
+    ...(M === 2 ? paint(night(), width, h, k, 0, -16) : [Ink([blob(40 * k, 40 * k, 39 * k, 12, 48)], 80 * k, 80 * k, accent, { offset: { x: 226 * k, y: (sy - 40 + 16) * k }, animation: { curve: "smooth", duration: 0.8, value: n } })]),
+    ...(M === 1 ? paint(demon(), width, h, k, 0, -16) : M === 0 ? paint(books(), width, h, k, 0, -16) : M === -1 ? paint([...crane(150, 62, .8), ...crane(188, 44, 1), ...crane(326, 40, .65)], width, h, k, 0, -16) : []),
     ...crew.filter(p => p.back).reverse().map(p => p.node),
     Ink([oriented([[98, 162], ...top, [358, rid(358)], [358, 162]].map(([x, y]) => [x * k, (y + 16) * k]))], width, h, { linear: ["#2C2C2E", "#0B0B0C"] }),
     ...paint([P(dry[0], "#454548", 0.7), P(dry[1], "#050506", 0.8), ...GR(T)], width, h, k, 0, -16),
     ...crew.filter(p => !p.back).reverse().map(p => p.node),
-    figure(FIG(T).map(([f, ps]) => P(sized(ps, z), f)), mx - 52 * z, rid(mx) + 1.5 - 134 * z, k, n, { id: "hero" + T })); };
+    figure(FIG(T).map(([f, ps]) => P(sized(ps, z), f)), mx - 52 * z, rid(mx) + 1.5 - 134 * z, k, n, { id: "hero" + T }),
+    ...(M === 3 ? paint(rock(), width, h, k, 0, -16) : [])); };
 
 const streakShort = ctx => { const s = fullStreak(ctx); return s ? "Chuỗi " + s : "Tuần này"; };
 const headLeft = ctx => t(streakShort(ctx), 13, "regular", { color: gray });
