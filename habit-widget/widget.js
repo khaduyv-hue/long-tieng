@@ -71,9 +71,9 @@ const doneToday = ctx => bits(maskOf(ctx, todayOf(ctx)));
 const fullStreak = ctx => { const td = todayOf(ctx); return streak(d => ((maskOf(ctx, d) & ALL) === ALL ? true : d === td && !(missOf(ctx, d) & ~(1 << TI)) ? undefined : false), td); };
 const streakText = s => (s ? "Chuỗi " + s + " ngày" : "Chưa có chuỗi");
 const nextIdx = (m, x = 0) => HABITS.findIndex((H, i) => !H.optional && !((m >> i) & 1) && !((x >> i) & 1));
-const prune = (log, td, keep) => { for (const k of Object.keys(log)) if (Number(k) < td - 70) { keep?.(log[k]); delete log[k]; } };
+const prune = (log, td, keep) => { for (const k of Object.keys(log)) if (Number(k) < td - 70) { keep?.(log[k], Number(k)); delete log[k]; } };
 const setMiss = (ctx, k, m) => { const log = (ctx.state.miss4 ??= { ...SEED_MISS }); log[k] = m; prune(log, todayOf(ctx)); };
-const setMask = (ctx, k, m) => { const log = (ctx.state.log4 ??= { ...SEED }); log[k] = m; prune(log, todayOf(ctx), old => { ctx.state.xpOld = (ctx.state.xpOld ?? 0) + bits(old); }); };
+const setMask = (ctx, k, m) => { const log = (ctx.state.log4 ??= { ...SEED }); log[k] = m; prune(log, todayOf(ctx), (old, day) => { ctx.state.xpOld = (ctx.state.xpOld ?? 0) + bits(old); const a = (ctx.state.arch ??= {}); for (let i = 0; i < N; i++) if ((old >> i) & 1) addMonth(a, monthOf(HABITS[i].back ? day - 1 : day), i); }); };
 
 // ô (thói quen i, ngày d): các việc "back" lưu đêm d vào ngày d+1
 const keyOf = (i, d) => (HABITS[i].back ? d + 1 : d);
@@ -332,7 +332,32 @@ const scene = (ctx, n, width) => { const M = focusOf(ctx); const T = tierOf(ctx)
     ...(M === 3 ? paint(rock(), width, h, k, 0, -16) : [])); };
 
 const streakShort = ctx => { const s = fullStreak(ctx); return s ? "Chuỗi " + s : "Tuần này"; };
-const headLeft = ctx => t(streakShort(ctx), 13, "regular", { color: gray });
+// ---- Lịch sử một năm: mỗi hàng một tháng, ô đậm dần theo số ngày làm được
+const monthOf = d => { const x = new Date(d * 86400000); return x.getUTCFullYear() * 12 + x.getUTCMonth(); };
+const addMonth = (o, m, i) => { (o[m] ??= [0, 0, 0, 0])[i] += 1; };
+const shade = q => { const v = Math.round(q <= 0.65 ? 238 - q / 0.65 * 88 : 96 - (q - 0.65) / 0.35 * 76).toString(16).padStart(2, "0"); return "#" + v + v + v; };   // bỏ quãng xám giữa để chữ luôn đọc được
+const year = ctx => { const o = monthsOf(ctx), td = todayOf(ctx), cur = monthOf(td), first = Math.max(cur - 11, Math.min(cur, ...Object.keys(o).map(Number)));
+  const need = Math.ceil((new Date(td * 86400000).getUTCDate() - 1) * 2 / 3), low = Math.min(...(o[cur] ?? [0, 0, 0, 0]));   // đỏ: mục thấp nhất tháng này, nếu dưới 2/3 số ngày đã qua (cả tháng: dưới 20)
+  const W = ctx.width - 36, nameW = 38, cw = (W - nameW) / 4, rowH = Math.max(18, Math.min(40, Math.floor((ctx.height - 80) / 12)));
+  return VStack({ ...root, fullBleed: true, padding: { horizontal: 18, top: 12, bottom: 10 }, spacing: 0, align: "leading" },
+    HStack({ height: 34, width: W, align: "center" }, HStack({ width: 72, height: 34 }), t("Một năm thói quen", 17, "bold"), Spacer()),
+    HStack({ spacing: 0, height: 22, width: W }, HStack({ width: nameW }), ["Học", "0 TD", "Ngủ", "Làm"].map(n => t(n, 13, "semibold", { width: cw, frameAlign: "center" }))),
+    Array.from({ length: cur - first + 1 }, (_, k) => first + k).map(m => { const v = o[m] ?? [0, 0, 0, 0], now = m === cur;
+      return HStack({ spacing: 0, height: rowH, width: W }, t("T" + (m % 12 + 1), 13, now ? "bold" : "regular", { width: nameW, frameAlign: "leading" }),
+        v.map(x => { const q = Math.min(1, x / 31), red = now && x === low && low < need;
+          return ZStack({ width: cw, height: rowH }, RoundedRectangle({ radius: 6, fill: red ? "#B3261E" : shade(q), width: cw - 10, height: rowH - 3, ...(red ? { border: { color: "#141416", width: 2 } } : {}) }), t(x, 13, "semibold", { color: red || q > 0.65 ? "#FFFFFF" : ink })); })); }),
+    Spacer({ minLength: 0 })); };
+const monthsOf = ctx => { const o = {};
+  for (const [m, v] of Object.entries(ctx.state.arch ?? {})) o[m] = [...v];   // tháng của các ngày đã dọn khỏi nhật ký
+  for (const [k, mask] of Object.entries(ctx.state.log4 ?? SEED)) for (let i = 0; i < N; i++) if ((mask >> i) & 1) addMonth(o, monthOf(HABITS[i].back ? k - 1 : +k), i);
+  return o; };
+const headLeft = ctx => HStack({ width: 72, height: 34 });
+// nút mở và đóng lịch sử nằm đúng một chỗ, đè lên góc trên trái
+const PAD = { large: [18, 16], extraLarge: [20, 17], extraWide: [20, 21] };
+const flip = (ctx, open) => { const [x, y] = PAD[ctx.family] ?? PAD.large;
+  return VStack({ ...FULL, align: "leading", spacing: 0, padding: { leading: x, top: y } }, Button({ action: "view", label: open ? "Xem lịch sử một năm" : "Quay lại" },
+    HStack({ spacing: 2, height: 34, width: 72, align: "center" }, Icon(open ? "clock" : "arrow-bend-up-left", { font: 13, color: gray }), t(open ? streakShort(ctx) : "Về", 13, "regular", { color: gray, minScale: 0.7 }))), Spacer({ minLength: 0 })); };
+const withFlip = (ctx, node, open) => ZStack({ ...FULL, align: "topLeading", containerBackground: root.containerBackground, fullBleed: true, padding: 0 }, node, flip(ctx, open));
 const small = (ctx, n, m) => {
   const all = bits(m | X(ctx)) >= N, next = nextIdx(m, X(ctx));
   return VStack({ ...root, align: "leading", spacing: 0 },
@@ -360,8 +385,9 @@ widget = {
   layout: 2,
   initialState: { log4: SEED, miss4: SEED_MISS, xpOld: 0 }, refreshMinutes: 720,
   timeline(ctx) { return midnights(ctx.now, 1); },
-  leftOut: { medium: ["next", "undo"], large: ["next", "undo"], extraLarge: ["next", "undo"] },
+  leftOut: { small: ["view"], medium: ["next", "undo", "view"], large: ["next", "undo"], extraLarge: ["next", "undo"] },
   actions: {
+    view(ctx) { ctx.state.hist = !ctx.state.hist; },
     // chạm một ô: Chưa -> Xong -> Bỏ lỡ -> Chưa (việc tùy ý bỏ qua bước Bỏ lỡ)
     toggle(ctx, a) { if (a?.reset) { const td0 = todayOf(ctx); setMask(ctx, td0, 0); setMiss(ctx, td0, 0); return; }
       const i = a?.i ?? 0, k = a?.k ?? todayOf(ctx), b = 1 << i, m = rawMask(ctx, k), x = missOf(ctx, k);
@@ -375,9 +401,10 @@ widget = {
     const n = doneToday(ctx), m = rawMask(ctx, todayOf(ctx)), f = ctx.family;
     if (f === "small") return small(ctx, n, m);
     if (f === "medium") return medium(ctx, n);
-    if (f === "large") return large(ctx, n);
-    if (f === "extraLarge") return extraLarge(ctx, n);
-    return extraWide(ctx, n);
+    if (ctx.state.hist) return withFlip(ctx, year(ctx), false);
+    if (f === "large") return withFlip(ctx, large(ctx, n), true);
+    if (f === "extraLarge") return withFlip(ctx, extraLarge(ctx, n), true);
+    return withFlip(ctx, extraWide(ctx, n), true);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {

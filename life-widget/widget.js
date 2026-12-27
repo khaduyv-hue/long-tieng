@@ -41,7 +41,7 @@ const setCnt = (ctx, i, c) => {   // ghi số lần hôm nay của Self hoặc W
   const td = todayOf(ctx), map = { ...countsOf(ctx, i) }, log = (ctx.state.log ??= [[], [], [], []]);
   ctx.state[MULTI[i].key] = map;
   if (c > 0) map[td] = c; else delete map[td];
-  for (const k of Object.keys(map)) if (+k <= td - 30) delete map[k];   // giữ 30 ngày để biết đang mê gì
+  for (const k of Object.keys(map)) if (+k <= td - 30) { if (map[k] > 0) addMonth((ctx.state.arch ??= {}), monthOf(+k), i); delete map[k]; }   // giữ 30 ngày để biết đang mê gì
   log[i] = Object.keys(map).map(Number).sort((a, b) => a - b);
 };
 const xpOf = ctx => ctx.state.xp ?? (ctx.state.log ?? []).reduce((n, l) => n + l.length, 0);
@@ -127,7 +127,30 @@ const nameOf = (I, i) => AREAS[i].n + (MULTI[i] && I.cnt[i] > 0 ? " " + I.cnt[i]
 const stamp = (I, i, s, o = {}) => Button({ action: "tick", args: { i }, label: (I.done[i] ? "Đã tích " : "Chưa tích ") + nameOf(I, i) + ", " + I.b[i] + " trên 5 vạch" }, VStack({ spacing: 4, ...o }, seal(I, i, s), t(nameOf(I, i), 13, "semibold", { color: I.weak === i ? SEAL : INK, minScale: 0.7 })));
 const lvl = (I, size) => t("Cấp " + I.level, size, "bold", { minScale: 0.7, contentTransition: "numericText" });
 const title = (I, size = 13, o = {}) => t(I.title, size, "semibold", { color: SEAL, minScale: 0.8, ...o });
-const header = (I, size = 20) => VStack({ align: "leading", spacing: 1, maxWidth: "infinity", frameAlign: "leading" }, HStack({ align: "center", maxWidth: "infinity" }, lvl(I, size), Spacer(), t(status(I), 13, "semibold", { color: I.weak >= 0 ? SEAL : GRAY })), title(I, size > 20 ? 15 : 13));
+// ---- Lịch sử một năm: mỗi hàng một tháng, ô đậm dần theo số ngày làm được
+const monthOf = d => { const x = new Date(d * 86400000); return x.getUTCFullYear() * 12 + x.getUTCMonth(); };
+const addMonth = (o, m, i) => { (o[m] ??= [0, 0, 0, 0])[i] += 1; };
+const shade = q => { const v = Math.round(q <= 0.65 ? 238 - q / 0.65 * 88 : 96 - (q - 0.65) / 0.35 * 76).toString(16).padStart(2, "0"); return "#" + v + v + v; };   // bỏ quãng xám giữa để chữ luôn đọc được
+const year = ctx => { const o = monthsOf(ctx), td = todayOf(ctx), cur = monthOf(td), first = Math.max(cur - 11, Math.min(cur, ...Object.keys(o).map(Number)));
+  const need = Math.ceil((new Date(td * 86400000).getUTCDate() - 1) * 2 / 3), low = Math.min(...(o[cur] ?? [0, 0, 0, 0]));   // đỏ: mục thấp nhất tháng này, nếu dưới 2/3 số ngày đã qua (cả tháng: dưới 20)
+  const W = ctx.width - 36, nameW = 38, cw = (W - nameW) / 4, rowH = Math.max(18, Math.min(40, Math.floor((ctx.height - 80) / 12)));
+  return VStack({ ...root, fullBleed: true, padding: { horizontal: 18, top: 12, bottom: 10 }, spacing: 0, align: "leading" },
+    HStack({ height: 34, width: W, align: "center" }, t("Một năm nhân vật", 17, "bold"), Spacer()),
+    HStack({ spacing: 0, height: 22, width: W }, HStack({ width: nameW }), AREAS.map(a => a.n).map(n => t(n, 13, "semibold", { width: cw, frameAlign: "center" }))),
+    Array.from({ length: cur - first + 1 }, (_, k) => first + k).map(m => { const v = o[m] ?? [0, 0, 0, 0], now = m === cur;
+      return HStack({ spacing: 0, height: rowH, width: W }, t("T" + (m % 12 + 1), 13, now ? "bold" : "regular", { width: nameW, frameAlign: "leading" }),
+        v.map(x => { const q = Math.min(1, x / 31), red = now && x === low && low < need;
+          return ZStack({ width: cw, height: rowH }, RoundedRectangle({ radius: 6, fill: red ? "#B3261E" : shade(q), width: cw - 10, height: rowH - 3, ...(red ? { border: { color: "#141416", width: 2 } } : {}) }), t(x, 13, "semibold", { color: red || q > 0.65 ? "#FFFFFF" : INK })); })); }),
+    Spacer({ minLength: 0 })); };
+const monthsOf = ctx => { const o = {};
+  for (const [m, v] of Object.entries(ctx.state.arch ?? {})) o[m] = [...v];   // tháng của các ngày đã dọn khỏi nhật ký
+  AREAS.forEach((_, i) => { for (const [d, c] of Object.entries(countsOf(ctx, i))) if (c > 0) addMonth(o, monthOf(+d), i); });
+  return o; };
+// nút mở và đóng lịch sử nằm đúng một chỗ, đè lên góc trên phải
+const withFlip = (node, open) => ZStack({ ...FULL, align: "topTrailing", containerBackground: root.containerBackground, fullBleed: true, padding: 0 }, node,
+  VStack({ ...FULL, align: "trailing", spacing: 0, padding: { trailing: 18, top: 14 } }, Button({ action: "view", label: open ? "Xem lịch sử một năm" : "Quay lại" },
+    ZStack({ width: 32, height: 32, clip: "circle", border: { color: { color: INK, opacity: 0.3 }, width: 1.4 } }, Icon(open ? "clock" : "arrow-bend-up-left", { font: 17 }))), Spacer({ minLength: 0 })));
+const header = (I, size = 20) => VStack({ align: "leading", spacing: 1, maxWidth: "infinity", frameAlign: "leading" }, HStack({ align: "center", maxWidth: "infinity" }, lvl(I, size), Spacer(), t(status(I), 13, "semibold", { color: I.weak >= 0 ? SEAL : GRAY }), size > 20 ? HStack({ width: 36, height: 1 }) : null), title(I, size > 20 ? 15 : 13));
 const root = { containerBackground: { linear: [PAPER, PAPER] }, tint: SEAL, color: INK, ...FULL };
 
 const bleed = { ...root, fullBleed: true, padding: 0 };
@@ -151,15 +174,16 @@ const large = (ctx, I) => ZStack({ ...bleed, align: "bottomLeading" }, portrait(
 const minus = (I, i) => Button({ action: "untick", args: { i }, hidden: I.cnt[i] === 0 }, ZStack({ width: 32, height: 32, clip: "circle", border: { color: { color: INK, opacity: 0.3 }, width: 1.4 } }, Icon("minus", { font: 17, weight: "bold", label: "Bớt 1 lần " + AREAS[i].n })));
 const rows = (ctx, I) => VStack({ spacing: 8, maxWidth: "infinity" }, AREAS.map((a, i) => HStack({ spacing: 14, align: "center" }, stamp(I, i, 46, { width: 56 }),
   VStack({ align: "leading", spacing: 6, maxWidth: "infinity", frameAlign: "leading" }, t(a.q, 15, "semibold"), hist(ctx, i, 98)), MULTI[i] ? minus(I, i) : null)));
-const extraLarge = (ctx, I) => VStack({ ...root, spacing: 0 }, header(I, 28), portrait(I, Math.min(150, ctx.height * 0.245)), Spacer({ minLength: 8 }), rows(ctx, I));
-const extraWide = (ctx, I) => HStack({ ...root, spacing: 32, align: "center" }, VStack({ spacing: 8, width: 300 }, header(I, 28), portrait(I, 220)), rows(ctx, I));
+const extraLarge = (ctx, I) => VStack({ ...root, padding: 20, spacing: 0 }, header(I, 28), portrait(I, Math.min(150, ctx.height * 0.245)), Spacer({ minLength: 8 }), rows(ctx, I));
+const extraWide = (ctx, I) => HStack({ ...root, padding: 20, spacing: 32, align: "center" }, VStack({ spacing: 8, width: 300 }, header(I, 28), portrait(I, 200)), rows(ctx, I));
 
 widget = {
   layout: 2,
   initialState: { log: [[], [], [], []], last: null }, refreshMinutes: 720,
   timeline(ctx) { return midnights(ctx.now); },
-  leftOut: { small: ["untick"], medium: ["untick", "undo"], large: ["untick", "undo"], extraLarge: ["undo"] },   // các cỡ này sửa nhầm bằng cách bấm quá 5 lần (về 0) hoặc nút trừ
+  leftOut: { small: ["untick", "view"], medium: ["untick", "undo", "view"], large: ["untick", "undo"], extraLarge: ["undo"] },   // các cỡ này sửa nhầm bằng cách bấm quá 5 lần (về 0) hoặc nút trừ
   actions: {
+    view(ctx) { ctx.state.hist = !ctx.state.hist; },
     tick(ctx, a) { const i = a?.i ?? 0, td = todayOf(ctx);
       if (MULTI[i]) {   // mỗi lần bấm +1 đến CAP, bấm thêm thì quay về 0 (để sửa nhầm)
         const c = cntOf(ctx, i);
@@ -176,9 +200,10 @@ widget = {
     const I = info(ctx), f = ctx.family;
     if (f === "small") return small(ctx, I);
     if (f === "medium") return medium(ctx, I);
-    if (f === "large") return large(ctx, I);
-    if (f === "extraLarge") return extraLarge(ctx, I);
-    return extraWide(ctx, I);
+    if (ctx.state.hist) return withFlip(year(ctx), false);
+    if (f === "large") return withFlip(large(ctx, I), true);
+    if (f === "extraLarge") return withFlip(extraLarge(ctx, I), true);
+    return withFlip(extraWide(ctx, I), true);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
