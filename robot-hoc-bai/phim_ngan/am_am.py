@@ -2,7 +2,17 @@
 import numpy as np; from scipy.io import wavfile
 import am_that as A; from am_that import doc,loc,lufs,SR,O
 import truyen_am
-def bai(n,hop):
+OFF=truyen_am.OFF; DAI=truyen_am.DAI
+def doi(u): return None if u<6.9 else u-OFF        # sự kiện viết theo mốc cũ, dời theo đoạn đầu đã rút
+def bai(n0,hop0):
+    def n(k,t,m,d,v):
+        if doi(t) is not None: n0(k,doi(t),m,d,v)
+    def hop(k,t,ms,d,v,ra=0.): [n(k,t+i*ra,m,d,v) for i,m in enumerate(ms)]
+    # mở đầu mới: ai đó đang run, rồi Cót một mình
+    hop0("rung",0,(81,86),3.6,40); n0("cello",0,38,3.5,44)
+    for t,m in ((.05,50),(.55,57),(1.05,50)): n0("pizz",t,m,.22,66)
+    for t,m,d in ((1.65,69,.6),(2.25,65,.6),(2.85,67,.8)): n0("cla",t,m,d,52)
+    n0("harp",1.6,62,1.6,46); n0("harp",2.6,65,1.6,42)
     def giai(k,L,v): [n(k,t,m,d,v) for t,m,d in L]
     # 0-7 một mình: cello trầm, kèn chậm, vài nốt đàn hạc
     for t0,b in ((0,38),(3.5,46)): n("cello",t0,b,3.45,46); n("cello",t0,b+7,3.45,34)
@@ -49,14 +59,17 @@ def bai(n,hop):
         if t0<58: [n("harp",t0+j*d/4,b+12 if j==0 else ch[j-1],1.,56) for j in range(4)]
     for t,m,d,v in ((54.6,69,.6,66),(55.3,72,.55,70),(55.9,77,.55,74),(56.5,82,.75,80),(57.3,81,.3,72),(57.65,79,.6,72),(58.25,76,.2,66),(58.4,77,1.5,72)): n("cla",t,m,d,v-8); n("piano",t,m,d+.3,v-6); n("cel",t,m+12,.9,v-16)
     for t,m in ((58.9,84),(59.15,89),(59.4,93)): n("cel",t,m,1.2,46)
-def tieng(ra,dai=60):
-    N=dai*SR; rg=np.random.default_rng(11); M=A.nhac(dai,bai); M*=10**((-17-lufs(M))/20); F=np.zeros((N,2)); C={}; t=np.arange(N)/SR; S=lambda a,b:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
-    def dat(f,u,k,pan=0.,toc=1.,thap=None,vao=.004,dau=0.,den=None):
+def tieng(ra,dai=DAI):
+    N=int(round(dai*SR)); rg=np.random.default_rng(11); M=A.nhac(int(np.ceil(dai)),bai)[:N]; M*=10**((-17-lufs(M))/20); F=np.zeros((N,2)); C={}; t=np.arange(N)/SR; S=lambda a,b:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
+    def dat(f,u,k,pan=0.,toc=1.,thap=None,vao=.004,dau=0.,den=None,moi=False):
+        if not moi:
+            u=doi(u)
+            if u is None: return
         if f not in C: x=doc(f"{O}/tieng/{f}"); C[f]=x/max(1e-6,abs(x).max())
         x=C[f][int(dau*SR):None if den is None else int(den*SR)]; x=np.interp(np.arange(0,len(x)-1,toc*(1+rg.normal(0,.02))),np.arange(len(x)),x); x=loc(x,thap,"low") if thap else x; e=np.minimum(1,np.arange(len(x))/(vao*SR))*np.minimum(1,np.arange(len(x))[::-1]/(.02*SR)); a=int(max(0,u)*SR); x=(x*e)[:N-a]; F[a:a+len(x)]+=np.column_stack([x*min(1,1-pan),x*min(1,1+pan)])*k
     g=doc(O+"/tieng/wind-4.mp3"); g=loc(loc(g/np.sqrt((g**2).mean()),110,"high"),2600,"low"); L=len(g); m=int(1.5*SR); w=np.zeros(N+L); i=0; f=np.linspace(0,1,m); e=np.ones(L); e[:m]=np.sin(f*np.pi/2); e[-m:]=np.cos(f*np.pi/2)
     while i<N: w[i:i+L]+=g*e; i+=L-m
-    man=.020+.036*S(33,36)*(1-S(52,55))+.008*S(41.5,43)*(1-S(45,47)); w1,w2=w[:N],np.roll(w,int(5.3*SR))[:N]; F+=np.column_stack([w1+.35*w2,w2*.9+.35*w1])*man[:,None]
+    man=.020+.036*S(33-OFF,36-OFF)*(1-S(52-OFF,55-OFF))+.008*S(41.5-OFF,43-OFF)*(1-S(45-OFF,47-OFF)); w1,w2=w[:N],np.roll(w,int(5.3*SR))[:N]; F+=np.column_stack([w1+.35*w2,w2*.9+.35*w1])*man[:,None]
     pa={"nt":.35,"cot":-.25}
     def run(a,b,fs,k,pan,hz,**q):
         u=a
@@ -65,17 +78,19 @@ def tieng(ra,dai=60):
     # dây cót: mỗi khi chốt quay thêm một nấc thì "tách"
     k_=-truyen_am.lam(__import__("canh_nghi"))["c"]["key"]; nac=np.floor(k_/1.1)
     for fr in np.where(np.diff(nac)>0)[0]:
-        u=fr/24; to=.10 if (u<8 or 35<u<43) else .04
-        if not 49.4<u<52.8: dat(su[1],u,to,-.2,.8,thap=6000,den=.07)
+        u=fr/24; old=u+OFF; to=.10 if (u<3.6 or 35<old<43) else .04
+        if not 49.4<old<52.8: dat(su[1],u,to,-.2,.8,thap=6000,den=.07,moi=True)
     for u in (49.5,50.4,51.3,52.2): [dat(go[j%5],u+j*.075,.26,0,1.15,thap=5000,den=.1) for j in range(3)]
+    for u in np.arange(.02,3.5,.11): dat(go[rg.integers(5)],u,.040*rg.uniform(.5,1),.2,rg.uniform(.95,1.1),thap=3200,den=.12,moi=True)
     run(7.0,15.9,go,.042,pa["nt"],9,thap=3200,den=.12); run(23.6,30.2,go,.038,pa["nt"],9,thap=3200,den=.12); run(34.0,41.6,su,.045,pa["cot"],10,thap=5000,den=.09)
     for a,b in ((12.2,13.1),(13.4,14.4),(22.3,23.5),(24.0,24.7)): [dat(tu[rg.integers(5)],u,.16,pa["cot"],1.1) for u in np.arange(a,b,.21)]
     for u in (9.45,21.15): dat(tu[1],u+.3,.30,pa["cot"])
     dat(go[0],14.35,.22,0,.7); dat(go[2],23.75,.18,0,.7)
-    dat(va[0],25.9,.34,pa["cot"]); dat(va[2],26.5,.36,pa["cot"]); dat("clothBelt.mp3",27.15,.18,0,.8); dat(va[1],27.9,.32,.1); dat("foley-fabric-slide.flac",28.35,.30,.15,.8); dat(va[3],28.85,.42,.2); dat("foley-fabric-slide.flac",29.15,.34,.25,.9); dat(va[0],29.6,.22,.1)
+    for i,u in enumerate((25.85,26.4,26.95,27.5)): dat(va[i],u,.36,pa["cot"])
+    dat("foley-fabric-slide.flac",27.9,.26,pa["cot"],.85); dat(va[1],28.8,.30,0); dat("foley-fabric-slide.flac",29.3,.30,.15,.8); dat(va[3],30.35,.42,.2); dat("foley-fabric-slide.flac",30.65,.34,.25,.9); dat(va[0],31.1,.22,.1)
     for u in (32.52,32.75): dat(tu[3],u,.30,pa["nt"],1.12)
     for u in (34.2,34.6): dat(va[2],u,.16,pa["cot"])
     for i,u in enumerate((46.85,47.95,49.05,54.35)): dat(tu[i%5],u,.40,.3,.95); dat(tu[(i+2)%5],u-.65,.18,.3,1.1)
     dat("foley-fabric-slide.flac",55.0,.34,.2,.75); dat(va[1],55.7,.30,0); dat(va[3],56.4,.30,-.1); dat(va[0],57.6,.18,.1)
     print("nhac",round(lufs(M),1),"tieng dong",round(lufs(F),1))
-    y=M+F; y*=np.minimum(1,(dai-t)/.7)[:,None]*np.minimum(1,t/.05)[:,None]; y*=10**((-15-lufs(y))/20); y=np.where(abs(y)>.6,np.sign(y)*(.6+.28*np.tanh((abs(y)-.6)/.28)),y); print("lufs",round(float(lufs(y)),1),"dinh",round(float(abs(y).max()),2)); wavfile.write(ra,SR,(y*32767).astype(np.int16))
+    y=M+F; y=y[:N]; y*=np.minimum(1,(dai-t)/.7)[:,None]*np.minimum(1,t/.05)[:,None]; y*=10**((-15-lufs(y))/20); y=np.where(abs(y)>.6,np.sign(y)*(.6+.28*np.tanh((abs(y)-.6)/.28)),y); print("lufs",round(float(lufs(y)),1),"dinh",round(float(abs(y).max()),2)); wavfile.write(ra,SR,(y*32767).astype(np.int16))

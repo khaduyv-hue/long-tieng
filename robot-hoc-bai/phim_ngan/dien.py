@@ -71,6 +71,29 @@ if P.get("noi"):                                   # khăn chung: từ nút khă
     L_=[no(-.0025,.2085,.1065,-.35,1,.1),no(-.0050,.2140,.0960,-.35,1,.1),no(-.0105,.2170,.0810,-.35,1,.12),no(-.0195,.2215,.0640,-.25,1,.25),no(-.0300,.2270,.0515,0,1,.3)]+[no(nx_+.0238*math.cos(q),ny_+.0238*math.sin(q),.0452+.0012*math.cos(q),math.cos(q),math.sin(q),.12) for q in th]
     H_=muot(L_,110); noi=luoi("KhanNoi",[dai(H_[:,:3],H_[:,3:],.0056,.0018)],NOI); NV=np.array([v.co for v in noi.data.vertices]); NW=np.clip((np.repeat(np.linspace(0,1,110),28)-.05)/.40,0,1); NW=(NW*NW*(3-2*NW))[:,None]
     MB0=np.linalg.inv(np.array(M.Translation((cx_,cy_,PZ))@M.Rotation(.12,4,"Z"))); MN0=np.linalg.inv(np.array(M.Translation((nx_,ny_,0)))); TAIL=[o for o in KHAN if o.name in("Khan.002","Khan.003")]
+TH=P.get("thao")
+if TH is not None:                                # dải khăn đang được tháo khỏi cổ Cót rồi đem qua người tuyết
+    MK=140; SQ=np.linspace(0,1,MK); ribbon=None
+def dai_thao(f):
+    global ribbon
+    u,bb,cq=(float(TH[k][f]) for k in ("u","b","c")); bpy.context.view_layer.update(); MB=np.array(B.matrix_world); NG_=np.array(NG.matrix_world)
+    w=lambda v,M_=MB: (np.c_[v,np.ones(len(v))]@M_.T)[:,:3]
+    th=np.radians(105)+4*pi*SQ; rad=np.c_[np.cos(th),np.sin(th),0*th]; H_=rad*.0262; H_[:,2]=.058+.016*SQ; X=w(H_); Nn=rad@MB[:3,:3].T
+    hp=P["c"]["hp"][f]-[0,0,PZ]; ht=P["c"]["ht"][f]-[0,0,PZ]; front=MB[:3,1]
+    i=int(u*(MK-1))
+    if i>1:                                        # phần đã tuột: cong từ tay xuống chỗ còn quấn
+        a0=w(ht[None])[0]; a1=X[i]; cm=(a0+a1)/2+Nn[i]*.022+front*.012+[0,0,-.014]; q=np.linspace(0,1,i+1)[:,None]; X[:i+1]=(1-q)**2*a0+2*(1-q)*q*cm+q**2*a1; Nn[:i+1]=front
+    l_,r_=w(ht[None])[0],w(hp[None])[0]; Y=np.empty((MK,3))
+    for k,s_ in enumerate(SQ):
+        if s_<.24: Y[k]=l_+np.array([0,0,-.036*(1-s_/.24)])+front*.004
+        elif s_>.76: Y[k]=r_+np.array([0,0,-.036*(s_-.76)/.24])+front*.004
+        else: q=(s_-.24)/.52; Y[k]=l_*(1-q)+r_*q+np.array([0,0,-.020*math.sin(pi*q)])+front*.006*math.sin(pi*q)
+    X=X*(1-bb)+Y*bb; Nn=Nn*(1-bb)+front*bb
+    if cq>0:
+        a=2*pi*SQ*1.02+1.2; rr=.0205*(1+float(P["n"]["kmo"][f]) if P["n"]["khan"][f] else 1.36); loc=np.c_[rr*np.cos(a),rr*np.sin(a),np.full(MK,Zc+.052)]; Z_=w(loc,NG_); X=X*(1-cq)+Z_*cq; X[:,2]+=.010*math.sin(pi*cq); Nn=Nn*(1-cq)+(np.c_[np.cos(a),np.sin(a),0*a]@NG_[:3,:3].T)*cq
+    d=dai(X,Nn+[0,0,.05],.0064,.0021)
+    if ribbon is None: ribbon=luoi("KhanThao",[d],None)
+    else: ribbon.data.vertices.foreach_set("co",np.asarray(d[0],"f").ravel()); ribbon.data.update()
 # vũng tuyết còn lại sau khi tan
 tp=mai_nha.tp; v,f_=tp.cau((0,0,0),(.040,.036,.0050),40,16); me=D.meshes.new("Vung"); me.from_pydata([(x*(1+.09*math.sin(3*math.atan2(y,x)+1)),y*(1+.07*math.sin(4*math.atan2(y,x))),z) for x,y,z in v],[],f_); me.polygons.foreach_set("use_smooth",[True]*len(f_)); VU=D.objects.new("Vung",me); s.collection.objects.link(VU); me.materials.append(than.data.materials[0])
 def tuyet(f):
@@ -105,5 +128,9 @@ import time
 for f in F:
     p=f"{OUT}/{f:04d}.png"
     if os.path.exists(p): continue
-    t0=time.time(); s.frame_set(1); cot(f); tuyet(f); long(f); may(f/24); r.filepath=p; bpy.ops.render.render(write_still=True); print("KHUNG",f,round(time.time()-t0,1),flush=True)
+    t0=time.time(); s.frame_set(1); cot(f); tuyet(f); long(f)
+    if TH is not None:
+        if TH["on"][f]: dai_thao(f); ribbon.hide_render=False
+        elif ribbon is not None: ribbon.hide_render=True
+    may(f/24); r.filepath=p; bpy.ops.render.render(write_still=True); print("KHUNG",f,round(time.time()-t0,1),flush=True)
 print("XONG",TR,flush=True)

@@ -39,7 +39,7 @@ if __name__=="__main__":
     for f in F:
         n=int(f[-8:-4]); t=n/24; a=cv2.resize(cv2.imread(f),(W,H),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255; g=1.
         if ten=="lanh": g=1+1.3*float(ss(t,8.8,9.6)*(1-ss(t,18.6,19.)))
-        elif ten=="am": g=1+1.3*float(ss(t,33.5,35.5)*(1-ss(t,52.5,55.)))
+        elif ten=="am": g=1+1.3*float(ss(t,30.2,32.2)*(1-ss(t,49.2,51.7)))
         else: g=1+1.6*float(ss(t,14.8,16.8))*(t<18); g=.7 if t>=18 else g
         l2.tuyet(a,t*(1.0),hat=5,manh=min(1.5,.8*g),co=.8,tai_cho=True)
         if g>1.05: l2.tuyet(a,t*1.7+30,hat=9,manh=min(1.,(g-1)*.8),co=1.0,tai_cho=True)
