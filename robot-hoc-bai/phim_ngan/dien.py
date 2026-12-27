@@ -74,24 +74,21 @@ if P.get("noi"):                                   # khăn chung: từ nút khă
 TH=P.get("thao")
 if TH is not None:                                # dải khăn đang được tháo khỏi cổ Cót rồi đem qua người tuyết
     MK=140; SQ=np.linspace(0,1,MK); ribbon=None
-def dai_thao(f):
+def dai_thao(f):                                 # khăn trong tay Cót: đầu tự do hất một vòng quanh cổ người tuyết
     global ribbon
-    u,bb,cq=(float(TH[k][f]) for k in ("u","b","c")); bpy.context.view_layer.update(); MB=np.array(B.matrix_world); NG_=np.array(NG.matrix_world)
-    w=lambda v,M_=MB: (np.c_[v,np.ones(len(v))]@M_.T)[:,:3]
-    th=np.radians(105)+4*pi*SQ; rad=np.c_[np.cos(th),np.sin(th),0*th]; H_=rad*.0262; H_[:,2]=.058+.016*SQ; X=w(H_); Nn=rad@MB[:3,:3].T
-    hp=P["c"]["hp"][f]-[0,0,PZ]; ht=P["c"]["ht"][f]-[0,0,PZ]; front=MB[:3,1]
-    i=int(u*(MK-1))
-    if i>1:                                        # phần đã tuột: cong từ tay xuống chỗ còn quấn
-        a0=w(ht[None])[0]; a1=X[i]; cm=(a0+a1)/2+Nn[i]*.022+front*.012+[0,0,-.014]; q=np.linspace(0,1,i+1)[:,None]; X[:i+1]=(1-q)**2*a0+2*(1-q)*q*cm+q**2*a1; Nn[:i+1]=front
-    l_,r_=w(ht[None])[0],w(hp[None])[0]; Y=np.empty((MK,3))
-    for k,s_ in enumerate(SQ):
-        if s_<.24: Y[k]=l_+np.array([0,0,-.036*(1-s_/.24)])+front*.004
-        elif s_>.76: Y[k]=r_+np.array([0,0,-.036*(s_-.76)/.24])+front*.004
-        else: q=(s_-.24)/.52; Y[k]=l_*(1-q)+r_*q+np.array([0,0,-.020*math.sin(pi*q)])+front*.006*math.sin(pi*q)
-    X=X*(1-bb)+Y*bb; Nn=Nn*(1-bb)+front*bb
-    if cq>0:
-        a=2*pi*SQ*1.02+1.2; rr=.0205*(1+float(P["n"]["kmo"][f]) if P["n"]["khan"][f] else 1.36); loc=np.c_[rr*np.cos(a),rr*np.sin(a),np.full(MK,Zc+.052)]; Z_=w(loc,NG_); X=X*(1-cq)+Z_*cq; X[:,2]+=.010*math.sin(pi*cq); Nn=Nn*(1-cq)+(np.c_[np.cos(a),np.sin(a),0*a]@NG_[:3,:3].T)*cq
-    d=dai(X,Nn+[0,0,.05],.0064,.0021)
+    g=float(TH["g"][f]); bpy.context.view_layer.update(); NG_=np.array(NG.matrix_world)
+    w=lambda v,M_: (np.c_[v,np.ones(len(v))]@M_.T)[:,:3]
+    tay_=w((P["c"]["ht"][f]-np.array([0,0,PZ]))[None],np.array(B.matrix_world))[0]
+    a0=.15; R_=.0228; z0=Zc+.001; a1=a0+2*pi*1.04*g
+    a=np.linspace(a0,a1,max(2,int(80*g)+2)); cung=w(np.c_[R_*np.cos(a),R_*np.sin(a),np.full(len(a),z0)],NG_)
+    q=np.linspace(0,1,14)[:,None]; duoi=tay_+(1-q)*np.array([.004,.006,-.034])       # đuôi thòng dưới tay
+    noi_=tay_*(1-q)+cung[0]*q
+    tt=np.array([-math.sin(a1),math.cos(a1),0])@NG_[:3,:3].T; tt/=np.linalg.norm(tt)
+    dau=cung[-1]+q*(1-g)*(tt*.034+np.array([0,0,-.012]))+np.c_[0*q,0*q,.006*np.sin(pi*q)*(1-g)]
+    X=np.vstack([duoi,noi_[1:],cung[1:],dau[1:]])
+    d_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))]; X=np.column_stack([np.interp(np.linspace(0,d_[-1],MK),d_,X[:,i]) for i in range(3)])
+    tam=w(np.array([[0,0,z0]]),NG_)[0]; Nn=X-tam; Nn[:,2]=0; Nn/=np.maximum(1e-6,np.linalg.norm(Nn,axis=1))[:,None]
+    d=dai(X,Nn+[0,0,.08],.0060,.0020)
     if ribbon is None: ribbon=luoi("KhanThao",[d],None)
     else: ribbon.data.vertices.foreach_set("co",np.asarray(d[0],"f").ravel()); ribbon.data.update()
 # vũng tuyết còn lại sau khi tan
@@ -125,11 +122,13 @@ r.resolution_x,r.resolution_y=1080,1920; r.resolution_percentage=int(op.get("ti"
 i,n=map(int,op.get("tho","0/1").split("/")); F=[int(x) for x in op["khung"].split(",")] if "khung" in op else range(0,T,int(op.get("buoc","2")))
 if n>1 and "khung" not in op: L=len(F); F=F[i*L//n:(i+1)*L//n]
 import time
+DUOI=[(o,o.location.copy()) for o in D.objects if o.name in("Khan.002","Khan.003")]
 for f in F:
     p=f"{OUT}/{f:04d}.png"
     if os.path.exists(p): continue
     t0=time.time(); s.frame_set(1); cot(f); tuyet(f); long(f)
     if TH is not None:
+        for o_,l_ in DUOI: o_.location=l_+V((-.008,.003,-.006))*float(TH["k"][f])      # đuôi khăn bị kéo
         if TH["on"][f]: dai_thao(f); ribbon.hide_render=False
         elif ribbon is not None: ribbon.hide_render=True
     may(f/24); r.filepath=p; bpy.ops.render.render(write_still=True); print("KHUNG",f,round(time.time()-t0,1),flush=True)

@@ -86,8 +86,8 @@ def tieng(ra,dai=DAI):
     for a,b in ((12.2,13.1),(13.4,14.4),(22.3,23.5),(24.0,24.7)): [dat(tu[rg.integers(5)],u,.16,pa["cot"],1.1) for u in np.arange(a,b,.21)]
     for u in (9.45,21.15): dat(tu[1],u+.3,.30,pa["cot"])
     dat(go[0],14.35,.22,0,.7); dat(go[2],23.75,.18,0,.7)
-    for i,u in enumerate((25.85,26.4,26.95,27.5)): dat(va[i],u,.36,pa["cot"])
-    dat("foley-fabric-slide.flac",27.9,.26,pa["cot"],.85); dat(va[1],28.8,.30,0); dat("foley-fabric-slide.flac",29.3,.30,.15,.8); dat(va[3],30.35,.42,.2); dat("foley-fabric-slide.flac",30.65,.34,.25,.9); dat(va[0],31.1,.22,.1)
+    dat(va[0],25.75,.30,pa["cot"]); dat(va[1],26.25,.40,pa["cot"]); dat("foley-fabric-slide.flac",26.9,.30,0,.85)
+    dat("foley-fabric-slide.flac",28.2,.36,.2,.85); dat(va[3],29.15,.42,.2); dat(va[0],29.55,.24,.2)
     for u in (32.52,32.75): dat(tu[3],u,.30,pa["nt"],1.12)
     for u in (34.2,34.6): dat(va[2],u,.16,pa["cot"])
     for i,u in enumerate((46.85,47.95,49.05,54.35)): dat(tu[i%5],u,.40,.3,.95); dat(tu[(i+2)%5],u-.65,.18,.3,1.1)
