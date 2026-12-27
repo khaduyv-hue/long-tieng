@@ -3,7 +3,9 @@ python dien.py <truyen: lanh|tan> thu_muc_ra [ti=40] [mau=8] [buoc=2] [tho=0/2] 
 import bpy,sys,os,math,numpy as np; G=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[G,os.path.dirname(os.path.abspath(__file__))]
 from mathutils import Vector as V,Euler,Matrix as M; import mai_nha,canh_nghi as cn,truyen; pi=math.pi; D=bpy.data
 a=sys.argv; TR,OUT=a[1],a[2]; op=dict(x.split("=",1) for x in a if "=" in x); os.makedirs(OUT,exist_ok=True)
-P=truyen.lam(TR,cn); T=P["T"]
+if TR=="am": import truyen_am; P=truyen_am.lam(cn)
+else: P=truyen.lam(TR,cn)
+T=P["T"]
 bpy.ops.wm.open_mainfile(filepath="rb/b/nguoituyet.blend"); s=mai_nha.dung("len",None,0,True,"nguoituyet"); W=D.objects["Goc"].location.copy(); r=s.render; c=s.cycles
 def emp(n,p,cha=None): e=D.objects.new(n,None); s.collection.objects.link(e); e.location=p; e.parent=cha; return e
 def ganvao(os_,e): 
@@ -17,10 +19,11 @@ for o in [B,H,A,KE,*TAY.values(),*CHAN.values(),*MAT]: o.animation_data_clear()
 for o in MAT: o.data.shape_keys.animation_data_clear()
 for o in ONG.values(): o.shape_key_clear()
 D.materials["R_DenRau"].node_tree.animation_data_clear(); DR=next(x for x in D.materials["R_DenRau"].node_tree.nodes if x.type=="BSDF_PRINCIPLED").inputs["Emission Strength"]
+MT=D.materials["R_Mat"].node_tree; MT.animation_data_clear(); DM=next(x for x in MT.nodes if x.type=="BSDF_PRINCIPLED").inputs["Emission Strength"]; DM0=DM.default_value
 PZ,ZB=.042,.0705
 def cot(f):
     q=lambda k:P["c"][k][f]; base=np.array([q("x"),q("y"),0]); rz=q("rz"); Rz=np.array(M.Rotation(rz,3,"Z")); E=Euler((q("pitch"),q("roll"),rz)); RB=np.array(E.to_matrix()); pB=base+[q("rung"),0,PZ+q("bob")+q("lift")]
-    B.location=pB; B.rotation_euler=E; H.rotation_euler=(q("tl"),q("rl"),q("tn")); A.rotation_euler=(q("ax"),q("ay"),0); KE.rotation_euler=(0,q("key"),0); DR.default_value=1.6+8*max(0,q("glow"))
+    B.location=pB; B.rotation_euler=E; H.rotation_euler=(q("tl"),q("rl"),q("tn")); A.rotation_euler=(q("ax"),q("ay"),0); KE.rotation_euler=(0,q("key"),0); den=P["c"]["den"][f] if "den" in P["c"] else 1.; DR.default_value=(1.6+8*max(0,q("glow")))*den; DM.default_value=DM0*(.04+.96*den)
     for o in MAT: o.data.shape_keys.key_blocks["nham"].value=float(np.clip(q("mat"),0,1)); o.location=(q("ex"),0,q("ez"))
     for i in (1,-1):
         n="p" if i>0 else "t"; p=P["c"]["h"+n][f]-[0,0,PZ]; hr=P["c"]["r"+n][f]; R=np.array(Euler(hr).to_matrix()); TAY[i].location=p; TAY[i].rotation_euler=hr; fp=base+Rz@np.array([i*.0165,.001,0])+[0,0,q("lift")+q("chan"+n)]; CHAN[i].location=fp; CHAN[i].rotation_euler=(0,0,rz-i*.13)
@@ -82,7 +85,11 @@ def tuyet(f):
         noi.hide_render=not q("noi")
         if q("noi"):
             for o in TAIL: o.hide_render=True
-            bpy.context.view_layer.update(); k1=np.column_stack([NV,np.ones(len(NV))]); A1=np.array(B.matrix_world)@MB0; A2=np.array(NG.matrix_world)@MN0; X=(k1@A1.T)[:,:3]*(1-NW)+(k1@A2.T)[:,:3]*NW; noi.data.vertices.foreach_set("co",X.astype("f").ravel()); noi.data.update()
+            bpy.context.view_layer.update(); k1=np.column_stack([NV,np.ones(len(NV))]); A1=np.array(B.matrix_world)@MB0; A2=np.array(NG.matrix_world)@MN0; X=(k1@A1.T)[:,:3]*(1-NW)+(k1@A2.T)[:,:3]*NW
+            gk=P["n"]["noik"][f] if "noik" in P["n"] else 1.
+            if gk<1:                                   # khăn vắt dần từ người tuyết sang cổ Cót
+                Y=X.reshape(110,28,3); i0=int(round((1-gk)*108)); u=np.clip((np.arange(110)-i0)/(109-i0),0,1); Y=Y.copy(); Y[:i0]=Y[i0]; Y[:,:,2]+=(.045*(1-gk)*(1-u))[:,None]; X=Y.reshape(-1,3)
+            noi.data.vertices.foreach_set("co",X.astype("f").ravel()); noi.data.update()
     for o in nt: o.hide_render=not q("hien")
 # ---- đèn lồng dời được
 LG=[o for o in D.objects if o.name.split(".")[0] in("MN_Long","MN_Nen","MN_Lua","LongL")]; EL=emp("LongGoc",W+V((-.215,.055,0))); bpy.context.view_layer.update(); ganvao(LG,EL); LE=D.objects["LongL"].data.energy; NEN0={}

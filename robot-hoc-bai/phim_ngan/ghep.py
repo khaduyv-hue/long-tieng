@@ -1,8 +1,9 @@
-"""Ghép truyện: khung hình + tuyết rơi + tối/sáng dần + âm thanh. python ghep.py <lanh|tan> thu_muc_khung ra.mp4 [buoc=2] [rong=720]"""
+"""Ghép truyện: khung hình + tuyết rơi + tối/sáng dần + âm thanh. python ghep.py <lanh|tan|am> thu_muc_khung ra.mp4 [buoc=2] [rong=720]"""
 import sys,os,glob,subprocess,numpy as np,cv2; O=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path[:0]=[O+"/giao_thua",O]
 import lop_2d as l2,am_giao_thua as am; from scipy.io import wavfile; SR=am.SR; pi=np.pi; ss=lambda x,a,b:(lambda q:q*q*(3-2*q))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 def tieng(ten,ra):
     if ten=="lanh": import am_that; am_that.tieng(ra); return            # bản tiếng thu thật
+    if ten=="am": import am_am; am_am.tieng(ra); return
     dai={"lanh":24,"tan":27}[ten]; N=dai*SR; y=am.gio_mai(0,N)[:N]*1.0; rg=np.random.default_rng(3); T=lambda d:np.arange(int(d*SR))/SR
     def dat(z,t,k=1.,pan=0.): a=int(t*SR); e=min(N,a+len(z)); z=z[:e-a]*k; y[a:e]+=np.column_stack([z*(1-.6*max(0,pan)),z*(1+.6*min(0,pan))]) if z.ndim==1 else z
     # cot tiếng nhỏ: lách cách run, kin kít nhích, bật nhảy, chuông gỗ, servo, tuyết lún
@@ -38,6 +39,7 @@ if __name__=="__main__":
     for f in F:
         n=int(f[-8:-4]); t=n/24; a=cv2.resize(cv2.imread(f),(W,H),interpolation=cv2.INTER_CUBIC).astype(np.float32)/255; g=1.
         if ten=="lanh": g=1+1.3*float(ss(t,8.8,9.6)*(1-ss(t,18.6,19.)))
+        elif ten=="am": g=1+1.3*float(ss(t,33.5,35.5)*(1-ss(t,52.5,55.)))
         else: g=1+1.6*float(ss(t,14.8,16.8))*(t<18); g=.7 if t>=18 else g
         l2.tuyet(a,t*(1.0),hat=5,manh=min(1.5,.8*g),co=.8,tai_cho=True)
         if g>1.05: l2.tuyet(a,t*1.7+30,hat=9,manh=min(1.,(g-1)*.8),co=1.0,tai_cho=True)

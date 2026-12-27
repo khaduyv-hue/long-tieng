@@ -7,7 +7,7 @@ rg=np.random.default_rng(5)
 def doc(f,d=None):
     r=subprocess.run(["ffmpeg","-v","error","-i",f,"-ac","1","-ar",str(SR),"-f","f32le","-"],capture_output=True,check=True).stdout; return np.frombuffer(r,np.float32).copy()
 loc=lambda x,f,k: sosfilt(butter(2,f,k,fs=SR,output="sos"),x,axis=0)
-def nhac(dai):
+def nhac(dai,bai=None):
     E=[]
     def n(k,t,m,d,v): t=max(0,t+rg.normal(0,.007)); v=int(np.clip(v+rg.normal(0,4),12,120)); c=KEN[k][0]; E.append((t,1,mido.Message("note_on",channel=c,note=m,velocity=v))); E.append((t+d,0,mido.Message("note_off",channel=c,note=m,velocity=0)))
     def hop(k,t,ms,d,v,ra=0.): [n(k,t+i*ra,m,d,v) for i,m in enumerate(ms)]
@@ -43,6 +43,7 @@ def nhac(dai):
             for j in range(4): n("harp",t0+j*d/4,(b+12,)[0] if j==0 else ch[j-1]+(0 if j<3 else 0),1.,56)
     for t,m,d,v in ((19.0,72,.55,72),(19.6,77,.55,76),(20.2,82,.8,82),(21.05,81,.3,72),(21.4,79,.6,72),(22.02,76,.38,66),(22.45,77,1.45,72)): n("cla",t,m,d,v-8); n("piano",t,m,d+.3,v-6); n("cel",t,m+12,.9,v-16)
     for t,m in ((22.95,84),(23.2,89),(23.45,93)): n("cel",t,m,1.2,46)
+    if bai: E.clear(); bai(n,hop)
     mf=mido.MidiFile(ticks_per_beat=1000); tr=mido.MidiTrack(); mf.tracks.append(tr); tr.append(mido.MetaMessage("set_tempo",tempo=1000000)); [tr.extend((mido.Message("program_change",channel=c,program=p),mido.Message("control_change",channel=c,control=7,value=v),mido.Message("control_change",channel=c,control=10,value=pa),mido.Message("control_change",channel=c,control=91,value=62))) for c,p,v,pa in KEN.values()]
     u=0
     for t,_,m in sorted(E,key=lambda e:(e[0],e[1])): x=int(round(t*1000)); tr.append(m.copy(time=x-u)); u=x
