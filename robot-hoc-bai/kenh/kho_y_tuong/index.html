@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kho ý tưởng Cott</title>
+<meta name="claude:search" content="Kho ý tưởng video đã duyệt mà chưa làm của kênh Study with Cott, gồm Short và video dài. Mỗi ý tưởng một thẻ, làm xong thì gỡ. Còn gọi là idea backlog.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a17);--ink:light-dark(#16231f,#eef3f0);--mo:light-dark(#53645e,#a9bab3);--xanh:light-dark(#1f5a4b,#17443a);--o:light-dark(#eef4f1,#192824);--vien:light-dark(#c4d3cd,#365048);--do:light-dark(#b93a22,#ff8a6b);--trendo:light-dark(#fff,#2a0d05);--vang:light-dark(#f6e3b4,#4a3c14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif}
+h1,h2,h3,button{font-family:"Baloo 2",Nunito,sans-serif;margin:0}
+header{background:var(--xanh);color:#fff;padding:24px 16px}header>div,main{max-width:820px;margin:auto}h1{font-size:clamp(30px,7vw,42px);line-height:1.1}
+main{padding:16px 16px 56px}.luat{background:var(--vang);border-radius:14px;padding:14px 16px;font-weight:700}
+h2{font-size:23px;margin:26px 0 10px}.the{background:var(--o);border-radius:14px;padding:14px 16px;margin-bottom:12px}.the h3{font-size:20px}.the p{margin:4px 0 0}.td{font-weight:700;color:var(--do)}
+.nut{margin-top:10px;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--vien);background:transparent;color:var(--ink);font-size:16px;cursor:pointer}.nut.chinh{background:var(--do);border-color:var(--do);color:var(--trendo)}
+:focus-visible{outline:3px solid var(--do);outline-offset:2px}.mo{color:var(--mo)}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:22px;max-width:min(400px,92vw)}dialog::backdrop{background:#0009}
+</style></head><body>
+<header><div><h1>Kho ý tưởng Cott</h1><p style="margin:4px 0 0">Đã duyệt, chưa làm. Làm xong thì gỡ.</p></div></header>
+<main><p class="luat">Luật của kênh: Short phải có ý nghĩa, có thông điệp truyền tải, không làm kiểu ăn liền. Short là truyện độc lập, không nhắc chuyện học hay video dài.</p><p id="bao" role="status" class="mo">Đang mở kho…</p><div id="ds"></div></main>
+<dialog id="hoi"><h3>Gỡ ý tưởng này?</h3><p id="ten"></p><button class="nut chinh" id="co">Gỡ</button> <button class="nut" id="khong">Thôi</button></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e}
+let db,xoa
+function ve(V){$("bao").textContent=V.length?"":"Kho đang trống.";$("ds").replaceChildren(...[["Short","Short"],["Video dài","Video dài"],["Series","Series"]].flatMap(([k,t])=>{const L=V.filter(v=>v.loai===k).sort((a,b)=>(a.stt||0)-(b.stt||0));if(!L.length)return[];return[el("h2",{textContent:t+" ("+L.length+")"}),...L.map(v=>{const b=el("button",{className:"nut",textContent:"Đã làm, gỡ"});b.onclick=()=>{xoa=v.id;$("ten").textContent=v.ten;$("hoi").showModal()}
+  return el("article",{className:"the"},el("h3",{textContent:v.ten||""}),el("p",{textContent:v.chuyen||""}),...(v.thongdiep?[el("p",{className:"td",textContent:"Thông điệp: "+v.thongdiep})]:[]),...(v.ghi?[el("p",{className:"mo",textContent:v.ghi})]:[]),b)})]}))}
+$("khong").onclick=()=>$("hoi").close()
+$("co").onclick=async()=>{$("hoi").close();try{await db.doc("ytuong/"+xoa).delete()}catch{$("bao").textContent="Chưa gỡ được, thử lại."}}
+;(async()=>{const lau=setTimeout(()=>$("bao").textContent="Chưa đọc được kho. Kiểm tra mạng rồi mở lại trang.",10000)
+  db=await window.claude?.use?.("db");if(!db){clearTimeout(lau);$("bao").textContent="Kho chỉ mở được trên claude.ai khi đã đăng nhập.";return}
+  db.collection("ytuong").onSnapshot(s=>{clearTimeout(lau);ve(s.docs.map(d=>({...d.data(),id:d.id})))},()=>{clearTimeout(lau);$("bao").textContent="Mất kết nối với kho."})})()
+}
+</script></body></html>
