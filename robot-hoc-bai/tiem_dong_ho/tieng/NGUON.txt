@@ -1,0 +1,29 @@
+Tiếng của tập Tiệm sửa đồng hồ. Tất cả là tiếng thu thật, giấy phép CC0 1.0 (không cần ghi nguồn, dùng thương mại được). Kiểm ngày 31/12/2026.
+Đã cắt, chỉnh cao độ, cân độ to, đổi sang ogg 48 kHz.
+
+NHẠC CỤ (nhac_cu/)
+piano1_*, piano2_*  piano đứng Knight, thu bởi Simon Dalzell (Ivy Audio)   } VCSL - Versilian Community Sample Library, CC0
+harp_*  đàn hạc; vibes_*  vibraphone; chime_*  chuông tay                 } https://github.com/sgossner/VCSL (LICENSE = CC0 1.0)
+glock_*  chuông phiến; bell_*, belm_*  chuông ống (Tubular Bells 1)       }
+Dây, cello, clarinet, sáo, guitar, celesta, hộp nhạc, bass: MuseScore_General_Full.sf3 (giấy phép MIT, gói musescore-general-soundfont của Ubuntu), không chép vào đây.
+
+NỀN PHÒNG
+phong1  "roomtone bedroom", leonelmail, https://freesound.org/people/leonelmail/sounds/329569/  (CC0)
+phong2  "Apartment Room Tone", cMilan, https://freesound.org/people/cMilan/sounds/426767/  (CC0)
+phong3  "Quiet Ambience in a Small Church Sanctuary", leonelmail, https://freesound.org/people/leonelmail/sounds/427862/  (CC0)
+ngoai1  "Night after rain", Joseph Sardin, https://bigsoundbank.com/night-after-rain-s0621.html  (CC0)
+ngoai2  gió, bản wind2.wav trên OpenGameArt (CC0), lấy qua npm game-sound-effects 0.2.6 (wind-4)
+  phong1, phong2 lấy qua github.com/Robj1925/free-sfx-library (CC0); phong3, ngoai1 qua github.com/zhuxu317/game-sfx-skill (packs/city, ghi CC0 từng bản).
+
+ĐỒNG HỒ
+tich_a  "loopable ticking clock", OwlishMedia Sound Effects Pack, https://opengameart.org/content/sound-effects-pack  (CC0), qua github.com/EternityForest/Free-SFX
+tich_b  OpenGameArt "ticking clock" clock-1.wav (CC0); tich_c1, tich_c2  OpenGameArt "ticking clock" tick4, tick1 (CC0); qua npm game-sound-effects 0.2.6
+
+TIẾNG ĐỘNG
+kim_loai1..3  tools_01..03, tinh1, tinh2  metal_hit_04, 02: rubberduck, https://opengameart.org/content/100-cc0-metal-and-wood-sfx  (CC0)
+kim_loai4  clink2: bart, https://opengameart.org/content/68-workshop-sounds  (CC0)
+chot1, chot2  door_02, door_04: rubberduck, https://opengameart.org/content/100-cc0-sfx-2  (CC0)
+chia  Key_Lock_Door_16, vai_lau1, vai_lau2  Cloth_02, Cloth_03: OwlishMedia, https://opengameart.org/content/202-more-sound-effects  (CC0)
+buoc1..3  step_cloth1..3: HaelDB, https://opengameart.org/node/6197  (CC0)
+banh_coc1..3  Ratchet Muted 4, 5, 3; bam1..4  Click Button 1..4 ("Smol Mechanisms", 5/2021); go_dat  Good Thunk ("Toolbox Rummaging", 9/2021): Ben Burnes (abstractionmusic.com), ghi "public domain (CC0)" trong _README
+vai1..4  cloth1..4 (RPG Audio), go0..3  impactWood_light_000..003 (Impact Sounds): Kenney, kenney.nl  (CC0)

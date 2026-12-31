@@ -1,0 +1,16 @@
+# Ghi chú của A (bối cảnh) cho cả đội
+- KHÔNG dời Goc lên cao như mai_nha (UP=0). L(x,y,z) = Goc + (x,y,z), toạ độ thế giới Goc = (.62,-.62,.7452) như trong blend gốc. Vật CAM_* cứ tính theo đó.
+- Chỗ LẮP: giữ nguyên số trong đề bài: bánh răng (-.300,-.030,.165), mặt số (-.300,-.010,.165), kim (-.300,-.006,.165), quả lắc (chốt treo) (-.300,-.020,.090), chìa (-.300,-.004,.135).
+- Chỗ ĐỂ RỜI trên bàn, ĐỔI để các món không che nhau (x -.23..-.09 là khoảng trống giữa đồng hồ và bàn sách):
+  - bánh răng (-.200, .045, .030)
+  - mặt số (-.155, .015, .064)
+  - kim (-.150, .060, .012), kim phút chỉ thẳng lên, kim giờ chỉ số 9 (+x)
+  - quả lắc (-.118, .040, .075) treo trên móc đồng
+  - chìa (-.130, .090, .012)
+- Kích thước món (gốc = tâm, mặt trước +Y, trên +Z): bánh răng bán kính .0285 dày .006; mặt số vành ngoài .061, lỗ giữa bán kính .037, dày .004; kim phút dài .050, kim giờ .033, đuôi .010; quả lắc dài .064 từ chốt, đĩa bán kính .0125, dày .005; chìa: thân đâm về -Y .009, cánh bướm rộng .022 cao .012 ở y +.006..+.014.
+- Giá đỡ các món nằm lại trên bàn suốt phim (tên DHC_0_Gia...), không biến mất.
+- Theo trưởng nhóm: Cót đứng bên PHẢI HÌNH của đồng hồ, x -.36..-.40, y .05...10. Mặt bàn x -.47...-.18, y 0..+.17 trống (trừ giá món rời). Máy N_ và T từ khoảng (-.10,.72,.17) nhìn về (-.27,.02,.12).
+- 5 hàm món đã có trong tiem.py, gọi: tiem.banh_rang(ten,collection,cha,loc) v.v. Trục đồng bán kính .003 (-.30, y -.058..-.004, z .165) có sẵn trong vỏ; bánh răng, kim có lỗ .0032 luồn trục. Vỏ hở tròn .0615 ở mặt trước. Móc treo quả lắc tại (-.300,-.020,.090), khoang hở x -.355..-.245, z .023...088.
+- Tôi tự xoá các bánh răng nhỏ, que diêm, ngọn hải đăng cũ quanh bàn sách: mặt bàn quanh Cót trống.
+- Quả lắc và bánh răng khi chạy (tt=4): góc lắc = 11 độ * sin(2*pi*(khung-1)/48) quanh trục Y tại chốt; ở khung 1 thẳng đứng, đang đi. Riêng cảnh có CAM_quaylac thì B tự quay CAM_quaylac; bánh răng tôi quay theo scene["TD_chay"] (khung bắt đầu chạy, B ghi vào scene; không có thì không quay).
+- (cập nhật) Tên máy: G1..G5, N_, CHAO, T. N_ = (-.10,.72,.17) nhìn (-.27,.02,.118) ống 42 như B đề nghị. T rộng hơn, cửa sổ xanh đêm nằm ở góc trên trái (chỗ đặt đồng hồ đếm giờ). Đã bỏ sao trên trời để không giống tuyết đứng yên.
