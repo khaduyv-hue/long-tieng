@@ -298,7 +298,7 @@ def _doan(q):
 SEG=300
 def cac_doan(T): N=HET*FPS; return [(f"{T}/d{i:03d}.mp4",a,min(SEG*FPS,N-a)) for i,a in enumerate(range(0,N,SEG*FPS))]
 def doan_thu():                                                         # các đoạn đưa vào bản xem thử: (đầu, dài)
-    L=[(0,31),(47,18),(S0+151,3.5),(S0+303,3.5),(S0+607,5)]+[(S0+p*1800+HOC-1,18 if p==1 else 12.5) for p in range(4)]
+    L=[(0,23),(47,18),(S0+151,3.5),(S0+303,3.5),(S0+607,5)]+[(S0+p*1800+HOC-1,18 if p==1 else 12.5) for p in range(4)]
     return L+[(TM-2,12),(TM+24,8),(TM+67,13)]
 def tieng_thu(wav,ra):                                                  # cắt tiếng đúng các đoạn, nối mềm 60 ms
     from scipy.io import wavfile

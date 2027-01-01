@@ -19,6 +19,7 @@ bao=lambda L,p,p2=None:chan(min(b[:,0].min() for b in L)-p,min(b[:,1].min() for 
 cham=lambda a,b:min(a[2],b[2])>max(a[0],b[0]) and min(a[3],b[3])>max(a[1],b[1]); gop=lambda a,b:[min(a[0],b[0]),min(a[1],b[1]),max(a[2],b[2]),max(a[3],b[3])]
 CHAY=[n for n in ("DHC_1_banhrang","DHC_0_RangNho","DHC_4_quaylac")]; HD=loai in("banhrang","matso","kim","quaylac","vui")
 con=[o for o in D["Goc"].children_recursive if o.type in("MESH","CURVE") and not o.hide_render]; B=hop(con,range(1,193,4)); vung=bao([b for b in B.values() if np.ptp(b,axis=0).max()>.8],44)
+vung=chan(vung[0]-90,vung[1],W,H) if HD else chan(vung[0],vung[1],vung[2]+16,vung[3]+60)      # chừa chỗ cho bóng đổ: máy N_ bóng ngả phải, dưới
 tiem.dat_tt(4); RL=list(hop([D[n] for n in CHAY],range(1,49,3)).values()); rd=bao(RL,20); tiem.dat_tt(TTS[0])
 dg_=[b for b in B.values() if np.ptp(b,axis=0).max()>.8]; loi=bao(dg_,18); hep=lambda q,v:next((z for z in ([q[0],q[1],v[0],q[3]],[v[2],q[1],q[2],q[3]],[q[0],q[1],q[2],v[1]],[q[0],v[3],q[2],q[3]]) if z[2]-z[0]>8 and z[3]-z[1]>8 and not cham(z,v)),q)
 def tach(q,L):                                                     # vùng nhỏ q chạm vùng Cót: nếu chỉ chạm phần đệm thì cắt bớt cho rời nhau, không thì None
