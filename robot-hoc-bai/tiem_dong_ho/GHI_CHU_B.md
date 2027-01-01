@@ -1,9 +1,9 @@
 # Ghi chú của B (cử động Cót)
 Blend: /tmp/claude-0/s/719997967524/scratchpad/rb/b/<loại>.blend, kèm <loại>.json (giờ sự kiện, giây tính từ đầu cảnh; khung = giây*24+1). C nên ĐỌC json, số dưới đây có thể xê dịch.
 ## Chỗ đứng (toạ độ L)
-- Cót đứng bên PHẢI HÌNH của đồng hồ (x âm hơn), để từ máy x -.10 không che mặt số và thấy mặt Cót. Lấy đồ ở x -.29..-.19, y .045..+.07 rồi lùi 4-5 bước tới (-.36..-.385, .045..+.055) để lắp, cuối cảnh lùi về (-.392,.078) và quay ra máy.
-- ngamdh và khung đầu của vui: (-.392,.078), góc -122 độ. A cần chừa trống x -.47..-.18, y .00..+.17.
-- Máy đề nghị cho mọi cảnh nghỉ: từ (-.10,.72,.17) nhìn (-.27,.02,.115), ống kính 42.
+- Cót đứng bên PHẢI HÌNH của đồng hồ (x âm hơn), để không che mặt số lúc lắp. Lấy đồ ở x -.29..-.19, y .045..+.07 rồi lùi 4-5 bước tới (-.36..-.385, .045..+.055) để lắp, cuối cảnh lùi về (-.392,.078) và quay ra máy.
+- ngamdh và khung đầu của vui: (-.392,.078), góc -90 độ; đầu đung đưa giữa đồng hồ và phía người xem để thấy mặt. A cần chừa trống x -.47..-.18, y .00..+.17.
+- Máy N_ (đã đổi trong tiem.py): từ (.05,.71,.18) nhìn (-.264,.02,.120), ống kính 49, để thấy mặt Cót 3/4 lúc nhặt, lúc bưng (Cót ngó ra máy khoe món) và lúc xong. Biến MAY trong canh_nghi.py phải khớp vị trí máy này.
 - CAM_* là con của Goc, xoay bằng quaternion. quaylac có 2 món: CAM_quaylac và CAM_chia. scene["TD_chay"]=145 (giây 6.0) trong quaylac.
 ## Sự kiện (giây, chép tự động từ json; json là chuẩn)
 - **banhrang**: buoc (bàn chân đặt xuống) 2.10 2.45 2.80 3.15 6.11 6.51 6.90; cam (tay chạm món) 1.08; lay (nhấc lên) 1.28; dat (đặt/gắn vào đồng hồ) 4.02; day (ấn khít) 4.98; quay (khẩy bánh răng: bắt đầu, dừng hẳn) 5.10 7.00; gat (gật đầu) 7.10 7.50; chop (chớp mắt) 0.50 2.20 4.30 6.40 7.75

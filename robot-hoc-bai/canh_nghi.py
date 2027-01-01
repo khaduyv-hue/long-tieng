@@ -17,7 +17,7 @@ NGON={("quaylac",-1):((-.0036,.0072),(.0036,.0072),(0,-.0050)),("quaylac",1):((-
 DH=("banhrang","matso","kim","quaylac","ngamdh","vui")
 LAP={"banhrang":(-.300,-.030,.165),"matso":(-.300,-.010,.165),"kim":(-.300,-.006,.165),"quaylac":(-.300,-.020,.090),"chia":(-.300,-.004,.135)}
 ROI={"banhrang":(-.200,.045,.030),"matso":(-.155,.015,.064),"kim":(-.150,.060,.012),"quaylac":(-.118,.040,.075),"chia":(-.130,.090,.012)}
-MAY=(-.10,.72,.17)      # máy quay, để Cót biết nhìn về đâu
+MAY=(.05,.71,.18)      # máy quay, để Cót biết nhìn về đâu
 def _khoi(p,c,r,e,ez):                             # khoảng cách gần đúng tới khối tròn vuông (âm = lọt vào)
     p=p-np.array(c,float); a=np.abs(p)/np.array(r,float)+1e-9; k=((a[...,0]**e+a[...,1]**e)**(ez/e)+a[...,2]**ez)**(1/ez); return np.linalg.norm(p,axis=-1)*(1-1/k)
 def ho(P,f,KT,RH):                                 # độ hở của các điểm P (toạ độ thân, z từ chân) tới thân + tạp dề, khăn, đầu + mũ, đồng hồ
@@ -81,7 +81,7 @@ def lam_dh(name):
             for f in range(T):
                 p=A(di(f) if callable(di) else di,float); v=KT[f][1].T@(p-KT[f][0]-KT[f][1]@A([0,0,.104])); y[f]=math.atan2(-v[0],v[1]); x[f]=math.atan2(v[2],math.hypot(v[0],v[1]))
             y=np.clip((y+pi)%(2*pi)-pi,-1.05,1.05); x=np.clip(x,-.42,.22); e=ss(t,g0,g0+du) if i else 1.; ya=ya*(1-e)+y*e; xa=xa*(1-e)+x*e
-        tn=ya+q.pop("tn_",0.); tl=xa+q.pop("tl_",0.); RH=[np.array(Euler(v).to_matrix()) for v in zip(spring(tl,2.4,.62),spring(q["rl"],2.2,.6),spring(tn,2.6,.7))]; cui={}
+        tn=np.clip(ya+q.pop("tn_",0.),-1.12,1.12); tl=xa+q.pop("tl_",0.); RH=[np.array(Euler(v).to_matrix()) for v in zip(spring(tl,2.4,.62),spring(q["rl"],2.2,.6),spring(tn,2.6,.7))]; cui={}
         gs=lambda X,sg:(lambda k:np.column_stack([np.convolve(np.pad(X[:,i],24,mode="wrap" if LP else "edge"),k/k.sum(),"same")[24:-24] for i in range(3)]))(np.exp(-.5*(np.arange(-24,25)/sg)**2))
         for s in (1,-1):
             tu=np.ones(T)                                    # 1 = tay rảnh, được phép né; 0 = đang chạm món
@@ -102,7 +102,7 @@ def lam_dh(name):
             L0=A([[a_,b_,c_] for a_ in (0,.007,.014,.021,.028) for b_ in (-.012,-.004,.004,.012,.020) for c_ in (-.020,-.012,-.004,.004)]); u=np.linspace(0,1,26)[:,None]; Bz=[(1-u)**3,3*u*(1-u)**2,3*u*u*(1-u),u**3]; C0=Z((T,len(L0)))
             for f in range(T):
                 Rr=HR[s][f]; a_=A([s*.0325,0,.087]); d_=HP[s][f]+Rr@[0,-.0005,.011]; e_=L0*[s,1,1]; b_=a_+[s*.016,0,-.004]+(d_-a_)*.12+e_; c_=d_+Rr@[0,0,.017]+e_*.45; Q=a_*Bz[0][None]+b_[:,None]*Bz[1][None]+c_[:,None]*Bz[2][None]+d_*Bz[3][None]
-                nhe=np.clip((np.linalg.norm(Q-a_,axis=-1)-.008)/.008,0,1); h_=np.where(nhe>0,ho(Q,f,KT,RH)-.0072,.1)*1.; C0[f]=(np.clip(-h_,0,None)*nhe).max(1)*900+(np.clip(-h_,0,None)*nhe).sum(1)*60+(np.linalg.norm(L0-[.006,.002,-.004],axis=1)/.02)**2*.35+np.linalg.norm(np.diff(Q,axis=1),axis=-1).sum(1)*6
+                nhe=np.clip((np.linalg.norm(Q-a_,axis=-1)-.008)/.008,0,1); h_=np.where(nhe>0,ho(Q,f,KT,RH)-(.0086 if name=='matso' else .0072),.1)*1.; C0[f]=(np.clip(-h_,0,None)*nhe).max(1)*900+(np.clip(-h_,0,None)*nhe).sum(1)*60+(np.linalg.norm(L0-[.006,.002,-.004],axis=1)/.02)**2*.35+np.linalg.norm(np.diff(Q,axis=1),axis=-1).sum(1)*6
             D_=np.linalg.norm(L0[:,None]-L0[None],axis=-1); D_=(D_/.008)**2*.55; V_=C0[0]; vt=[]
             for f in range(1,T): m_=V_[:,None]+D_; j=m_.argmin(0); vt.append(j); V_=m_[j,np.arange(len(L0))]+C0[f]
             j=int(V_.argmin()); o=[j]
@@ -112,10 +112,10 @@ def lam_dh(name):
     gat=lambda cs,a:-a*sum(bump(c,.17) for c in cs)
     dst=lambda p,th,fw,la:(p[0]+fw*math.sin(th)-la*math.cos(th),p[1]-fw*math.cos(th)-la*math.sin(th),th)      # chỗ đứng để điểm p nằm trước ngực fw, lệch la
     LA,RO=LAP.get(name),ROI.get(name)
-    CUOI=(-.392,.078,D2(-62))                          # chỗ lùi về cuối cảnh
+    CUOI=(-.392,.078,D2(-50))                          # chỗ lùi về cuối cảnh
     TH=D2(-150)
     if name=="banhrang":
-        r=.0275; dung(-.296,.060,D2(-106)); buoc(1.75,3.15,-.366,.0570,D2(-168),4,-1); buoc(5.72,6.90,*CUOI,3,1)
+        r=.0275; dung(-.296,.060,D2(-92)); buoc(1.75,3.15,-.366,.0570,D2(-168),4,-1); buoc(5.72,6.90,*CUOI,3,1)
         than([(0,0),(.25,0),(1.0,-.0078),(1.15,-.0078),(1.75,0)],"bob"); than([(0,0),(.2,.03),(1.0,-.18),(1.15,-.18),(1.8,.03),(3.1,.02),(3.8,-.03),(4.6,-.05),(4.98,-.09),(5.4,-.09),(5.95,.02),(6.6,0)],"pitch"); nhon([(0,0),(3.1,0),(3.6,.9),(5.45,.9),(5.85,0)])
         KT=khung_than(); tq=5.10; w=300*ss(t,tq,tq+.30)*(1-np.clip((t-tq-.30)/1.75,0,1))**1.25; w=np.cumsum(w); w=w/w[-1]*300; k_=int((tq+.30)*FPS); wt=w.copy(); wt[k_:]=w[k_]+(w[k_]-w[k_-1])*FPS*.10*(1-np.exp(-(t[k_:]-t[k_])/.10)); quay=-60*ss(t,1.3,3.2); wt=quay-wt; quay=quay-w      # tới chỗ lắp thì khẩy cho quay, cả chuyến vừa trọn 360 độ
         R=lambda f:Ry(D2(quay[f])); g=lambda p:(lambda f:(A(p),R(f))); x,y,z=LA; g1=lambda f:118.; x1=lambda f:-4.; x2=lambda f:-62.*(1-ss(t[f],1.5,3.4)); g2=lambda f:188.+16*ss(t[f],1.4,3.6); GI.update({1:[(1.1,2.75)],-1:[(1.05,4.06),(4.66,5.38)]})
@@ -123,22 +123,22 @@ def lam_dh(name):
         cham=lambda ho:(lambda f:(VT[name][0][f]+Ry(D2(wt[f]+60))@(.0190*A([math.cos(D2(238)),0,math.sin(D2(238))]))-nz((.10,-.94,.30))*(.0202+ho),Ry(D2(wt[f]+60)*.6)@huong((.10,-.94,.30),(0,0,1))))
         HP[1]=duong([(0,.25,nghi(1)),(.95,.97,vanh(name,r,g1,.012,x1),(.014,0,.012)),(1.1,2.75,vanh(name,r,g1,0,x1)),(3.06,3.07,vanh(name,r,g1,.022,x1)),(3.95,9,nghi(1),(.016,.004,0))],1)
         HP[-1]=duong([(0,.2,nghi(-1)),(.9,.92,vanh(name,r,g2,.015,x2),(.022,.014,.010)),(1.05,4.06,vanh(name,r,g2,0,x2)),(4.22,4.23,vanh(name,r,g2,.016,x2)),(4.56,4.57,cham(.008),(.006,-.004,0)),(4.66,5.38,cham(0)),(5.58,5.59,cham(.016)),(6.65,9,nghi(-1),(.018,.004,0))],-1)
-        nhin[:]=[(0,RO,1),(1.2,lambda f:VT[name][0][f],.5),(5.2,LA,.4),(6.0,MAY,.85)]; q["tn_"]=.52*(1-ss(t,2.8,3.4)); q["tl_"]=gat((7.1,7.5),.16); q["glow"]+=.7*ss(t,5.2,5.9); q["rl"]+=.08*ss(t,6.6,7.0)
+        nhin[:]=[(0,RO,1),(1.2,lambda f:VT[name][0][f],.5),(1.75,MAY,.55),(2.85,lambda f:VT[name][0][f],.6),(5.2,LA,.4),(5.85,MAY,.85)]; q["tn_"]=.55*(1-ss(t,2.8,3.4)); q["tl_"]=gat((7.1,7.5),.16); q["glow"]+=.7*ss(t,5.2,5.9); q["rl"]+=.08*ss(t,6.6,7.0)
         ev.update(cam=[1.08],lay=[1.28],dat=[4.02],day=[4.98],quay=[5.10,7.0],gat=[7.1,7.5]); return xong([.5,2.2,4.3,6.4,7.75])
     if name=="matso":
-        r=.0605; dung(-.279,.060,D2(-120)); buoc(1.85,3.25,-.3620,.0665,D2(-168),4,-1); buoc(6.30,7.40,*CUOI,3,1)
+        r=.0605; dung(-.281,.061,D2(-112)); buoc(1.85,3.25,-.3620,.0665,D2(-168),4,-1); buoc(6.30,7.40,*CUOI,3,1)
         than([(0,0),(.25,0),(1.0,-.0045),(1.2,-.0045),(1.8,0)],"bob"); than([(0,0),(.2,.03),(1.0,-.05),(1.2,-.05),(1.8,.07),(3.1,.07),(4.0,.05),(4.8,-.02),(6.2,-.02),(6.5,.03),(7.1,0)],"pitch")
         KT=khung_than(); x,y,z=LA; ng=5*ss(t,1.5,2.4)*np.cos(1.6*(t-2.0))*(1-ss(t,3.2,3.7))+6*ss(t,3.0,3.6)-9*ss(t,4.88,5.06)+3*ss(t,5.08,5.2); R=lambda f:Ry(D2(ng[f])); g=lambda p:(lambda f:(A(p),R(f)))
         R_[0]=R; VT[name]=duong([(0,1.3,g(RO)),(1.58,1.59,g((RO[0]-.002,RO[1]+.001,RO[2]+.024))),(2.15,2.6,mg(.124,.100,-.037),(0,.0,.016)),(3.22,3.23,g((x+.004,.015,.122))),(3.76,3.80,g((x,.015,z))),(4.0,4.52,g((x,.0065,z))),(4.86,9,g(LA))])
         x1=lambda f:-25.*(1-ss(t[f],1.5,2.8)); x2=lambda f:-48.*(1-ss(t[f],1.5,2.8)); c1=lambda f:160+16*ss(t[f],1.5,2.3)+51*ss(t[f],2.3,3.1); c2=lambda f:184+22*ss(t[f],1.4,2.3)+58*ss(t[f],2.3,3.2); dm=(.15,-.80,.58); an=lambda go,ho:(lambda f:(VT[name][0][f]+.0490*A([math.cos(D2(go)),0,math.sin(D2(go))])+A([0,.0011,0])-nz(dm)*(.0236+ho),huong(dm,(0,.58,.80))))
-        HP[1]=duong([(0,.25,nghi(1)),(1.0,1.02,vanh(name,r,c1,.012,x1),(.014,0,.030)),(1.16,4.02,vanh(name,r,c1,0,x1)),(4.18,4.19,vanh(name,r,c1,.014,x1)),(4.42,4.43,an(228,.005),(.004,-.002,-.002)),(4.50,5.22,an(228,0)),(5.38,5.39,an(228,.014)),(6.3,9,nghi(1),(.018,.004,0))],1)
+        HP[1]=duong([(0,.25,nghi(1)),(1.0,1.02,vanh(name,r,c1,.012,x1),(.010,.004,.042)),(1.16,4.02,vanh(name,r,c1,0,x1)),(4.18,4.19,vanh(name,r,c1,.014,x1)),(4.42,4.43,an(228,.005),(.004,-.002,-.002)),(4.50,5.22,an(228,0)),(5.38,5.39,an(228,.014)),(6.3,9,nghi(1),(.018,.004,0))],1)
         w1=2*pi*1.55*(t-5.42); am=ss(t,5.40,5.62)*(1-ss(t,6.32,6.48)); gl=lambda f:D2(276-36*ss(t[f],5.40,6.40)); GI.update({1:[(1.16,4.02),(4.50,5.22)],-1:[(1.10,4.54),(5.42,6.46)]}); lau=lambda f:A([x,0,z])+.0475*A([math.cos(gl(f)),0,math.sin(gl(f))])+.0085*am[f]*A([math.cos(w1[f]),0,math.sin(w1[f])])
         ap=lambda ho:(lambda f:(lau(f)+A([0,.0034+ho,0]),huong((.42+.10*am[f]*math.sin(w1[f]),0,.9),(0,1,0))))
         HP[-1]=duong([(0,.2,nghi(-1)),(.95,.97,vanh(name,r,c2,.014,x2),(.014,0,.008)),(1.10,4.54,vanh(name,r,c2,0,x2)),(4.72,4.73,vanh(name,r,c2,.016,x2)),(5.28,5.29,ap(.013),(.002,-.004,0)),(5.42,6.46,ap(0)),(6.62,6.63,ap(.016)),(7.6,9,nghi(-1),(.020,.002,0))],-1)
-        nhin[:]=[(0,RO,1),(1.3,lambda f:VT[name][0][f],.5),(5.1,lau,.4),(6.5,MAY,.85)]; q["tn_"]=.60*(1-ss(t,2.9,3.5)); q["tl_"]=gat((7.62,),.12); q["rl"]+=.13*ss(t,6.9,7.4)-.05*ss(t,4.9,5.3)*(1-ss(t,6.3,6.7)); q["glow"]+=.7*ss(t,6.5,7.2)
+        nhin[:]=[(0,RO,1),(1.3,lambda f:VT[name][0][f],.5),(1.85,MAY,.55),(2.95,lambda f:VT[name][0][f],.6),(5.1,lau,.4),(6.4,MAY,.85)]; q["tn_"]=.62*(1-ss(t,2.9,3.5)); q["tl_"]=gat((7.62,),.12); q["rl"]+=.13*ss(t,6.9,7.4)-.05*ss(t,4.9,5.3)*(1-ss(t,6.3,6.7)); q["glow"]+=.7*ss(t,6.5,7.2)
         ev.update(cam=[1.12],lay=[1.32],dat=[4.0],day=[4.86],chinh=[4.95,5.18],lau=[5.42,6.05,6.46]); return xong([.5,2.4,4.05,6.65,7.8])
     if name=="kim":
-        dung(-.209,.086,D2(-98)); buoc(1.55,3.10,-.3765,.0540,D2(-168),5,-1); buoc(5.45,6.75,*CUOI,3,1)
+        dung(-.209,.086,D2(-98)); buoc(1.55,3.10,-.3765,.0540,D2(-168),5,-1,.015); buoc(5.45,6.75,*CUOI,3,1)
         than([(0,0),(.25,0),(.95,-.0080),(1.1,-.0080),(1.65,0)],"bob"); than([(0,0),(.2,.03),(.95,-.22),(1.1,-.22),(1.7,.02),(3.0,0),(3.8,-.03),(5.0,-.03),(5.5,.02),(6.4,0),(6.7,.05),(7.8,.05)],"pitch"); nhon([(0,0),(3.1,0),(3.6,1),(5.10,1),(5.55,0),(6.75,0),(6.93,.7),(7.11,0),(7.29,.7),(7.47,0)])
         KT=khung_than(); x,y,z=LA; ng=-6*ss(t,1.4,1.9)+5*np.sin(2*pi*(t-1.7)/1.1)*ss(t,1.7,2.0)*(1-ss(t,2.8,3.2))+16*ss(t,3.0,3.6)-16*ss(t,4.35,4.62)+6*ss(t,4.72,4.92); R=lambda f:Ry(D2(ng[f])); g=lambda p:(lambda f:(A(p),R(f)))
         R_[0]=R; VT[name]=duong([(0,1.18,g(RO)),(1.40,1.41,g((RO[0]-.001,RO[1]+.001,RO[2]+.014))),(1.95,2.55,mg(.076,.088,-.004),(0,.004,.010)),(3.70,3.82,g((x,.014,z))),(4.22,9,g(LA))])
@@ -146,10 +146,10 @@ def lam_dh(name):
         GI.update({-1:[(1.05,5.02)]}); kg=lambda ho:nut(name,.0188,ho,0.,dz=.0012,d=h_)
         HP[-1]=duong([(0,.2,nghi(-1)),(.88,.90,kg(.016),(.016,.006,.008)),(1.05,5.02,kg(0)),(5.20,5.21,kg(.016)),(6.0,9,nghi(-1),(.018,.004,0))],-1)
         HP[1]=duong([(0,.3,nghi(1)),(1.1,1.3,nghi(1,.012,-.012,.010)),(2.0,3.2,nghi(1,.002,.004,.004)),(3.9,5.0,nghi(1,.010,-.006,.014)),(5.7,9,nghi(1))],1)
-        nhin[:]=[(0,RO,1),(1.2,lambda f:VT[name][0][f],.5),(5.75,MAY,.9)]; q["tn_"]=.52*(1-ss(t,2.8,3.4)); q["tl_"]=.07*ss(t,6.3,6.8)-.04*ss(t,3.5,4.0)*(1-ss(t,5.0,5.4)); q["rl"]+=-.10*ss(t,3.7,4.2)*(1-ss(t,5.0,5.5))+.10*ss(t,6.4,6.9); q["glow"]+=.8*ss(t,5.6,6.5)
+        nhin[:]=[(0,RO,1),(1.2,lambda f:VT[name][0][f],.5),(1.65,MAY,.55),(2.75,lambda f:VT[name][0][f],.6),(5.55,MAY,.9)]; q["tn_"]=.60*(1-ss(t,2.8,3.4)); q["tl_"]=.07*ss(t,6.3,6.8)-.04*ss(t,3.5,4.0)*(1-ss(t,5.0,5.4)); q["rl"]+=-.10*ss(t,3.7,4.2)*(1-ss(t,5.0,5.5))+.10*ss(t,6.4,6.9); q["glow"]+=.8*ss(t,5.6,6.5)
         ev.update(cam=[1.05],lay=[1.20],dat=[4.22],chinh=[4.45,4.82],nhon=[6.93,7.29]); return xong([.45,2.3,3.55,5.5,7.65])
     if name=="quaylac":       # tay xa máy cầm quả lắc, tay gần máy cầm chìa
-        dung(-.198,.088,D2(-98)); buoc(1.50,2.95,-.351,.0590,TH,5,-1); buoc(3.74,4.18,-.372,.0555,D2(-164),2,1); buoc(6.35,7.10,-.392,.078,D2(-76),2,1)
+        dung(-.198,.088,D2(-98)); buoc(1.50,2.95,-.351,.0590,TH,5,-1); buoc(3.74,4.18,-.372,.0555,D2(-164),2,1); buoc(6.35,7.10,-.392,.078,D2(-62),2,1)
         than([(0,0),(.25,0),(.95,-.0080),(1.1,-.0080),(1.6,0)],"bob"); than([(0,0),(.2,.03),(.95,-.20),(1.1,-.20),(1.6,.02),(2.9,0),(3.25,-.05),(3.6,-.05),(4.1,-.03),(6.0,-.03),(6.6,.09),(7.3,.06),(7.9,.06)],"pitch")
         KT=khung_than(); vx=np.gradient(base[:,0])*FPS; ts=6.0; lac=spring(-.45*vx,2.0,.12)*ss(t,1.5,1.9)*(1-ss(t,2.8,3.1))-D2(33)*ss(t,2.75,3.10)*(1-ss(t,3.34,3.56))+D2(11)*np.sin(2*pi*fr/48)*np.where(t<ts,0,1-np.exp(-(t-ts)/.55)); x,y,z=LAP["quaylac"]; R=lambda f:Ry(lac[f]); g=lambda p:(lambda f:(A(p),R(f)))
         R_[0]=R; VT["quaylac"]=duong([(0,1.12,g(RO)),(1.24,1.25,g((RO[0],RO[1]+.0005,RO[2]+.0045))),(1.40,1.41,g((RO[0]-.002,RO[1]+.010,RO[2]+.008))),(1.95,2.55,mg(.078,.118,-.034),(0,.006,.004)),(3.10,3.11,g((x-.010,.012,.0838))),(3.34,3.35,g((x-.004,y,.0840))),(3.58,3.59,g((x,y,z+.0018))),(3.68,9,g((x,y,z)))])
@@ -162,13 +162,13 @@ def lam_dh(name):
         HP[-1]=duong([(0,.2,nghi(-1)),(.88,.90,kc(.014),(.016,.006,.008)),(1.05,6.10,kc(0)),(6.24,6.25,kc(.016)),(7.0,9,nghi(-1,.006,.010,.016),(.018,.004,0))],-1)
         dr=lambda f:nz(A([.9,-.25,.1])*(1-ed[f])+A([.60,-.72,.18])*ed[f]); rk=lambda ho:(lambda f:(VT["quaylac"][0][f]+VT["quaylac"][1][f]@A([0,0,-.020])-dr(f)*(.0125+ho),huong(dr(f),(0,1,0))))
         HP[1]=duong([(0,.25,nghi(1)),(.90,.92,rk(.014),(.014,0,.024)),(1.06,3.72,rk(0)),(3.90,3.92,rk(.018)),(4.55,4.57,nghi(1,.016,.044,.016),(.010,.010,0)),(5.25,6.1,nghi(1,.004,.010,.004),(.006,0,0)),(6.8,9,nghi(1,.006,.010,.016))],1)
-        nhin[:]=[(0,(-.124,.06,.04),1),(1.3,lambda f:VT["quaylac"][0][f],.5),(3.7,LAP["chia"],.4),(6.05,(-.30,-.02,.045),.4),(6.7,MAY,.75)]; q["tn_"]=.52*(1-ss(t,2.7,3.2)); q["tl_"]=.05*ss(t,7.1,7.5); q["glow"]+=1.0*ss(t,6.1,6.8); q["rl"]+=.06*np.sin(2*pi*(t-6)/2)*ss(t,6.4,7.0)+sum(.05*bump(c+.2,.25) for c in tw); q["chay"]=int(ts*FPS)+1
+        nhin[:]=[(0,(-.124,.06,.04),1),(1.3,lambda f:VT["quaylac"][0][f],.5),(1.6,MAY,.55),(2.65,lambda f:VT["quaylac"][0][f],.6),(3.7,LAP["chia"],.4),(6.05,(-.30,-.02,.045),.4),(6.6,MAY,.75)]; q["tn_"]=.60*(1-ss(t,2.7,3.2)); q["tl_"]=.05*ss(t,7.1,7.5); q["glow"]+=1.0*ss(t,6.1,6.8); q["rl"]+=.06*np.sin(2*pi*(t-6)/2)*ss(t,6.4,7.0)+sum(.05*bump(c+.2,.25) for c in tw); q["chay"]=int(ts*FPS)+1
         ev.update(cam=[1.08],lay=[1.25],dat=[3.68],cam_chia=[4.34],van=tw,chay=[ts]); return xong([.45,2.3,3.85,5.5,7.05])
-    DUNGXEM=(-.392,.078,D2(-122))
+    DUNGXEM=(-.392,.078,D2(-90))
     if name=="ngamdh":        # đứng ngắm đồng hồ, lặp vòng 8 giây
         dung(*DUNGXEM); w1=2*pi*t/8; q["roll"]+=.026*np.sin(w1); q["bob"]+=.0009*np.sin(4*w1)-.0004; q["pitch"]+=.022*np.sin(w1+1.1); rz[:]+=.030*np.sin(w1+.4); KT=khung_than()
         for s in (1,-1): HP[s]=duong([(0,9,lambda f,s=s:(td(f,(s*(.047+.0015*math.sin(2*w1[f])),.004+.005*math.sin(w1[f]+s*.6),.047)),KT[f][1]@rot("X",.09*math.sin(w1[f]+s*.6-.3))))])
-        nhin[:]=[(0,(-.300,-.01,.155),1)]; q["tn_"]=.20+.13*np.sin(w1-.5); q["tl_"]=.03+.045*np.sin(2*w1+.6); q["rl"]+=.12*np.sin(w1+1.2); q["glow"]+=.10+.10*np.sin(w1); q["key"]=-pi*t/8; ev={}; ev["buoc"]=[]; return xong([1.7,5.3])
+        nhin[:]=[(0,(-.300,-.01,.155),1)]; q["tn_"]=.88+.38*np.sin(w1-.5); q["tl_"]=.03+.045*np.sin(2*w1+.6); q["rl"]+=.12*np.sin(w1+1.2); q["glow"]+=.10+.10*np.sin(w1); q["key"]=-pi*t/8; ev={}; ev["buoc"]=[]; return xong([1.7,5.3])
     if name=="vui":           # đồng hồ đổ chuông: giật mình, quay ra nhảy mừng, vỗ tay, vẫy
         dung(*DUNGXEM); buoc(1.15,2.05,-.392,.098,D2(-22),3,-1); nh=[2.50,2.98,3.46,3.94]; hop=Z(T)
         for c in nh: x=np.clip((t-c+.17)/.34,0,1); hop+=4*x*(1-x); q["bob"]+=-.0050*bump(c-.24,.11)-.0045*bump(c+.23,.12)
@@ -182,7 +182,7 @@ def lam_dh(name):
         vay=lambda f:.24*math.sin(2*pi*1.45*(t[f]-5.95))*float(ss(t[f],5.85,6.15)*(1-ss(t[f],6.85,7.15)))
         HP[1]=duong([(0,.36,nghi(1)),(.58,.64,nghi(1,.014,.014,.020)),(1.15,1.7,nghi(1,.002,.004,.004)),(2.46,4.02,gio(1),(.012,.012,0)),(4.46,5.36,chap(1),(.010,.012,0)),(5.95,9,nghi(1),(.012,.006,0))],1)
         HP[-1]=duong([(0,.36,nghi(-1)),(.58,.64,nghi(-1,.014,.014,.020)),(1.15,1.7,nghi(-1,.002,.004,.004)),(2.46,4.02,gio(-1),(.012,.012,0)),(4.46,5.36,chap(-1),(.010,.012,0)),(5.95,6.95,len_(-1,2.45,.066,.020,vay),(.012,.012,0)),(7.72,9,nghi(-1),(.014,.008,0))],-1)
-        nhin[:]=[(0,(-.300,-.01,.155),1),(1.0,MAY,.8)]; q["tn_"]=.20*(1-ss(t,.3,.6)); q["tl_"]=.10*bump(.55,.22)+.05*ss(t,2.2,2.5)*(1-ss(t,4.0,4.4)); q["rl"]+=.10*np.sin(2*pi*(t-2.5)/.96)*ss(t,2.4,2.8)*(1-ss(t,4.0,4.4))+.15*ss(t,5.7,6.1)*(1-ss(t,7.0,7.6)); q["glow"]+=.10+.9*ss(t,.36,.46)*(1-.45*ss(t,7.0,7.8)); q["bl"]+=.92*bump(.47,.10)+.75*ss(t,4.5,4.7)*(1-ss(t,5.35,5.55))
+        nhin[:]=[(0,(-.300,-.01,.155),1),(1.0,MAY,.8)]; q["tn_"]=.70*(1-ss(t,.34,.85)); q["tl_"]=.10*bump(.55,.22)+.05*ss(t,2.2,2.5)*(1-ss(t,4.0,4.4)); q["rl"]+=.10*np.sin(2*pi*(t-2.5)/.96)*ss(t,2.4,2.8)*(1-ss(t,4.0,4.4))+.15*ss(t,5.7,6.1)*(1-ss(t,7.0,7.6)); q["glow"]+=.10+.9*ss(t,.36,.46)*(1-.45*ss(t,7.0,7.8)); q["bl"]+=.92*bump(.47,.10)+.75*ss(t,4.5,4.7)*(1-ss(t,5.35,5.55))
         ev.update(chuong=[.36],giat=[.42],nhay=[round(c+.17,2) for c in nh],vo=vo,vay=[5.95,6.95]); return xong([1.5,3.2,7.4])
 def run(name,g):
     global LP; LP=name in("nhintuyet","mepmai","ngamdh")

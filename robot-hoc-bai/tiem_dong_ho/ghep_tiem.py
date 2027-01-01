@@ -4,7 +4,7 @@ THU = thư mục các cảnh. python ghep_tiem.py THU ...
   kiem [cảnh,..]         kiểm đủ tệp, ảnh hỏng, nháy hình, mối nối vòng lặp
   anh ra.png giây,...    ảnh ghép tại các giây
   hinh ra.mp4 t0,dài     một đoạn hình
-  xemthu ra.mp4 [tieng.wav]      bản xem thử rút gọn khoảng 3 phút
+  xemthu ra.mp4 [tieng.wav]      bản xem thử rút gọn khoảng 2,5 phút
   xuat THUMUC [thợ]      xuất cả phim theo đoạn 5 phút, chạy lại thì làm tiếp
   noi THUMUC ra.mp4 [tieng.wav]  nối các đoạn + tiếng
 Mốc: 0 mở đầu, 56 tên, 62 phiên 1 (7:00 PM), mỗi phiên 1800 giây, 7262 = 9:00 PM đồng hồ đổ chuông, 7342 hết."""
@@ -298,12 +298,8 @@ def _doan(q):
 SEG=300
 def cac_doan(T): N=HET*FPS; return [(f"{T}/d{i:03d}.mp4",a,min(SEG*FPS,N-a)) for i,a in enumerate(range(0,N,SEG*FPS))]
 def doan_thu():                                                         # các đoạn đưa vào bản xem thử: (đầu, dài)
-    L=[(0,66),(S0+151,3),(S0+303,3),(S0+455,3),(S0+607,3)]
-    for p in range(4):
-        a=S0+p*1800
-        if p: L.append((a,4))
-        L.append((a+HOC-1.5,17.5))
-    return L+[(TM-2,12.5),(TM+24,9),(TM+67,13)]
+    L=[(0,31),(47,18),(S0+151,3.5),(S0+303,3.5),(S0+607,5)]+[(S0+p*1800+HOC-1,18 if p==1 else 12.5) for p in range(4)]
+    return L+[(TM-2,12),(TM+24,8),(TM+67,13)]
 def tieng_thu(wav,ra):                                                  # cắt tiếng đúng các đoạn, nối mềm 60 ms
     from scipy.io import wavfile
     sr,y=wavfile.read(wav,mmap=True); o=[]; h=int(.06*sr)

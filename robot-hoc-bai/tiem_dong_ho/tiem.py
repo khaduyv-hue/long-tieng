@@ -320,16 +320,27 @@ def dung(tt=0,canh="",bo="tho"):
         if e: f("CAMX_"+m,col,e)
     sc["TD_goc2"]=goc2; sc["TD_lac"]=",".join(LAC); dat_tt(tt)
     # phía trước tiệm (chỉ thấy ở máy sau lưng và trong ánh phản chiếu): tối, hai ô cửa kính xanh đêm, đèn treo nhoè
-    k=Khoi(); tr=tron_("TD_TuongTruoc",(.075,.050,.034),.9); b=next(n for n in tr.node_tree.nodes if n.type=="BSDF_PRINCIPLED"); b.inputs["Emission Color"].default_value=(.10,.050,.024,1); b.inputs["Emission Strength"].default_value=.22
-    k.add(([(-7,2.7,-1),(7,2.7,-1),(7,2.7,2.4),(-7,2.7,2.4)],[(0,1,2,3)]),tr); k.add(([(-7,.75,-.8),(7,.75,-.8),(7,2.7,-.8),(-7,2.7,-.8)],[(0,1,2,3)]),tr)
+    k=Khoi(); tr=tron_("TD_TuongTruoc",(.075,.105,.092),.9); gt=tron_("TD_GoTruoc",(.16,.062,.028),.5); san=tron_("TD_San",(.085,.045,.024),.6)
+    for m,c,e in ((tr,(.075,.105,.088),.30),(gt,(.16,.062,.026),.42),(san,(.085,.042,.020),.35)): b=next(n for n in m.node_tree.nodes if n.type=="BSDF_PRINCIPLED"); b.inputs["Emission Color"].default_value=(*c,1); b.inputs["Emission Strength"].default_value=e
+    yt=2.1; cx0,cx1,cz0,cz1=-1.12,-.40,-.14,.95
+    k.add(phang([cn(-5,5,-.9,2.4),cn(cx0,cx1,cz0,cz1)],yt,yt+.06,.001),tr,muot=False); k.add(([(-5,.6,-.86),(5,.6,-.86),(5,yt,-.86),(-5,yt,-.86)],[(0,1,2,3)]),san)
+    k.add(hop((0,yt-.02,-.62),(10,.05,.50),.004),gt); k.add(hop((0,yt-.04,-.36),(10,.09,.035),.006),gt)      # ốp gỗ chân tường
+    for x in np.arange(-4.6,4.6,.42): k.add(hop((x,yt-.05,-.62),(.33,.02,.34),.012),gt)
+    for a,b_,c,d in ((cx0-.07,cx0,cz0-.07,cz1+.07),(cx1,cx1+.07,cz0-.07,cz1+.07),(cx0,cx1,cz1,cz1+.07),(cx0-.10,cx1+.10,cz0-.07,cz0),((cx0+cx1)/2-.018,(cx0+cx1)/2+.018,cz0,cz1),(cx0,cx1,.30,.33)): k.add(hop(((a+b_)/2,yt-.02,(c+d)/2),(b_-a,.08,d-c),.005),gt)      # khung cửa sổ
     def dem(t,b):
-        o=next(n for n in t.nodes if n.type=="OUTPUT_MATERIAL"); s=_nut(t,"ShaderNodeSeparateXYZ",{0:_nut(t,"ShaderNodeTexCoord").outputs["Object"]}); c=_tron(t,_dai(t,s.outputs[2],-.3,1.2,0,1),(.13,.19,.42),(.020,.040,.14)); t.links.new(_nut(t,"ShaderNodeEmission",{0:c,1:.62}).outputs[0],o.inputs[0])
-    dm=_vl("TD_Dem",dem); am=sang("TD_DenXa",(1.,.52,.20),4.); am2=sang("TD_DenXa2",(1.,.60,.28),1.6)
-    for a in (-4.1,-3.35,-2.6,-1.55,-.80,.30,1.05): 
-        for c,d in ((-.42,.30),(.36,.92)): k.add(([(a,2.68,c),(a+.68,2.68,c),(a+.68,2.68,d),(a,2.68,d)],[(0,1,2,3)]),dm,muot=False)
-    for x in np.arange(-4.0,1.7,.21): k.add(tp.cau((x+rg.uniform(-.06,.06),2.66,rg.uniform(-.36,-.12)),(rg.uniform(.012,.024),.004,rg.uniform(.016,.026)),16,10),am2)      # cửa sổ nhà bên kia phố, nhoè
-    for x,y,z,r in ((.62,1.75,.62,.035),(-.45,2.1,.50,.040),(-1.35,1.8,.56,.035),(-2.4,2.2,.52,.04),(1.35,2.3,.66,.04)): k.add(tp.cau((x,y,z),(r,r,r),24,14),am); k.add(tp.ong([(x,y,z+r),(x,y,z+1.8)],.004,6,False),kh)
-    for x in np.arange(-3.9,1.6,.62): k.add(hop((x,2.2,-.62),(.50,.30,.36),.01),oct)
+        o=next(n for n in t.nodes if n.type=="OUTPUT_MATERIAL"); s=_nut(t,"ShaderNodeSeparateXYZ",{0:_nut(t,"ShaderNodeTexCoord").outputs["Object"]}); c=_tron(t,_dai(t,s.outputs[2],-.2,.9,0,1),(.16,.22,.42),(.022,.045,.16)); t.links.new(_nut(t,"ShaderNodeEmission",{0:c,1:.50}).outputs[0],o.inputs[0])
+    dm=_vl("TD_Dem",dem); am=sang("TD_DenXa",(1.,.56,.24),3.); k.add(([(cx0,yt+.05,cz0),(cx1,yt+.05,cz0),(cx1,yt+.05,cz1),(cx0,yt+.05,cz1)],[(0,1,2,3)]),dm,muot=False)
+    mx=tron_("TD_MenXa",(.80,.72,.56),.5); b=next(n for n in mx.node_tree.nodes if n.type=="BSDF_PRINCIPLED"); b.inputs["Emission Color"].default_value=(.80,.68,.48,1); b.inputs["Emission Strength"].default_value=.30
+    for x0_,x1_ in ((-.20,1.30),(-2.9,-1.35)):                     # kệ dài bày đồng hồ để bàn + sách
+        k.add(hop(((x0_+x1_)/2,yt-.10,-.085),(x1_-x0_,.20,.030),.004),gt); x=x0_+.14; i=0
+        while x<x1_-.08:
+            q=i%4
+            if q in(0,2): r=(.085,.062)[q//2]; k.add(phang([vom(r,0,r*1.15)],yt-.15,yt-.05,.004),(gt,br)[q//2],M.Translation((x,0,-.070))); k.add(tien_y([(0,.004),(r*.72,.003),(r*.72,0)],28),mx,M.Translation((x,yt-.15,-.070+r*1.15))@M.Rotation(pi,4,"Z"))
+            elif q==1:
+                for j,(w,h) in enumerate(((.030,.17),(.036,.15),(.028,.18),(.034,.14))): k.add(hop((x-.055+j*.037,yt-.10,-.070+h/2),(w,.12,h),.002),tron_("TD_Gay%d"%j,((.26,.06,.035),(.05,.09,.08),(.30,.19,.075),(.10,.06,.13))[j],.7))
+            else: k.add(tien_z([(0,0),(.045,0),(.050,.01),(.050,.10),(.036,.12),(.036,.14),(0,.145)],24),br,M.Translation((x,yt-.10,-.070)))
+            x+=.24; i+=1
+    for x,y,z,r in ((.52,1.85,.16,.040),(-1.75,1.85,.17,.040)): k.add(tp.cau((x,y,z),(r,r,r*1.1),24,14),am); k.add(tien_z([(.012,.10),(.07,.03),(.085,-.01),(.080,-.01),(.066,.025),(.010,.09)],28),gt,M.Translation((x,y,z))); k.add(tp.ong([(x,y,z+.1),(x,y,z+1.6)],.005,6,False),kh)      # đèn treo
     xong(k,"TD_Truoc").visible_glossy=False      # không để đèn xa soi vào kính cửa sổ thành đốm lạ
     # ---- trang phục, ánh sáng, máy
     try: tp.mac(bo)
@@ -341,8 +352,8 @@ def dung(tt=0,canh="",bo="tho"):
     for l in list(w.inputs[0].links): sc.world.node_tree.links.remove(l)
     w.inputs[0].default_value=(.10,.085,.095,1); w.inputs[1].default_value=.55
     def cam(n,p,t,lens,fs,foc): c=bpy.data.cameras.new(n); c.lens=lens; c.clip_start=.005; c.dof.use_dof=True; c.dof.aperture_fstop=fs; c.dof.focus_distance=(L(*foc)-L(*p)).length; o=D.new(n,c); col.objects.link(o); o.location=L(*p); o.rotation_euler=(L(*t)-L(*p)).to_track_quat("-Z","Y").to_euler(); return o
-    fc=(0,.04,.146); cam("G2",(.035,.50,.165),(-.070,-.02,.124),42,7.,fc); cam("G3",(-.155,.325,.355),(-.050,.010,.084),31,8.,(.01,.08,.07)); cam("G4",(.13,-.36,.265),(-.070,.12,.095),33,6.,(0,0,.14)); cam("G5",(-.43,.385,.112),(-.132,-.016,.126),34,6.,fc)
-    nc=(-.34,.03,.13); cam("N_",(-.10,.72,.17),(-.270,.02,.118),42,7.5,nc); cam("CHAO",(-.035,.86,.130),(-.075,-.10,.184),32,7.,(-.045,.19,.13)); cam("T",(-.07,.88,.20),(-.115,.0,.187),32,7.,nc); sc.camera=cam("G1",(-.06,.80,.205),(-.055,-.10,.172),33,6.,fc)
+    fc=(0,.04,.146); cam("G2",(.035,.50,.165),(-.070,-.02,.124),42,7.,fc); cam("G3",(-.155,.325,.355),(-.050,.010,.084),31,8.,(.01,.08,.07)); cam("G4",(.13,-.36,.265),(-.070,.12,.095),33,4.5,(0,0,.14)); cam("G5",(-.43,.385,.112),(-.132,-.016,.126),34,6.,fc)
+    nc=(-.34,.03,.13); cam("N_",(.05,.71,.18),(-.264,.02,.120),49,7.5,nc); cam("CHAO",(-.035,.86,.130),(-.075,-.10,.184),32,7.,(-.045,.19,.13)); cam("T",(-.07,.88,.20),(-.115,.0,.187),32,7.,nc); sc.camera=cam("G1",(-.06,.80,.205),(-.055,-.10,.172),33,6.,fc)
     for m in bpy.data.materials:                                    # vật tự sáng ở xa không cần lấy mẫu như đèn: nhanh hơn, ít nhiễu
         if not m.name.startswith("R_") and not m.name.startswith("TP_"): m.cycles.emission_sampling="NONE"
     sc.cycles.transparent_max_bounces=24; return sc

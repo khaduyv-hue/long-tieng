@@ -14,3 +14,4 @@
 - Tôi tự xoá các bánh răng nhỏ, que diêm, ngọn hải đăng cũ quanh bàn sách: mặt bàn quanh Cót trống.
 - Quả lắc và bánh răng khi chạy (tt=4): góc lắc = 11 độ * sin(2*pi*(khung-1)/48) quanh trục Y tại chốt; ở khung 1 thẳng đứng, đang đi. Riêng cảnh có CAM_quaylac thì B tự quay CAM_quaylac; bánh răng tôi quay theo scene["TD_chay"] (khung bắt đầu chạy, B ghi vào scene; không có thì không quay).
 - (cập nhật) Tên máy: G1..G5, N_, CHAO, T. N_ = (-.10,.72,.17) nhìn (-.27,.02,.118) ống 42 như B đề nghị. T rộng hơn, cửa sổ xanh đêm nằm ở góc trên trái (chỗ đặt đồng hồ đếm giờ). Đã bỏ sao trên trời để không giống tuyết đứng yên.
+- (cập nhật 2) N_ dời sang (.05,.71,.18) ống 49. Nền phía trước tiệm (TD_Truoc, chỉ G4 thấy) làm lại: tường xanh, ốp gỗ, một cửa sổ, hai kệ bày đồng hồ và sách, đèn treo. G4 khẩu 4.5 cho nền nhoè.
