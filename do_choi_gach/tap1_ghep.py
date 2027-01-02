@@ -1,5 +1,6 @@
 """Ghép tập 1: khung đã dựng + bong thoại + tiếng.
-python tap1_ghep.py thu_muc_khung anh.mp3 ra.mp4 [co=co.mp3 cat=a-b,a-b,... (8 đoạn giọng cô)]"""
+python tap1_ghep.py thu_muc_khung anh.mp3 ra.mp4 [co=co.mp3 cat=a-b,a-b,... (8 đoạn giọng cô)]
+Lệnh đã dùng cho bản tap1/tap1.mp4: anh=tap1/anh.mp3 co=tap1/co.mp3 cat=0-0.80,2.84-3.66,5.60-6.33,8.26-9.97,11.94-12.66,14.60-16.61,18.62-19.55,21.48-23.0"""
 import sys,os,json,subprocess,numpy as np; from PIL import Image,ImageDraw,ImageFont; from scipy.io import wavfile
 G=os.path.dirname(os.path.abspath(__file__)); D_,anh,ra=sys.argv[1:4]; op=dict(a.split("=",1) for a in sys.argv[4:]); exec(open(G+"/tap1_thoai.py").read())
 F=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",28); bang=json.load(open(D_+"/bang.json"))
