@@ -1,0 +1,59 @@
+<!doctype html><meta charset=utf-8>
+<style>@font-face{font-family:F;src:url(../robot-hoc-bai/font/Fredoka.ttf)}body{margin:0}svg{display:block;font-family:F}</style>
+<svg id=s width=720 height=1280 viewBox="0 0 720 1280"></svg>
+<script>
+const INK='#3a2a22',SKIN='#f3c19a',SHIRT='#3f8f86',HAIR='#4a2f22',COF='#6b3d22';
+const ss=(a,b,t)=>{let u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)};
+function kf(t,K){if(t<=K[0][0])return K[0].slice(1);for(let i=1;i<K.length;i++)if(t<K[i][0]){const u=ss(K[i-1][0],K[i][0],t);return K[i-1].slice(1).map((v,j)=>v+(K[i][j+1]-v)*u)}return K.at(-1).slice(1)}
+const st=(w=7)=>`stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+function arm(sx,sy,hx,hy,ex,ey){const d=`M${sx} ${sy} Q${ex} ${ey} ${hx} ${hy}`;
+ return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="62" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${SHIRT}" stroke-width="49" stroke-linecap="round"/>`}
+const hand=(x,y)=>`<circle cx="${x}" cy="${y}" r="31" fill="${SKIN}" ${st()}/>`;
+function draw(t){
+ // dáng
+ const [hx,hy,rot]=kf(t,[[0,566,668,-34],[4.3,566,668,-34],[4.75,566,668,-26],[5.5,566,668,-26],[5.85,612,610,14],[7.4,612,610,14],[8.4,650,806,0],[10,650,806,0]]); // tay cầm bình
+ const [lx,ly]=kf(t,[[0,190,640],[.6,178,590],[4.5,178,590],[5.0,175,640],[5.6,148,560],[7.2,148,560],[8.2,135,858],[10,135,858]]);
+ const [dx,dy]=kf(t,[[0,0,0],[5.45,0,0],[5.75,0,-22],[6.3,0,0],[7.6,0,0],[8.6,0,20]]);
+ const [tilt]=kf(t,[[0,-7],[4.3,-7],[4.8,3],[7.6,3],[8.6,-4]]);
+ const look=kf(t,[[0,-13,4],[4.25,-13,4],[4.55,8,13],[7.6,8,13],[8.4,2,12]]);
+ const wide=ss(4.4,4.7,t)*(1-ss(7.8,8.4,t)), sad=ss(7.8,8.6,t);
+ const full=ss(.4,3.1,t), over=ss(3.1,5.4,t), tip=ss(5.55,6.0,t), spill=ss(5.8,7.4,t);
+ let o=`<rect width="720" height="1280" fill="#f6dfb8"/><rect x="40" y="250" width="190" height="240" rx="18" fill="#bfe3ee" ${st()}/><path d="M135 250V490M40 370H230" ${st()} fill="none"/>
+ <rect x="545" y="392" width="150" height="16" rx="6" fill="#b9835a" ${st(5)}/><rect x="565" y="340" width="40" height="52" rx="8" fill="#e98b6d" ${st(5)}/><rect x="630" y="352" width="34" height="40" rx="8" fill="#8fb8a8" ${st(5)}/>`;
+ // thân và đầu
+ o+=`<g transform="translate(${dx} ${dy})"><path d="M250 940V690Q258 596 360 594Q462 596 470 690V940Z" fill="${SHIRT}" ${st()}/><path d="M325 598L360 640L395 598" fill="#fff6e8" ${st(5)}/>
+ <rect x="335" y="548" width="50" height="58" fill="${SKIN}" ${st()}/>
+ <g transform="rotate(${tilt} 360 580)"><circle cx="246" cy="478" r="26" fill="${SKIN}" ${st()}/><circle cx="474" cy="478" r="26" fill="${SKIN}" ${st()}/>
+ <rect x="250" y="350" width="220" height="232" rx="96" fill="${SKIN}" ${st()}/>
+ <path d="M248 456Q232 350 316 326Q330 300 384 314Q480 318 474 456Q452 434 446 398Q390 420 330 390Q300 420 268 414Q262 438 248 456Z" fill="${HAIR}" ${st()}/>`;
+ for(const [ex,dir] of [[316,-1],[404,1]]){const ry=27+9*wide-9*sad, blink=(t>1.9&&t<2.02)||(t>9.1&&t<9.22);
+  o+= blink?`<path d="M${ex-22} 476Q${ex} 486 ${ex+22} 476" fill="none" ${st()}/>`:`<ellipse cx="${ex}" cy="476" rx="${25+4*wide}" ry="${ry}" fill="#fff" ${st(5)}/><circle cx="${ex+look[0]*.8}" cy="${476+look[1]*.8}" r="${13-3*wide}" fill="${INK}"/><circle cx="${ex+look[0]*.8+4}" cy="${471+look[1]*.8}" r="4" fill="#fff"/>`;
+  const by=430-14*wide; o+=`<path d="M${ex-24} ${by+(dir<0?12:-12)*sad}L${ex+24} ${by+(dir<0?-12:12)*sad}" ${st(9)} fill="none"/>`}
+ o+=`<path d="M360 490Q352 516 366 518" fill="none" ${st(5)}/><ellipse cx="288" cy="522" rx="20" ry="11" fill="#eb9c86" opacity=".7"/><ellipse cx="432" cy="522" rx="20" ry="11" fill="#eb9c86" opacity=".7"/>`;
+ if(wide>.4) o+=`<ellipse cx="360" cy="549" rx="${15+6*wide}" ry="${22*wide}" fill="#7a2f2a" ${st(5)}/>`;
+ else { const c=548+14*(1-sad)-16*sad; o+=`<path d="M332 548Q360 ${c} 388 548" fill="none" ${st(6)}/>` }
+ o+=`</g></g>`;
+ // mặt quầy
+ o+=`<rect x="-10" y="842" width="740" height="66" fill="#d9a273" ${st()}/><rect x="-10" y="908" width="740" height="380" fill="#a9714c" ${st()}/><path d="M240 960V1240M480 960V1240" ${st(5)} fill="none" opacity=".5"/>`;
+ // vũng cà phê
+ if(over>0){const w=30+over*45+spill*110, cx=425-spill*60; o+=`<ellipse cx="${cx}" cy="874" rx="${w}" ry="${7+over*9+spill*9}" fill="${COF}" ${st(4)}/>`}
+ if(over>.55){const h=ss(4.2,5.4,t)*70+spill*80;o+=`<path d="M${402-spill*150} 880V${885+h}" stroke="${COF}" stroke-width="14" stroke-linecap="round"/>`}
+ // cốc: đổ nghiêng quanh mép đáy trái
+ const ang=-94*tip;
+ o+=`<g transform="translate(0 ${-4*tip}) rotate(${ang} 390 872)"><path d="M458 798Q500 800 492 826Q486 850 456 848" fill="none" stroke="${INK}" stroke-width="24"/><path d="M458 798Q500 800 492 826Q486 850 456 848" fill="none" stroke="#e98b6d" stroke-width="12"/>
+ <path d="M390 780H460L456 862Q454 872 444 872H406Q396 872 394 862Z" fill="#e98b6d" ${st()}/><ellipse cx="425" cy="780" rx="35" ry="10" fill="#fff6e8" ${st(5)}/>${tip<.5&&full>.05?`<ellipse cx="425" cy="${782-full*2}" rx="${18+12*full}" ry="${4+4*full}" fill="${COF}"/>`:''}</g>`;
+ if(over>.05&&tip<.3) o+=`<path d="M396 784Q388 ${800+over*40} 397 ${812+over*50}" fill="none" stroke="${COF}" stroke-width="11" stroke-linecap="round"/>`;
+ // giọt văng
+ if(t>5.9&&t<6.7){const u=(t-5.9)/.8;for(let i=0;i<7;i++){const a=3.5+i*.34,r=30+u*(80+i*9);o+=`<circle cx="${345+Math.cos(a)*r}" cy="${830+Math.sin(a)*r+u*u*130}" r="${10-u*6}" fill="${COF}"/>`}}
+ // bình + tay cầm bình (bình ở bên phải cốc)
+ const pot=`<g transform="translate(${hx} ${hy}) rotate(${rot})"><path d="M-128 -38L-78 -30L-82 14Z" fill="#c9ced3" ${st()}/><path d="M-92 -50H-28L-16 56Q-18 66 -30 66H-90Q-102 66 -104 56Z" fill="#dfe6ea" ${st()}/><path d="M-100 6H-20L-16 52Q-18 62 -30 62H-90Q-100 62 -102 52Z" fill="${COF}"/><rect x="-96" y="-66" width="72" height="18" rx="8" fill="${INK}"/><path d="M-26 -34Q22 -34 16 4Q12 34 -20 34" fill="none" stroke="${INK}" stroke-width="17"/></g>`;
+ const r=rot*Math.PI/180, mx=hx+(-125)*Math.cos(r)-(-36)*Math.sin(r), my=hy+(-125)*Math.sin(r)+(-36)*Math.cos(r);
+ if(t<4.6&&t>.35) o+=`<path d="M${mx} ${my}Q${mx-12} ${my+12} 428 780" fill="none" stroke="${COF}" stroke-width="${11*ss(.35,.55,t)*(1-ss(4.35,4.6,t))}" stroke-linecap="round"/>`;
+ o+=arm(448+dx,652+dy,hx+6,hy+4,(448+hx)/2+95,(652+hy)/2+55)+pot+hand(hx+8,hy+2);
+ // tay trái với đồng hồ
+ o+=arm(272+dx,652+dy,lx,ly,Math.min(lx,272)-55,(652+ly)/2+70)+`<rect x="${lx-30}" y="${ly+24}" width="60" height="22" rx="8" fill="${INK}"/><circle cx="${lx}" cy="${ly+35}" r="17" fill="#fff6e8" ${st(5)}/><path d="M${lx} ${ly+35}v-10M${lx} ${ly+35}h8" ${st(3)}/>`+hand(lx,ly);
+ // chữ
+ for(const [a,b,c] of [[.3,3.2,"Oh no, I'm late!"],[3.5,5.5,"Oops, too much!"],[5.9,10.1,"I spilled my coffee!"]]) if(t>=a&&t<b){const k=ss(a,a+.25,t), w=c.length*30+70;
+  o+=`<g opacity="${k}" transform="translate(360 ${170+(1-k)*18})"><rect x="${-w/2}" y="-55" width="${w}" height="100" rx="46" fill="#fff" ${st()}/><text y="15" text-anchor="middle" font-size="56" font-weight="600" fill="${INK}">${c}</text></g>`}
+ document.getElementById('s').innerHTML=o}
+</script>

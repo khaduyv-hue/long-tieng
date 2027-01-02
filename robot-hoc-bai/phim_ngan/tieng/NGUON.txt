@@ -1,0 +1,3 @@
+Tiếng thu âm CC0 1.0 (không cần ghi nguồn): gói npm game-sound-effects (Kenney, OpenGameArt, FSD50K) và @fastmotion/sfx (SFX Kit by Wyzowl).
+
+pour-1, pour-2 (rót nước), drip-1, drip-2 (giọt), matchstick-1..3 (quẹt diêm), click1 (công tắc): CC0 1.0, lấy qua npm game-sound-effects 0.2.6 (Kenney, OpenGameArt, Freesound/FSD50K bản CC0).
