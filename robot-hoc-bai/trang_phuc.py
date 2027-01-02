@@ -276,12 +276,12 @@ def tho(H,N,L,rg):
     for sg in (1,-1):                                                 # đinh tán đồng giữ đai và quai
         for s,t in ((.0318,-.0116),(.0154,.0300)): p=dung_(sg*s,t,.0 if t>0 else .0010); q_=dung_(sg*s,t,.01); cay(p,q_,[(.0016,-.0004),(.0016,.0002),(.0012,.0007),(.0006,.0009),(1e-5,.0010)],DG,"TP_Dinh",20)
     # ---- khăn cổ vải mỏng thay khăn len (dáng gọn, che cổ, quai da chui xuống dưới)
-    KH=vl("TP_KhanCo",(.36,.052,.030),.82,0,.35,1500,.00008); A,B_=240,72; vs=[]; zc=zb+.0358
+    KH=vl("TP_KhanCo",(.36,.052,.030),.82,0,.35,1500,.00008); A,B_=240,72; vs=[]; zc=zb+.0332
     for i in range(A):
         a=2*pi*i/A
         for j in range(B_):
             g=2*pi*j/B_; nep=abs(math.sin(2.5*g+1.3*math.sin(a+.4)+.5*a))**.6; r=.0061*(.77+.23*nep)+.0010*noise.noise(V((math.cos(a)*2.2+math.cos(g)*.7,math.sin(a)*2.2,math.sin(g)*.9+4)))
-            vs.append(V(((.0156+r*math.cos(g))*math.cos(a),(.0148+r*math.cos(g))*math.sin(a),zc+r*.86*math.sin(g)+.0008*math.sin(2*a+.6))))
+            vs.append(V(((.0156+r*math.cos(g))*math.cos(a),(.0148+r*math.cos(g))*math.sin(a),zc+r*.76*math.sin(g)+.0008*math.sin(2*a+.6))))
     luoi("TP_KhanCo",vs,[(i*B_+j,((i+1)%A)*B_+j,((i+1)%A)*B_+(j+1)%B_,i*B_+(j+1)%B_) for i in range(A) for j in range(B_)],[KH],N,loc=L)
     a,b=cau((0,0,0),(.0050,.0040,.0045),64,40); a=[tuple(V(q)*(1+.10*abs(math.sin(q[0]*420+q[2]*260))**.5-.05+.9*noise.noise(V(q)*330)*.12)) for q in a]; luoi("TP_KhanNut",a,b,[KH],N,M.Translation((0,.0212,zc-.0030)),loc=L)
     for sg in (1,-1):

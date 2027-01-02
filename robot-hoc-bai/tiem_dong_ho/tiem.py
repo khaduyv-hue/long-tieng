@@ -356,7 +356,75 @@ def dung(tt=0,canh="",bo="tho"):
     nc=(-.34,.03,.13); cam("N_",(.05,.71,.18),(-.264,.02,.120),49,7.5,nc); cam("CHAO",(-.035,.86,.130),(-.075,-.10,.184),32,7.,(-.045,.19,.13)); cam("T",(-.07,.88,.20),(-.115,.0,.187),32,7.,nc); sc.camera=cam("G1",(-.06,.80,.205),(-.055,-.10,.172),33,6.,fc)
     for m in bpy.data.materials:                                    # vật tự sáng ở xa không cần lấy mẫu như đèn: nhanh hơn, ít nhiễu
         if not m.name.startswith("R_") and not m.name.startswith("TP_"): m.cycles.emission_sampling="NONE"
+    sua_chan(sc,D)
     sc.cycles.transparent_max_bounces=24; return sc
+# ---------------- sửa chỗ chân xuyên nhau (đo bằng kiem_tiem.py)
+def sua_chan(sc,D):
+    chan=sorted((o for o in D if o.type=="EMPTY" and o.name.split(".")[0]=="Chan"),key=lambda o:o.name)
+    if not chan: chan_duoi_sach(D); return
+    N=192; P=np.zeros((2,N,3)); yaw=np.zeros((2,N)); pit=np.zeros((2,N))
+    for f in range(N):
+        sc.frame_set(f+1)
+        for i,o in enumerate(chan): P[i,f]=o.location; pit[i,f],_,yaw[i,f]=o.rotation_euler
+    nhac=P[:,:,2]-P[:,:,2].min()
+    dung_yen=nhac<.0014                                            # đế sát bàn thì độ dời phải giữ nguyên (không trượt)
+    doan=[[],[]]; buoc=[[],[]]
+    for i in range(2):
+        f=0
+        while f<N:
+            g=f
+            while g<N and dung_yen[i,g]==dung_yen[i,f]: g+=1
+            (doan if dung_yen[i,f] else buoc)[i].append((f,g)); f=g
+    def gan(i,f):                                                  # đoạn thẳng dọc lòng bàn chân (bán kính .0132), toạ độ mặt bàn
+        d=np.array((-math.sin(yaw[i,f]),math.cos(yaw[i,f]))); c=P[i,f,:2]+off[i,f]
+        return [c+d*u for u in np.linspace(-.0030,.0110,12)]
+    off=np.zeros((2,N,2))
+    ben=[[None]*len(buoc[i]) for i in range(2)]                    # mỗi bước chân vòng tránh về một phía cố định: vuông góc với đường đi
+    for i in range(2):
+        for n,(a_,b_) in enumerate(buoc[i]):
+            v=P[i,min(b_,N-1),:2]-P[i,max(a_-1,0),:2]
+            if np.linalg.norm(v)<.003: continue
+            q=np.array((-v[1],v[0]))/np.linalg.norm(v); m=(a_+b_)//2
+            ben[i][n]=q if q@(P[i,m,:2]-P[1-i,m,:2])>=0 else -q
+    for lan in range(300):
+        can=np.zeros((2,N,2)); xau=0
+        for f in range(N):
+            A=np.array(gan(0,f)); B=np.array(gan(1,f)); d=A[:,None]-B[None]; r=np.linalg.norm(d,axis=2); j=np.unravel_index(r.argmin(),r.shape); k=.0264-r[j]
+            if k<=1e-4: continue
+            u=d[j]/max(r[j],1e-6); xau+=1; bay=[not dung_yen[i,f] for i in (0,1)]
+            w=(1.,0.) if bay[0] and not bay[1] else (0.,1.) if bay[1] and not bay[0] else (.5,.5)
+            for i,sg in ((0,1),(1,-1)):
+                h=sg*u; n=next((n for n,(a_,b_) in enumerate(buoc[i]) if a_<=f<b_),None)
+                if n is not None and ben[i][n] is not None: h=h+2*ben[i][n]; h/=max(np.linalg.norm(h),1e-6)
+                can[i,f]=h*k*w[i]
+        if not xau: break
+        for i in range(2):
+            off[i]+=.35*can[i]
+            for a_,b_ in doan[i]:
+                q=off[i,a_:b_]; c=can[i,a_:b_]; v=q.mean(0) if not c.any() else q[np.linalg.norm(c,axis=1).argmax()]; off[i,a_:b_]=v
+            m=off[i].copy(); m[1:-1]=.25*off[i,:-2]+.5*off[i,1:-1]+.25*off[i,2:]; off[i][~dung_yen[i]]=m[~dung_yen[i]]
+            r_=np.linalg.norm(off[i],axis=1,keepdims=True); off[i]*=np.minimum(1,.018/np.maximum(r_,1e-9))
+    print("SUA CHAN: con",xau,"khung sat nhau")
+    nang=np.clip(-np.sin(pit),0,None)*(.0226-.013)                  # nhón chân: mũi giày không được lún xuống bàn
+    for f in range(N):
+        sc.frame_set(f+1)
+        for i,o in enumerate(chan): o.location=V(P[i,f])+V((off[i,f,0],off[i,f,1],nang[i,f])); o.keyframe_insert("location",frame=f+1)
+    sc.frame_set(1)
+    for o in [o for o in D if o.type=="MESH" and o.name.split(".")[0]=="Ong_chan"]:    # ống chân đi theo cổ chân
+        kb=o.data.shape_keys.key_blocks; m=20; n=len(o.data.vertices); nr=n//m
+        c=np.empty(n*3,np.float32); kb[0].data.foreach_get("co",c); dau=c.reshape(-1,3)[-m:].mean(0)
+        i=min((0,1),key=lambda i:np.linalg.norm(dau[:2]-P[i,0,:2])); w=np.clip((np.arange(nr)/(nr-1)-.15)/.85,0,1); w=np.repeat(w*w*(3-2*w),m)[:,None]
+        for k,key in enumerate(kb):
+            f=0 if k==0 else int(key.name)-1; c=np.empty(n*3,np.float32); key.data.foreach_get("co",c); q=c.reshape(-1,3)
+            q+=(w*np.array((off[i,f,0],off[i,f,1],nang[i,f]))).astype(np.float32); key.data.foreach_set("co",q.ravel())
+        o.data.update()
+    print("SUA CHAN: doi toi da %.1f mm"%(np.linalg.norm(off,axis=2).max()*1000),flush=True)
+def chan_duoi_sach(D):                                             # cảnh ngồi học: ống chân phải luồn DƯỚI cuốn sách đỏ, không đâm qua mép sách
+    for o in D:
+        if o.type!="MESH" or o.name.split(".")[0]!="Ong" or o.data.shape_keys: continue
+        n=len(o.data.vertices); c=np.empty(n*3,np.float32); o.data.vertices.foreach_get("co",c); q=c.reshape(-1,3)
+        if q[:,2].max()>.062 or np.abs(q[:,0]).max()>.035: continue          # không phải ống chân
+        a=np.clip((q[:,1]-.026)/.017,0,1); b=np.clip((q[:,2]-.016)/.030,0,1); q[:,2]-=(.0118*a*a*(3-2*a)*b).astype(np.float32); o.data.vertices.foreach_set("co",q.ravel()); o.data.update()
 if __name__=="__main__":
     a=sys.argv; bpy.ops.wm.open_mainfile(filepath=a[1]); q=a[7:]+["0","tho",""][len(a[7:]):]; TS=[int(x) for x in q[0].split(",")]; sc=dung(TS[0],q[2],q[1]); r=sc.render
     if len(a)>2 and a[2]!="-":

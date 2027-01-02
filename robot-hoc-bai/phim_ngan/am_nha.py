@@ -65,9 +65,9 @@ def tieng(tr,ra):
     if tr=="mam":
         dat("pour-2.mp3",1.75,.16,-.15,1.15,den=2.9,vao=.12,ra_=.5); dat("pour-1.mp3",9.25,.13,-.15,1.15,den=.9,vao=.08,ra_=.25); dat("pour-1.mp3",11.65,.10,-.15,1.2,den=1.0,vao=.08,ra_=.3)
         dat("drip-2.mp3",4.25,.14,-.1,den=1.1); dat("drip-1.mp3",12.75,.10,-.1,den=.9)
-        dat(va[0],.5,.16); dat(va[1],6.25,.20); dat(va[2],14.2,.32,.0,.9); dat(va[3],18.0,.26)
-        dat("impactWood_light_002.mp3",14.15,.10,-.3,1.3,thap=2500); dat("porcelain-2.mp3",19.6,.08,0,.6,thap=2500,den=.35); buoc(20.25,21.8); dat(va[1],22.7,.14); dat("impactWood_light_001.mp3",23.65,.26,0,1.2,thap=3000)
-        buoc(25.85,27.0,.13); dat("porcelain-1.mp3",27.33,.12,0,.55,thap=2500,den=.4); dat("impactWood_light_002.mp3",27.35,.20,0,.8,thap=1800); dat(va[2],28.6,.28,0,.9)
+        dat(va[0],.5,.16); dat(va[1],6.25,.20); dat(va[2],13.85,.32,.0,.9); dat(va[3],18.0,.26)
+        dat("impactWood_light_002.mp3",14.85,.10,-.3,1.3,thap=2500); dat("porcelain-2.mp3",19.6,.08,0,.6,thap=2500,den=.35); buoc(20.25,21.8); dat(va[1],22.7,.14); dat("impactWood_light_001.mp3",23.65,.26,0,1.2,thap=3000)
+        buoc(25.6,27.1,.13); dat("porcelain-1.mp3",27.33,.12,0,.55,thap=2500,den=.4); dat("impactWood_light_002.mp3",27.35,.20,0,.8,thap=1800); dat(va[2],28.75,.28,0,.9)
     else:
         dat("click1.mp3",3.0,.55,-.3); dat(va[0],3.15,.14); buoc(4.3,4.8,.10); dat(va[1],5.1,.18); dat("matchstick-1.mp3",5.35,.34,-.2,den=1.3,ra_=.4); dat(va[3],6.5,.16)
         dat("impactWood_light_000.mp3",9.35,.42,0,1.1,thap=3500); dat(va[2],9.0,.34,0,1.2); dat(va[0],10.4,.22); buoc(13.5,14.9,.09); buoc(16.5,17.7,.08); dat(va[1],18.5,.16)
