@@ -15,6 +15,7 @@ def nhac_mam(n,hop):
         for k,m in enumerate((62,65,69,67)): n("harp",t0+k*.45,m-i,1.0,54-i*8)
     for t,m,d in ((14.2,62,1.1),(15.3,60,1.1),(16.4,58,1.2),(17.7,57,1.6)): n("cla",t,m,d,46)
     for t,b in ((14.0,38),(16.0,34),(18.0,33)): n("cello",t,b,2.0,42)
+    for i,m in enumerate((72,76,79,84)): n("cel",16.3+i*.5,m,1.0,30+i*4)          # dưới đất: rễ đang mọc
     for i,t in enumerate((20.3,20.7,21.1,21.5)): n("pizz",t,(50,48,46,45)[i],.22,54)
     n("cello",21.6,45,1.2,30)
     # mầm nhú

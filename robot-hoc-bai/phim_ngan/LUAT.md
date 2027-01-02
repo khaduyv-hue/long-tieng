@@ -7,3 +7,4 @@
 - Short phải có ý nghĩa, có thông điệp truyền tải, không làm kiểu ăn liền. Trước khi dựng: viết thông điệp thành một câu và kể truyện cho chủ kênh duyệt; không nói được thông điệp thì không làm. Truyện phải hợp lý, người xem không cần giải thích vẫn hiểu.
 - Trạng thái trong sổ (tự cập nhật, không đợi nhắc): đã hẹn giờ thì "Đã lên lịch"; tới ngày mới là "Đã đăng"; đăng được 1 tháng thì tự gỡ khỏi sổ (không xoá trên YouTube). Video đang làm xếp trước, video đã lên lịch/đã đăng xếp sau. Chỉ ghi trường `hen` (giờ ISO) khi YouTube đã hẹn giờ thật.
 - Kho ý tưởng đã duyệt mà chưa làm: artifact "Kho ý tưởng Cott" https://claude.ai/artifact/1hjQBPVEqTnbTWLjos8Bco (db collection ytuong). Ý tưởng mới được duyệt thì thêm vào; làm xong thì xoá khỏi kho, không đợi nhắc.
+- Thông điệp phải tới được người xem: nếu chỉ hành động chưa đủ rõ thì thêm chữ tiếng Anh trên màn hình (chủ kênh yêu cầu ở short "Hạt mầm").
